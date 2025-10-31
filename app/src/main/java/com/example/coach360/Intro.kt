@@ -18,7 +18,7 @@ class Intro : AppCompatActivity() {
         clickableAreaProxy.setOnClickListener {
             // This code will only run when the user taps inside the proxy area
 
-            val intent = Intent(this, Welcome::class.java)
+            val intent = Intent(this, WelcomeOne::class.java)
             startActivity(intent)
             finish()
         }

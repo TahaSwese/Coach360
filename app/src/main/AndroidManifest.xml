@@ -20,8 +20,12 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".Welcome"
-            android:exported="true">
+            android:name=".WelcomeOne"
+            android:exported="false">
+        </activity>
+        <activity
+            android:name=".WelcomeTwo"
+            android:exported="false">
         </activity>
 
     </application>
