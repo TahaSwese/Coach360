@@ -3,7 +3,7 @@
     android:shape="rectangle">
 
     <!-- The background color of the box -->
-    <solid android:color="#FFFFFF" />
+    <solid android:color="#1F41BB" />
 
     <!-- The color and width of the border -->
     <stroke
