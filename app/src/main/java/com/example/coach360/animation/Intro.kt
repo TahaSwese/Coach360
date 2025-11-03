@@ -1,9 +1,11 @@
-package com.example.coach360
+package com.example.coach360.animation
 
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
+import com.example.coach360.R
+import com.example.coach360.ui.WelcomeOne
 
 class Intro : AppCompatActivity() {
 

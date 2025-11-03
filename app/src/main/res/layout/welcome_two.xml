@@ -6,7 +6,7 @@
     android:layout_height="match_parent"
     android:background="@drawable/background2"
     android:padding="16dp"
-    tools:context=".WelcomeTwo">
+    tools:context=".ui.WelcomeTwo">
 
     <androidx.constraintlayout.widget.Guideline
         android:id="@+id/guideline"
@@ -16,14 +16,14 @@
         app:layout_constraintGuide_percent="0.7" />
 
     <Button
-        android:id="@+id/nextButton2"
+        android:id="@+id/nextButton1"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="32dp"
         android:background="@drawable/blue_edittext_bg"
         android:fontFamily="@font/poppins_regular"
-        android:text="Next"
-        android:textColor="#FFFFFF"
+        android:text="Continue"
+        android:textColor="@color/white"
         android:textSize="18sp"
         android:textStyle="bold"
         app:backgroundTint="@null"
@@ -46,9 +46,10 @@
         android:id="@+id/welcome"
         android:layout_width="280dp"
         android:layout_height="70dp"
-        android:fontFamily="@font/poppins_regular"
+        android:fontFamily="@font/quicksand_bold"
         android:text="Please Enter Your Data As Asked Below"
         android:textAlignment="center"
+        android:textColor="?attr/colorOnBackground"
         android:textSize="18sp"
         android:textStyle="bold"
         app:layout_constraintBottom_toTopOf="@+id/usernameInputLayout"
@@ -63,6 +64,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:hint="Enter Your Username"
+        android:textColorHint="#040000"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/welcome">
@@ -71,8 +73,11 @@
             android:id="@+id/usernameEditText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/modern_gray_background"
             android:fontFamily="@font/poppins_regular"
-            android:background="@drawable/modern_gray_background" />
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="16sp"
+            android:textStyle="bold|italic" />
 
     </com.google.android.material.textfield.TextInputLayout>
 
@@ -87,8 +92,9 @@
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
         android:text="Select Age"
-        android:textColor="#706F72"
+        android:textColor="?attr/colorOnSurface"
         android:textSize="16sp"
+        android:textStyle="bold|italic"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/usernameInputLayout" />
@@ -104,8 +110,9 @@
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
         android:text="Select Weight"
-        android:textColor="#706F72"
+        android:textColor="?attr/colorOnSurface"
         android:textSize="16sp"
+        android:textStyle="bold|italic"
         app:layout_constraintEnd_toStartOf="@+id/guideline"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/ageSelectorTextView" />
@@ -134,8 +141,9 @@
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
         android:text="Select Height"
-        android:textColor="#706F72"
+        android:textColor="?attr/colorOnSurface"
         android:textSize="16sp"
+        android:textStyle="bold|italic"
         app:layout_constraintEnd_toStartOf="@+id/guideline"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/weightSelectorTextView" />
@@ -160,14 +168,14 @@
         android:layout_marginTop="12dp"
         android:background="@drawable/white_button_background"
         android:fontFamily="@font/poppins_regular"
-        android:text="Go Back"
-        android:textColor="#000000"
+        android:text="Back"
+        android:textColor="?attr/colorOnSurface"
         android:textSize="18sp"
         android:textStyle="bold"
         app:backgroundTint="@null"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="0.0"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/nextButton2" />
+        app:layout_constraintTop_toBottomOf="@+id/nextButton1" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

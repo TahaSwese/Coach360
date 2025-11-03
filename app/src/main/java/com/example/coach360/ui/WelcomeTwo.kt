@@ -1,4 +1,4 @@
-package com.example.coach360
+package com.example.coach360.ui
 
 import android.animation.Animator
 import android.animation.AnimatorSet
@@ -8,6 +8,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.Button
 import android.widget.ImageView
@@ -17,12 +18,15 @@ import android.widget.TextView
 import androidx.activity.addCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import com.example.coach360.R
 import com.google.android.material.textfield.TextInputLayout
+
 
 class WelcomeTwo : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.welcome_two)
+
 
         // View references
         val imageView = findViewById<ImageView>(R.id.imageView2)
@@ -33,7 +37,7 @@ class WelcomeTwo : AppCompatActivity() {
         val weightUnitSpinner = findViewById<Spinner>(R.id.weightUnitSpinner)
         val heightSelectorTextView = findViewById<TextView>(R.id.heightSelectorTextView)
         val heightUnitSpinner = findViewById<Spinner>(R.id.heightUnitSpinner)
-        val nextButton = findViewById<Button>(R.id.nextButton2)
+        val nextButton = findViewById<Button>(R.id.nextButton1)
         val backButton = findViewById<Button>(R.id.BackButton)
 
         // Initially hide all views to prepare for animation
@@ -96,6 +100,12 @@ class WelcomeTwo : AppCompatActivity() {
             }
         }
 
+        nextButton.setOnClickListener {
+            val intent = Intent(this, WelcomeThree::class.java)
+            startActivity(intent)
+            overridePendingTransition(R.anim.slide_in_top, R.anim.slide_out_bottom)
+        }
+
         backButton.setOnClickListener {
             val intent = Intent(this, WelcomeOne::class.java)
             startActivity(intent)
@@ -141,7 +151,7 @@ class WelcomeTwo : AppCompatActivity() {
         window?.let {
             it.setGravity(Gravity.CENTER)
             it.setWindowAnimations(R.style.DialogAnimation)
-            it.setLayout(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
+            it.setLayout(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             it.setBackgroundDrawableResource(android.R.color.transparent)
         }
 
@@ -169,7 +179,7 @@ class WelcomeTwo : AppCompatActivity() {
         window?.let {
             it.setGravity(Gravity.CENTER)
             it.setWindowAnimations(R.style.DialogAnimation)
-            it.setLayout(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
+            it.setLayout(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             it.setBackgroundDrawableResource(android.R.color.transparent)
         }
 

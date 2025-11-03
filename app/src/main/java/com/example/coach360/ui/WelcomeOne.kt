@@ -1,16 +1,20 @@
-package com.example.coach360
+package com.example.coach360.ui
 
-import android.content.Intent
+import android.content.Intent  
 import android.os.Bundle
 import android.widget.Button
 import androidx.activity.addCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import com.example.coach360.R
 
 class WelcomeOne : AppCompatActivity() {
+
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.welcome_one)
+
 
         val proceedButton = findViewById<Button>(R.id.proceedButton)
         proceedButton.setOnClickListener {
@@ -28,6 +32,7 @@ class WelcomeOne : AppCompatActivity() {
             showLeaveConfirmationDialog()
         }
     }
+
     private fun showLeaveConfirmationDialog() {
         AlertDialog.Builder(this, R.style.AnimatedDialog)
             .setMessage("Are you sure you want to leave?")

@@ -12,7 +12,7 @@
         android:theme="@style/Theme.Coach360">
 
         <activity
-            android:name=".Intro"
+            android:name=".animation.Intro"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -20,11 +20,15 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".WelcomeOne"
+            android:name=".ui.WelcomeOne"
             android:exported="false">
         </activity>
         <activity
-            android:name=".WelcomeTwo"
+            android:name=".ui.WelcomeTwo"
+            android:exported="false">
+        </activity>
+        <activity
+            android:name=".ui.WelcomeThree"
             android:exported="false">
         </activity>
 
