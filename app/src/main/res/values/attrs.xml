@@ -1,0 +1,22 @@
+<resources>
+    <!-- Existing attributes for SemiCircularProgressBar -->
+    <declare-styleable name="SemiCircularProgressBar">
+        <attr name="progressColorStart" format="color" />
+        <attr name="progressColorEnd" format="color" />
+        <attr name="backgroundColor" format="color" />
+        <attr name="strokeWidth" format="dimension" />
+    </declare-styleable>
+
+    <!-- New attributes for our HorizontalBar -->
+    <declare-styleable name="HorizontalBar">
+        <attr name="barColor" format="color" />
+        <attr name="barBackgroundColor" format="color" />
+        <attr name="barHeight" format="dimension" />
+        <attr name="labelText" format="string" />
+        <attr name="labelColor" format="color" />
+        <attr name="labelSize" format="dimension" />
+        <attr name="valueColor" format="color" />
+        <attr name="valueSize" format="dimension" />
+        <attr name="valueSuffix" format="string" />
+    </declare-styleable>
+</resources>

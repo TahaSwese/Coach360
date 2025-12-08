@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="enter_your_username">Enter Your Username</string>
+    <string name="select_age">Select Age</string>
+    <string name="select_weight">Select Weight</string>
+    <string name="select_height">Select Height</string>
+    <string name="please_enter_your_data_as_asked_below">Please Enter Your Data As Asked Below</string>
+    <string name="maintain_weight">Maintain Weight</string>
+    <string name="gain_weight">Gain Weight</string>
+    <string name="lose_weight">Lose Weight</string>
+    <string name="reports">Reports</string>
+    <string name="chef">Chef</string>
+    <string name="about">About</string>
+    <string name="settings">Settings</string>
+</resources>

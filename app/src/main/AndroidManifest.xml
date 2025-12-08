@@ -12,25 +12,36 @@
         android:theme="@style/Theme.Coach360">
 
         <activity
-            android:name=".animation.Intro"
+            android:name=".ui.dashboard.MainActivity"
+            android:exported="false">
+        </activity>
+        <activity
+            android:name=".ui.welcome.WelcomeOne"
+            android:exported="false">
+        </activity>
+        <activity
+            android:name=".ui.welcome.WelcomeTwo"
+            android:exported="false">
+        </activity>
+        <activity
+            android:name=".ui.welcome.WelcomeThree"
+            android:exported="false">
+        </activity>
+        <activity
+            android:name=".ui.welcome.WelcomeFour"
+            android:exported="false">
+        </activity>
+        <activity
+            android:name=".ui.food.FoodSearchActivity"
+            android:exported="false">
+        </activity>
+        <activity
+            android:name=".ui.intro.Intro"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity
-            android:name=".ui.WelcomeOne"
-            android:exported="false">
-        </activity>
-        <activity
-            android:name=".ui.WelcomeTwo"
-            android:exported="false">
-        </activity>
-        <activity
-            android:name=".ui.WelcomeThree"
-            android:exported="false">
-        </activity>
-
     </application>
 </manifest>
