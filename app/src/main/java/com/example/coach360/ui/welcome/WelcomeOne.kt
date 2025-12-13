@@ -1,6 +1,5 @@
 package com.example.coach360.ui.welcome
 
-import androidx.compose.ui.tooling.preview.Preview
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -154,13 +153,5 @@ class WelcomeOne : ComponentActivity() {
             .setPositiveButton("Yes") { _, _ -> finishAffinity() }
             .setNegativeButton("No", null)
             .show()
-    }
-}
-
-@Preview(showBackground = true, showSystemUi = true)
-@Composable
-fun WelcomeOneContentPreview() {
-    MaterialTheme {
-        WelcomeOne().WelcomeOneContent()
     }
 }

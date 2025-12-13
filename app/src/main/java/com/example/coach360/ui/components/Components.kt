@@ -1,5 +1,6 @@
 package com.example.coach360.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -23,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.coach360.R
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.graphics.vector.ImageVector
 
 
 // ==========================
@@ -222,42 +222,52 @@ fun SelectionCard(
 @Composable
 fun ActionCard(
     title: String,
-    iconRes: Int,
-    color: Color,
+    @DrawableRes iconRes: Int,
+    color: Color, // This is for the icon's colored circle
+    backgroundColor: Color, // This is for the card's background
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier.height(110.dp), // Height from xml
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(4.dp),
-        onClick = onClick // Using M3 Card built-in click
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(85.dp), // Set a fixed height for consistency
+        shape = RoundedCornerShape(30.dp),
+        color = backgroundColor, // Use the new soft background color
+        shadowElevation = 2.dp
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
+            // Text on the left
+            Text(
+                text = title,
+                fontFamily = Poppins,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 21.sp,
+                color = Color.Black.copy(alpha = 0.8f)
+            )
+
+            // Icon in a circle on the right
             Box(
-                contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(color.copy(alpha = 0.1f))
+                    .size(56.dp) //  size for the circle
+                    .background(color, CircleShape), // Use the strong color here
+                contentAlignment = Alignment.Center
             ) {
-                Icon(
+                Image(
                     painter = painterResource(id = iconRes),
-                    contentDescription = null,
-                    tint = color,
-                    modifier = Modifier.size(24.dp)
+                    contentDescription = title,
+                    modifier = Modifier.size(32.dp) // icon size
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(title, fontFamily = Poppins, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = Color.Black)
         }
     }
 }
+
 
 @Composable
 fun BottomNavIcon(iconRes: Int, onClick: () -> Unit) {
@@ -265,7 +275,7 @@ fun BottomNavIcon(iconRes: Int, onClick: () -> Unit) {
         Image(
             painter = painterResource(id = iconRes),
             contentDescription = null,
-            modifier = Modifier.size(36.dp)
+            modifier = Modifier.size(38.dp),
         )
     }
 }

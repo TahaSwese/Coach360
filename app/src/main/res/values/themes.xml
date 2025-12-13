@@ -12,13 +12,8 @@
 
     <style name="Theme.Coach360" parent="Base.Theme.Coach360" />
 
-    <style name="DialogAnimation">
-        <item name="android:windowEnterAnimation">@anim/slide_in_up</item>
-        <item name="android:windowExitAnimation">@anim/slide_out_down</item>
-    </style>
 
     <style name="AnimatedDialog" parent="Theme.Material3.DayNight.Dialog.Alert">
-        <item name="android:windowAnimationStyle">@style/DialogAnimation</item>
         <item name="android:windowBackground">@drawable/dialog_background_blue</item>
         <item name="android:fontFamily">@font/poppins_regular</item>
         <item name="buttonBarPositiveButtonStyle">@style/DialogButton</item>

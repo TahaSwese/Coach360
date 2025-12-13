@@ -1,196 +1,672 @@
 package com.example.coach360.ui.food
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.coach360.data.FoodDatabase
+import com.example.coach360.data.FoodEntity
+import com.example.coach360.ui.components.Poppins
+import com.example.coach360.utils.UserStore
+import androidx.compose.ui.res.painterResource
+import com.example.coach360.R
 
-// === 1. THE HOST ACTIVITY ===
-class FoodSearchActivity : ComponentActivity() {
+class FoodSearchScreen : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val database = FoodDatabase.getDatabase(this)
+        val userStore = UserStore(this)
+        val factory = FoodViewModelFactory(database.foodDao(), userStore)
+
         setContent {
-            // MaterialTheme {} // Wrap in your app theme if you have one
-            FoodSearchScreen(
-                onNavigateBack = { finish() }, // Closes the activity
-                onFoodAdded = { food, grams ->
-                    // Logic to return result to Main Activity will go here later
-                    println("Added ${food.name}")
-                    finish()
-                }
+            val viewModel: FoodViewModel = viewModel(factory = factory)
+            val searchResults by viewModel.searchResults.collectAsState()
+            val isLoading by viewModel.isLoading.collectAsState()
+            val context = LocalContext.current
+
+            FoodSearchScreenLayout(
+                screenTitle = "Add Food",
+                foodList = searchResults,
+                isLoading = isLoading,
+                onSearchTriggered = { query -> viewModel.searchFoods(query) },
+                onNavigateBack = { finish() },
+                onFavoriteClick = { food -> viewModel.toggleFavorite(food) },
+                onAddClick = { }, // No-op now, dialog handled in layout
+                onOpenFavorites = {
+                    val intent = Intent(context, FavoriteFoodsActivity::class.java)
+                    context.startActivity(intent)
+                },
+                onConfirmAdd = { food, amount, isUnit ->
+                    viewModel.addFoodToLog(food, amount, isUnit)
+                },
+                // --- NEW WIRING ---
+                onSaveFood = { food -> viewModel.saveOrUpdateFood(food) },
+                onDeleteFood = { food -> viewModel.deleteFood(food) }
             )
         }
     }
 }
 
-// === 2. DATA MODELS ===
-data class FoodUiModel(
-    val id: Int,
-    val name: String,
-    val calories: Double,
-    val protein: Double,
-    val carbs: Double,
-    val fats: Double
-)
 
-// === 3. COMPOSE UI SCREENS ===
 @Composable
-fun FoodSearchScreen(
+fun FoodSearchScreenLayout(
+    screenTitle: String,
+    foodList: List<FoodEntity>,
+    isLoading: Boolean,
+    onSearchTriggered: (String) -> Unit,
     onNavigateBack: () -> Unit,
-    onFoodAdded: (FoodUiModel, Double) -> Unit
+    onFavoriteClick: (FoodEntity) -> Unit,
+    onAddClick: (FoodEntity) -> Unit,
+    onOpenFavorites: () -> Unit,
+    onConfirmAdd: (FoodEntity, Double, Boolean) -> Unit,
+
+    // NEW CALLBACKS
+    onSaveFood: (FoodEntity) -> Unit = {},
+    onDeleteFood: (FoodEntity) -> Unit = {}
 ) {
-    // States
     var searchQuery by remember { mutableStateOf("") }
-    var showDialog by remember { mutableStateOf(false) }
-    var selectedFood by remember { mutableStateOf<FoodUiModel?>(null) }
 
-    // Fake Data
-    val allFoods = remember {
-        listOf(
-            FoodUiModel(1, "Chicken Breast", 165.0, 31.0, 0.0, 3.6),
-            FoodUiModel(2, "White Rice", 130.0, 2.7, 28.0, 0.3),
-            FoodUiModel(3, "Banana", 89.0, 1.1, 23.0, 0.3),
-            FoodUiModel(4, "Egg", 155.0, 13.0, 1.1, 11.0),
-            FoodUiModel(5, "Oats", 389.0, 16.9, 66.0, 6.9)
-        )
-    }
-
-    // Filter Logic
-    val filteredList = if (searchQuery.isBlank()) allFoods else {
-        allFoods.filter { it.name.contains(searchQuery, ignoreCase = true) }
-    }
+    // States for Dialogs
+    var selectedFood by remember { mutableStateOf<FoodEntity?>(null) }
+    var showSmartDialog by remember { mutableStateOf(false) }
+    var showEditDialog by remember { mutableStateOf(false) }
+    var foodToEdit by remember { mutableStateOf<FoodEntity?>(null) } // Null = Adding New, Set = Editing
 
     Scaffold(
         containerColor = Color(0xFFF5F5F5),
         topBar = {
-            Row(modifier = Modifier.padding(16.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color.White)
+                    .padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 IconButton(onClick = onNavigateBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", modifier = Modifier.size(28.dp))
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Add Food", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                Text(
+                    text = screenTitle,
+                    fontSize = 20.sp,
+                    fontFamily = Poppins,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Black,
+                    modifier = Modifier.weight(1f)
+                )
+
+                // 1. ADD NEW FOOD ICON (NEW)
+                IconButton(onClick = {
+                    foodToEdit = null
+                    showEditDialog = true
+                }) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_addfood),
+                        contentDescription = "Add Custom Food",
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+
+                // 2. Favorites Icon
+                IconButton(onClick = onOpenFavorites) {
+                    Icon(
+                        if (screenTitle == "Favorites") Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                        contentDescription = "Favorites",
+                        tint = Color.Red,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
             }
         }
     ) { paddingValues ->
-        Column(modifier = Modifier.padding(paddingValues).padding(horizontal = 16.dp)) {
-
-            // Search Field
+        // ... (Same Body Content as before: Column, SearchBar, LazyColumn) ...
+        Column(
+            modifier = Modifier
+                .padding(paddingValues)
+                .fillMaxSize()
+                .padding(horizontal = 16.dp)
+        ) {
+            Spacer(modifier = Modifier.height(16.dp))
             OutlinedTextField(
                 value = searchQuery,
-                onValueChange = { searchQuery = it },
-                modifier = Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(12.dp)),
-                placeholder = { Text("Search Food...") },
-                leadingIcon = { Icon(Icons.Default.Search, null, tint = Color.Gray) },
+                onValueChange = { searchQuery = it; onSearchTriggered(it) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color.White, RoundedCornerShape(12.dp)),
+                placeholder = { Text("Search...", fontFamily = Poppins, color = Color.Gray) },
+                leadingIcon = { Icon(Icons.Default.Search, null, tint = Color.Black) },
+                trailingIcon = if(searchQuery.isNotEmpty()) {{
+                    IconButton(onClick = { searchQuery = ""; onSearchTriggered("") }) { Icon(Icons.Default.Close, null, tint = Color.Gray) }
+                }} else null,
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Color(0xFF1976D2),
-                    unfocusedBorderColor = Color.Transparent
-                )
+                    focusedBorderColor = Color(0xFF1976D2), unfocusedBorderColor = Color.Transparent, focusedTextColor = Color.Black, unfocusedTextColor = Color.Black),
+                singleLine = true
             )
-
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Food List
-            if (filteredList.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No food found...", color = Color.Gray)
-                }
+            if (isLoading) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Color(0xFF1976D2)) }
+            } else if (foodList.isEmpty()) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No foods found.", color = Color.Gray) }
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(filteredList) { food ->
-                        FoodItemRow(food) {
-                            selectedFood = food
-                            showDialog = true
-                        }
+                    items(items = foodList, key = { it.id }) { food ->
+                        FoodRow(
+                            food = food,
+                            onItemClick = {
+                                selectedFood = food
+                                showSmartDialog = true
+                                onAddClick(food)
+                            },
+                            onFavClick = { onFavoriteClick(food) }
+                        )
                     }
                 }
             }
         }
     }
 
-    // Popup Dialog
-    if (showDialog && selectedFood != null) {
-        AddFoodDialog(selectedFood!!, { showDialog = false }, { grams ->
-            onFoodAdded(selectedFood!!, grams)
-            showDialog = false
-        })
+    // --- POPUP DIALOG ---
+    if (showSmartDialog && selectedFood != null) {
+        SmartFoodDialog(
+            food = selectedFood!!,
+            onDismiss = { showSmartDialog = false },
+            onConfirm = { amount, isUnit ->
+                onConfirmAdd(selectedFood!!, amount, isUnit)
+                showSmartDialog = false
+                onNavigateBack()
+            },
+            onEditRequest = {
+                // Close Smart Dialog, Open Edit Dialog
+                foodToEdit = selectedFood
+                showSmartDialog = false
+                showEditDialog = true
+            }
+        )
+    }
+    if (showEditDialog) {
+        UpsertFoodDialog(
+            existingFood = foodToEdit, // if null -> Add Mode, if set -> Edit Mode
+            onDismiss = { showEditDialog = false },
+            onSave = { food ->
+                onSaveFood(food)
+                showEditDialog = false
+            },
+            onDelete = { food ->
+                onDeleteFood(food)
+                showEditDialog = false
+            }
+        )
     }
 }
 
+// === HELPER COMPONENTS ===
+
 @Composable
-fun FoodItemRow(food: FoodUiModel, onAddClick: () -> Unit) {
+fun FoodRow(
+    food: FoodEntity,
+    onItemClick: () -> Unit,
+    onFavClick: () -> Unit
+) {
     Card(
+        onClick = onItemClick,
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(2.dp),
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp)
+        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.padding(16.dp).fillMaxWidth(),
+            modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(food.name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.Black)
-                Text("${food.calories.toInt()} kcal / 100g", color = Color(0xFFFF9800), fontSize = 14.sp)
-                Text("P: ${food.protein} C: ${food.carbs} F: ${food.fats}", color = Color.Gray, fontSize = 12.sp)
+                Text(text = food.name, fontWeight = FontWeight.SemiBold, fontFamily = Poppins, color = Color.Black, fontSize = 18.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "${food.calories.toInt()} kcal",
+                        color = Color(0xFFE65100),
+                        fontFamily = Poppins,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "per 100g",
+                        color = Color.Gray,
+                        fontFamily = Poppins,
+                        fontSize = 12.sp
+                    )
+                }
+                Text(
+                    text = "P:${food.protein.toInt()} C:${food.carbs.toInt()} F:${food.fat.toInt()}",
+                    color = Color.DarkGray,
+                    fontFamily = Poppins,
+                    fontSize = 12.sp
+                )
             }
-            IconButton(onClick = onAddClick, modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF1976D2)).size(32.dp)) {
-                Icon(Icons.Default.Add, null, tint = Color.White)
+
+            // --- ACTION ICONS ---
+
+            // 1. Favorite Heart
+            IconButton(onClick = onFavClick) {
+                Icon(
+                    imageVector = if (food.isFavorite) Icons.Filled.Favorite else Icons.Default.FavoriteBorder,
+                    contentDescription = "Fav",
+                    tint = if (food.isFavorite) Color.Red else Color.Gray,
+                    modifier = Modifier.size(26.dp)
+                )
             }
+
+            // 2. Add Button
+            Icon(
+                Icons.Default.Add,
+                contentDescription = "Add",
+                modifier = Modifier.size(32.dp),
+                tint = Color(0xFF1976D2)
+            )
         }
     }
 }
 
 @Composable
-fun AddFoodDialog(food: FoodUiModel, onDismiss: () -> Unit, onConfirm: (Double) -> Unit) {
-    var gramsText by remember { mutableStateOf("100") }
+fun SmartFoodDialog(
+    food: FoodEntity,
+    onDismiss: () -> Unit,
+    onConfirm: (Double, Boolean) -> Unit,
+    onEditRequest: () -> Unit // The new callback for the Edit screen
+) {
+    // 1. Determine capabilities
+    val canMeasureByUnit = food.unitWeight != null
+
+    // 2. Safe Name Logic: Defaults to "Piece" if unitType is missing/null to avoid crash
+    val unitLabel = (food.unitType ?: "piece").replaceFirstChar { it.uppercase() }
+
+    // 3. UI State
+    var isUnitMode by remember { mutableStateOf(canMeasureByUnit) }
+    var inputAmount by remember { mutableStateOf(if (isUnitMode) "1" else "100") }
+
     Dialog(onDismissRequest = onDismiss) {
         Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White)
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp) // Safety padding from screen edges
         ) {
-            Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(food.name, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color.Black)
-                Text("Enter Amount (grams)", color = Color.Gray, fontSize = 14.sp)
-                Spacer(Modifier.height(16.dp))
-                OutlinedTextField(
-                    value = gramsText, onValueChange = { if(it.length < 5 && it.all { c -> c.isDigit() }) gramsText = it },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true, label = { Text("grams") }
+            Column(
+                modifier = Modifier
+                    .padding(24.dp)
+                    .fillMaxWidth(), // Ensure column takes full width of card
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // --- TITLE ---
+                Text(
+                    text = food.name,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = Color.Black
                 )
-                Spacer(Modifier.height(24.dp))
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // --- TOGGLE SWITCH (Only if unit weight exists) ---
+                if (canMeasureByUnit) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFFEEEEEE))
+                            .padding(4.dp)
+                    ) {
+                        TabItem("Grams", !isUnitMode) { isUnitMode = false }
+                        TabItem(unitLabel, isUnitMode) { isUnitMode = true }
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
+
+                // --- INPUT FIELD ---
+                // Dynamic label: "How many pieces?" or "Weight (grams)"
+                val textFieldLabel = if (isUnitMode) {
+                    "How many ${unitLabel.lowercase()}s?"
+                } else {
+                    "Weight (grams)"
+                }
+
+                OutlinedTextField(
+                    value = inputAmount,
+                    onValueChange = {
+                        // Allow only numbers and one decimal point
+                        if (it.all { c -> c.isDigit() || c == '.' } && it.count { c -> c == '.' } <= 1) {
+                            inputAmount = it
+                        }
+                    },
+                    label = { Text(textFieldLabel) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Color(0xFF1976D2),
+                        focusedLabelColor = Color(0xFF1976D2),
+                        focusedTextColor = Color.Black,
+                        unfocusedTextColor = Color.Black
+                    )
+                )
+
+                // --- REAL-TIME CALCULATION ---
+                val rawInput = inputAmount.toDoubleOrNull() ?: 0.0
+
+                // Logic:
+                // If Unit Mode: Total Grams = Input * Weight of 1 unit
+                // If Grams Mode: Total Grams = Input
+                val totalGramsToCheck = if (isUnitMode && food.unitWeight != null) {
+                    rawInput * food.unitWeight
+                } else {
+                    rawInput
+                }
+
+                // Database calories are always per 100g
+                val calculatedKcal = (food.calories / 100.0) * totalGramsToCheck
+
+                // --- RESULT TEXT ---
+                Text(
+                    text = "Total: ${calculatedKcal.toInt()} kcal",
+                    color = Color(0xFF4CAF50),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    modifier = Modifier.padding(vertical = 16.dp)
+                )
+
+                // Hint: Show converted weight if using units (e.g., "(~100g)")
+                if (isUnitMode && food.unitWeight != null) {
+                    Text(
+                        text = "(~${totalGramsToCheck.toInt()}g)",
+                        color = Color.Gray,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                }
+
+                // --- ACTION BUTTONS ---
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text("Cancel") }
-                    Button(onClick = { onConfirm(gramsText.toDoubleOrNull() ?: 0.0) }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2))) { Text("ADD") }
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Cancel")
+                    }
+
+                    Button(
+                        onClick = { onConfirm(rawInput, isUnitMode) },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2))
+                    ) {
+                        Text("ADD")
+                    }
+                }
+
+                // --- EDIT LINK ---
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = "Edit or Delete this item",
+                    color = Color.Gray,
+                    fontSize = 13.sp,
+                    textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+                    modifier = Modifier
+                        .clickable { onEditRequest() }
+                        .padding(4.dp)
+                )
+            }
+        }
+    }
+}
+
+    @Composable
+    fun UpsertFoodDialog(
+        existingFood: FoodEntity?, // Null = Adding, Not Null = Editing
+        onDismiss: () -> Unit,
+        onSave: (FoodEntity) -> Unit,
+        onDelete: (FoodEntity) -> Unit
+    ) {
+        val isEditMode = existingFood != null
+
+        // States
+        var name by remember { mutableStateOf(existingFood?.name ?: "") }
+        var calories by remember { mutableStateOf(existingFood?.calories?.toString() ?: "") }
+        var protein by remember { mutableStateOf(existingFood?.protein?.toString() ?: "") }
+        var carbs by remember { mutableStateOf(existingFood?.carbs?.toString() ?: "") }
+        var fat by remember { mutableStateOf(existingFood?.fat?.toString() ?: "") }
+
+        // Optional Unit Weight
+        var unitWeight by remember { mutableStateOf(existingFood?.unitWeight?.toString() ?: "") }
+
+        Dialog(onDismissRequest = onDismiss) {
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .padding(24.dp)
+                        .verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = if (isEditMode) "Edit Food" else "Create New Food",
+                        fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color.Black
+                    )
+                    Text(text = "Values per 100g", color = Color.Gray, fontSize = 12.sp)
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Name Input
+                    OutlinedTextField(
+                        value = name, onValueChange = { name = it },
+                        label = { Text("Food Name") },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Stats Grid
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = calories,
+                            onValueChange = { if (it.all { c -> c.isDigit() }) calories = it },
+                            label = { Text("Kcal") },
+                            modifier = Modifier.weight(1f),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                        )
+                        OutlinedTextField(
+                            value = protein, onValueChange = { protein = it }, // allow dots
+                            label = { Text("Prot(g)") }, modifier = Modifier.weight(1f),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = carbs, onValueChange = { carbs = it },
+                            label = { Text("Carb(g)") }, modifier = Modifier.weight(1f),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                        )
+                        OutlinedTextField(
+                            value = fat, onValueChange = { fat = it },
+                            label = { Text("Fat(g)") }, modifier = Modifier.weight(1f),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Optional Unit Weight
+                    OutlinedTextField(
+                        value = unitWeight, onValueChange = { unitWeight = it },
+                        label = { Text("Weight of 1 Piece (Optional)") },
+                        placeholder = { Text("e.g. 200 for Chicken Breast") },
+                        modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    )
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // Delete Button (Only in Edit Mode)
+                        if (isEditMode) {
+                            OutlinedButton(
+                                onClick = { onDelete(existingFood) },
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Red),
+                                modifier = Modifier.weight(1f)
+                            ) { Text("Delete") }
+                        } else {
+                            OutlinedButton(
+                                onClick = onDismiss, modifier = Modifier.weight(1f)
+                            ) { Text("Cancel") }
+                        }
+
+                        // Save Button
+                        Button(
+                            onClick = {
+                                if (name.isNotEmpty() && calories.isNotEmpty()) {
+                                    val newFood = FoodEntity(
+                                        // Use existing ID to update, or 0 to insert new
+                                        id = existingFood?.id ?: 0,
+                                        name = name,
+                                        calories = calories.toDoubleOrNull() ?: 0.0,
+                                        protein = protein.toDoubleOrNull() ?: 0.0,
+                                        carbs = carbs.toDoubleOrNull() ?: 0.0,
+                                        fat = fat.toDoubleOrNull() ?: 0.0,
+                                        unitWeight = unitWeight.toDoubleOrNull(),
+                                        unitType = if (unitWeight.isNotEmpty()) "piece" else null,
+                                        isFavorite = existingFood?.isFavorite ?: false
+                                    )
+                                    onSave(newFood)
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2))
+                        ) { Text(if (isEditMode) "Update" else "Create") }
+                    }
                 }
             }
         }
     }
-}
+
+    @Composable
+    fun RowScope.TabItem(text: String, isSelected: Boolean, onClick: () -> Unit) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(6.dp))
+                .background(if (isSelected) Color.White else Color.Transparent)
+                .clickable { onClick() }
+                .padding(8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = text,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                color = if (isSelected) Color.Black else Color.Gray
+            )
+        }
+    }
+
+
+// =============================
+// ===       PREVIEW         ===
+// =============================
 
 @Preview(showBackground = true)
 @Composable
-fun PreviewFoodSearch() {
-    FoodSearchScreen(onNavigateBack = {}, onFoodAdded = { _, _ -> })
+fun FoodSearchScreenPreview() {
+    val sampleFoods = listOf(
+        FoodEntity(
+            id = 1,
+            name = "Chicken Breast",
+            calories = 165.0,
+            protein = 31.0,
+            carbs = 0.0,
+            fat = 3.6,
+            isFavorite = true,
+            unitWeight = null, // No unit weight for this
+            unitType = null
+        ),
+        FoodEntity(
+            id = 2,
+            name = "Brown Rice",
+            calories = 111.0,
+            protein = 2.6,
+            carbs = 23.0,
+            fat = 0.9,
+            isFavorite = false,
+            unitWeight = 180.0, // Example unit weight
+            unitType = "cup"
+        ),
+        FoodEntity(
+            id = 3,
+            name = "Avocado",
+            calories = 160.0,
+            protein = 2.0,
+            carbs = 9.0,
+            fat = 15.0,
+            isFavorite = true,
+            unitWeight = 200.0, // Example unit weight
+            unitType = "fruit"
+        ),
+        FoodEntity(
+            id = 4,
+            name = "Broccoli",
+            calories = 55.0,
+            protein = 3.7,
+            carbs = 11.2,
+            fat = 0.6,
+            isFavorite = false,
+            unitWeight = null,
+            unitType = null
+        )
+    )
+
+    FoodSearchScreenLayout(
+        screenTitle = "Add Food",
+        foodList = sampleFoods,
+        isLoading = false, // Set to false to show food list
+        onSearchTriggered = {}, // Empty lambda for preview
+        onNavigateBack = {},    // Empty lambda for preview
+        onFavoriteClick = {},   // Empty lambda for preview
+        onAddClick = {},        // Empty lambda for preview
+        onOpenFavorites = {},   // Empty lambda for preview
+        onConfirmAdd = { _, _, _ -> } // Empty lambda for preview
+        // onSaveFood and onDeleteFood are optional with default values, no need to specify for preview
+    )
 }

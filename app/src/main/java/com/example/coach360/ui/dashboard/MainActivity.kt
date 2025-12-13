@@ -8,28 +8,24 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.example.coach360.R
 import com.example.coach360.ui.components.*
-import com.example.coach360.ui.food.FoodSearchActivity // Import the new Activity
+import com.example.coach360.ui.food.FoodSearchScreen
+import com.example.coach360.utils.CalorieEngine
 import com.example.coach360.utils.UserData
 import com.example.coach360.utils.UserStore
 
@@ -37,34 +33,36 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        // Edge-to-edge layout
         WindowCompat.setDecorFitsSystemWindows(window, false)
-
         val userStore = UserStore(this)
-
         setContent {
             MaterialTheme {
-                // Collect User Data
                 val userState by userStore.userFlow.collectAsState(initial = UserData())
-
-                // Navigate Handler
+                val targets = remember(userState) {
+                    CalorieEngine.calculateTargets(userState)
+                }
                 val context = LocalContext.current
-
+                // 4. Render Dashboard
                 MainDashboardScreen(
                     username = userState.username,
                     gender = userState.gender,
-                    currentCalories = 1250,
-                    protein = 75,
-                    carbs = 150,
-                    fats = 40,
+                    currentCalories = userState.consumedCalories,
+                    targetCalories = targets.calories, // Gets value from Engine
+                    currentProtein = userState.consumedProtein.toInt(),
+                    targetProtein = targets.protein,   // Gets value from Engine
+                    currentCarbs = userState.consumedCarbs.toInt(),
+                    targetCarbs = targets.carbs,       // Gets value from Engine
+                    currentFats = userState.consumedFats.toInt(),
+                    targetFats = targets.fats,         // Gets value from Engine
+
+                    //    --- ON CLICKS ---
+
                     onFoodClick = {
-                        // THIS LAUNCHES YOUR SEARCH ACTIVITY
-                        val intent = Intent(context, FoodSearchActivity::class.java)
+                        val intent = Intent(context, FoodSearchScreen::class.java)
                         context.startActivity(intent)
                     },
                     onOtherClick = {
-                        Toast.makeText(context, "Clicked!", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Feature coming soon!", Toast.LENGTH_SHORT).show()
                     }
                 )
             }
@@ -72,169 +70,297 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+// --- COMPOSE SCREEN ---
+
 @Composable
 fun MainDashboardScreen(
     username: String,
     gender: String,
     currentCalories: Int,
-    protein: Int,
-    carbs: Int,
-    fats: Int,
+    targetCalories: Int,
+    currentProtein: Int,
+    targetProtein: Int,
+    currentCarbs: Int,
+    targetCarbs: Int,
+    currentFats: Int,
+    targetFats: Int,
     onFoodClick: () -> Unit,
     onOtherClick: () -> Unit
 ) {
-    // 1. Painters Loaded Outside to prevent lag
-    val bgPainter = painterResource(id = R.drawable.background2)
+    // Determine icon based on gender
     val userIconRes = if (gender.trim().equals("Female", ignoreCase = true))
         R.drawable.ic_female else R.drawable.ic_male
 
-    // Root Container
-    Box(modifier = Modifier.fillMaxSize()) {
-        Image(
-            painter = bgPainter,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-        )
+    // Calculate main gauge percentage
+    val calorieProgress = if (targetCalories > 0)
+        (currentCalories.toFloat() / targetCalories.toFloat()) * 100f
+    else 0f
 
-        // Scrollable Content
-        Column(
+    // Root container
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFF8F9FA))
+    ) {
+
+        // --- SCROLLABLE CONTENT ---
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = 80.dp) // Leave space for floating bottom bar
-                .verticalScroll(rememberScrollState()),
+                .padding(bottom = 100.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-
-            // --- A. Status Bar ---
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 48.dp, start = 16.dp, end = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Image(
-                    painter = painterResource(id = userIconRes),
-                    contentDescription = "User",
-                    modifier = Modifier.size(50.dp)
-                )
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Text(
-                    text = "Welcome\n${username.ifEmpty { "User" }}",
-                    fontFamily = Poppins,
-                    fontSize = 18.sp,
-                    color = Color.Black
-                )
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                Image(
-                    painter = painterResource(id = R.drawable.ic_bell),
-                    contentDescription = "Notify",
-                    modifier = Modifier.size(38.dp)
-                )
-            }
-
-            // --- B. Circular Gauge ---
-            Spacer(modifier = Modifier.height(40.dp))
-
-            Box(contentAlignment = Alignment.BottomCenter, modifier = Modifier.size(250.dp, 160.dp)) {
-                SemiCircularProgressBar(
-                    percentage = 60f,
-                    radius = 120.dp,
-                    strokeWidth = 24.dp
-                )
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(bottom = 2.dp)
-                ) {
-                    Text("Calories", fontFamily = Quicksand, fontSize = 14.sp, color = Color.Black)
-                    Text("$currentCalories", fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 30.sp, color = Color.Black)
-                    Text("Kcal", fontFamily = Quicksand, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color.Black)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(60.dp))
-
-            // --- C. Macros Section ---
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                HorizontalProgressBar("Protein", Color.Unspecified, protein, 150, Color(0xFF3498DB))
-                HorizontalProgressBar("Carbs", Color.Unspecified, carbs, 300, Color(0xFF2ECC71))
-                HorizontalProgressBar("Fats", Color.Unspecified, fats, 70, Color(0xFFFFD600))
-            }
-
-            Spacer(modifier = Modifier.height(30.dp))
-
-            // --- D. Action Grid ---
-            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
-
+            item {
+                // 1. TOP BAR (Profile & Settings)
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 48.dp, start = 24.dp, end = 24.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Profile Image
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color.White,
+                        shadowElevation = 4.dp,
+                        modifier = Modifier.size(50.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Image(
+                                painter = painterResource(id = userIconRes),
+                                contentDescription = "Profile",
+                                modifier = Modifier.size(40.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(16.dp))
+
+                    // Welcome Text
+                    Column {
+                        Text(
+                            text = "Welcome",
+                            fontFamily = Poppins,
+                            fontSize = 16.sp,
+                            color = Color.Black
+                        )
+                        Text(
+                            text = username.ifEmpty { "User" },
+                            fontFamily = Poppins,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
+                            color = Color.Black
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.weight(1f))
+
+                    // Settings Icon
+                    IconButton(onClick = onOtherClick) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_settings),
+                            contentDescription = "Settings",
+                            modifier = Modifier.size(45.dp)
+                        )
+                    }
+                }
+
+                // Divider
+                Spacer(modifier = Modifier.height(10.dp))
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                    thickness = 1.dp,
+                    color = Color.Black.copy(alpha = 0.5f)
+                )
+
+                // 2. CIRCULAR GAUGE SECTION
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Box wrapping the semicircular gauge
+                Box(
+                    contentAlignment = Alignment.BottomCenter,
+                    modifier = Modifier.size(280.dp, 160.dp)
+                ) {
+                    // The Gauge
+                    SemiCircularProgressBar(
+                        percentage = calorieProgress.coerceIn(0f, 100f),
+                        radius = 130.dp,
+                        strokeWidth = 26.dp
+                    )
+
+                    // Text inside the gauge
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(bottom = 6.dp)
+                    ) {
+                        Text(
+                            text = "Consumed",
+                            fontFamily = Quicksand,
+                            fontSize = 14.sp,
+                            color = Color.Blue
+                        )
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(
+                                text = "$currentCalories",
+                                fontFamily = Poppins,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 32.sp,
+                                color = Color.Black
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "/ $targetCalories",
+                                fontFamily = Quicksand,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp,
+                                color = Color.Gray,
+                                modifier = Modifier.padding(bottom = 5.dp)
+                            )
+                        }
+                        Text(
+                            text = "Kcal",
+                            fontFamily = Quicksand,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 16.sp,
+                            color = Color(0xFFE65100)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(40.dp))
+
+                // 3. MACROS BARS
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    HorizontalProgressBar(
+                        label = "Protein",
+                        value = currentProtein,
+                        max = targetProtein,
+                        baseColor = Color(0xFF3498DB)
+                    )
+
+                    HorizontalProgressBar(
+                        label = "Carbs",
+                        value = currentCarbs,
+                        max = targetCarbs,
+                        baseColor = Color(0xFF2ECC71)
+                    )
+
+                    HorizontalProgressBar(
+                        label = "Fats",
+                        value = currentFats,
+                        max = targetFats,
+                        baseColor = Color(0xFFFFD600)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+            }
+
+
+// 4. ACTION BUTTONS LIST
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp) // Increased spacing slightly
                 ) {
                     ActionCard(
                         title = "Food",
                         iconRes = R.drawable.ic_food,
-                        color = Color(0xFF64DD17),
-                        onClick = onFoodClick, // Connects to Activity Intent
-                        modifier = Modifier.weight(1f)
+                        color = Color(0xFFF4B79E),
+                        backgroundColor = Color(0xFFFFF3E0),
+                        onClick = onFoodClick,
+                        modifier = Modifier.fillMaxWidth()
                     )
 
                     ActionCard(
                         title = "Weight",
                         iconRes = R.drawable.ic_scale,
-                        color = Color(0xFFD50000),
+                        color = Color(0xFFFF9E9E),
+                        backgroundColor = Color(0xFFFFEBEE),
                         onClick = onOtherClick,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.fillMaxWidth()
                     )
 
                     ActionCard(
                         title = "Body",
                         iconRes = R.drawable.ic_body,
-                        color = Color(0xFF0091EA),
+                        color = Color(0xFFA0D2F5),
+                        backgroundColor = Color(0xFFE3F2FD),
                         onClick = onOtherClick,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    ActionCard(
+                        title = "Navigation",
+                        iconRes = R.drawable.ic_map,
+                        color = Color(0xFFB8DC9E),
+                        backgroundColor = Color(0xFFE8F5E9),
+                        onClick = onOtherClick,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    ActionCard(
+                        title = "Gallery",
+                        iconRes = R.drawable.ic_gallery,
+                        color = Color(0xFFCE93D8),
+                        backgroundColor = Color(0xFFD1C4E9),
+                        onClick = onOtherClick,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                ActionCard(
-                    title = "Navigation",
-                    iconRes = R.drawable.ic_map,
-                    color = Color(0xFFFF6D00),
-                    onClick = onOtherClick,
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
         }
 
-        // 3. Floating Bottom Bar
+
+        // 5. BOTTOM NAVIGATION BAR
         Surface(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(16.dp)
-                .height(60.dp),
-            shadowElevation = 8.dp,
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surface
+                .padding(start = 24.dp, end = 24.dp, bottom = 24.dp)
+                .height(65.dp),
+            shadowElevation = 12.dp,
+            shape = RoundedCornerShape(20.dp),
+            color = Color.White
         ) {
             Row(
                 modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                horizontalArrangement = Arrangement.SpaceAround,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                BottomNavIcon(R.drawable.ic_reports, {})
-                BottomNavIcon(R.drawable.ic_chef, {})
-                BottomNavIcon(R.drawable.ic_about, {})
-                BottomNavIcon(R.drawable.ic_settings, {})
+                BottomNavIcon(R.drawable.ic_reports, onOtherClick)
+                BottomNavIcon(R.drawable.ic_chef, onOtherClick)
+                BottomNavIcon(R.drawable.ic_about, onOtherClick)
             }
         }
     }
+}
+
+
+
+// Preview
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun MainDashboardPreview() {
+    MainDashboardScreen(
+        username = "Ismail",
+        gender = "Male",
+        currentCalories = 600,
+        targetCalories = 2500,
+        currentProtein = 8,
+        targetProtein = 10,
+        currentCarbs = 160,
+        targetCarbs = 280,
+        currentFats = 40,
+        targetFats = 80,
+        onFoodClick = {},
+        onOtherClick = {}
+    )
 }
