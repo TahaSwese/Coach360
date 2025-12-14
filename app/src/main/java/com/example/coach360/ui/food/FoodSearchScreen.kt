@@ -23,6 +23,8 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,13 +37,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.coach360.data.FoodDatabase
-import com.example.coach360.data.FoodEntity
+import com.example.coach360.data.food.FoodDatabase
+import com.example.coach360.data.food.FoodEntity
 import com.example.coach360.ui.components.Poppins
 import com.example.coach360.utils.UserStore
 import androidx.compose.ui.res.painterResource
 import com.example.coach360.R
-
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 class FoodSearchScreen : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,6 +58,20 @@ class FoodSearchScreen : ComponentActivity() {
             val searchResults by viewModel.searchResults.collectAsState()
             val isLoading by viewModel.isLoading.collectAsState()
             val context = LocalContext.current
+            var showWelcomePopup by remember { mutableStateOf(false) } // State to control popup visibility
+            val coroutineScope = rememberCoroutineScope() // Coroutine scope for suspend functions
+
+            // LaunchedEffect to check the preference and show the popup once
+            LaunchedEffect(Unit) {
+                // Read the preference value once
+                val hasShown = userStore.hasShownFoodWelcomePopup.first()
+                if (!hasShown) {
+                    showWelcomePopup = true // Set state to show the popup
+                    // Immediately mark as shown in DataStore to prevent showing again
+                    // even if the user closes the app before dismissing the dialog.
+                    userStore.setHasShownFoodWelcomePopup(true)
+                }
+            }
 
             FoodSearchScreenLayout(
                 screenTitle = "Add Food",
@@ -71,13 +88,26 @@ class FoodSearchScreen : ComponentActivity() {
                 onConfirmAdd = { food, amount, isUnit ->
                     viewModel.addFoodToLog(food, amount, isUnit)
                 },
-                // --- NEW WIRING ---
                 onSaveFood = { food -> viewModel.saveOrUpdateFood(food) },
                 onDeleteFood = { food -> viewModel.deleteFood(food) }
             )
+            // The one-time welcome popup
+            if (showWelcomePopup) {
+                AlertDialog(
+                    onDismissRequest = { showWelcomePopup = false }, // Allows dismissing by clicking outside
+                    title = { Text("Welcome to Food Search!") },
+                    text = { Text("You can use the '+' food icon at the top right to create your own custom food entries.") },
+                    confirmButton = {
+                        TextButton(onClick = { showWelcomePopup = false }) {
+                            Text("Got It!")
+                        }
+                    }
+                )
+            }
         }
     }
 }
+
 
 
 @Composable
@@ -127,7 +157,6 @@ fun FoodSearchScreenLayout(
                     modifier = Modifier.weight(1f)
                 )
 
-                // 1. ADD NEW FOOD ICON (NEW)
                 IconButton(onClick = {
                     foodToEdit = null
                     showEditDialog = true
@@ -135,7 +164,7 @@ fun FoodSearchScreenLayout(
                     Image(
                         painter = painterResource(id = R.drawable.ic_addfood),
                         contentDescription = "Add Custom Food",
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(30.dp)
                     )
                 }
 
@@ -151,7 +180,6 @@ fun FoodSearchScreenLayout(
             }
         }
     ) { paddingValues ->
-        // ... (Same Body Content as before: Column, SearchBar, LazyColumn) ...
         Column(
             modifier = Modifier
                 .padding(paddingValues)

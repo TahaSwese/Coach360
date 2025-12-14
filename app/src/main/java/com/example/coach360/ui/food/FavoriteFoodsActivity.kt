@@ -8,8 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.coach360.data.FoodDatabase
-import com.example.coach360.data.FoodEntity
+import com.example.coach360.data.food.FoodDatabase
+import com.example.coach360.data.food.FoodEntity
 import com.example.coach360.utils.UserStore
 
 class FavoriteFoodsActivity : ComponentActivity() {

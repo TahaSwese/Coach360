@@ -1,4 +1,4 @@
-package com.example.coach360.data
+package com.example.coach360.data.food
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey

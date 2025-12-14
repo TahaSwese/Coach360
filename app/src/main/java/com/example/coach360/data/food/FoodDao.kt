@@ -1,4 +1,4 @@
-package com.example.coach360.data
+package com.example.coach360.data.food
 
 import androidx.room.Dao
 import androidx.room.Delete

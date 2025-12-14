@@ -1,22 +1,22 @@
-package com.example.coach360.data
+package com.example.coach360.data.food
 
 import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.coach360.data.weightlog.DailyLogDao
+import com.example.coach360.data.weightlog.DailyLogEntity
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-// BUMP VERSION TO 12 (Important!)
-@Database(entities = [FoodEntity::class], version = 12, exportSchema = false)
+@Database(entities = [FoodEntity::class, DailyLogEntity::class], version = 15, exportSchema = false)
 abstract class FoodDatabase : RoomDatabase() {
-
     abstract fun foodDao(): FoodDao
-
+    abstract fun dailyLogDao(): DailyLogDao
     companion object {
         @Volatile
         private var INSTANCE: FoodDatabase? = null
@@ -29,7 +29,6 @@ abstract class FoodDatabase : RoomDatabase() {
                     "food_database"
                 )
                     .addCallback(FoodDatabaseCallback(context))
-                    // This forces a complete wipe if version changes (Fixes "9 items" issue)
                     .fallbackToDestructiveMigration()
                     .build()
                 INSTANCE = instance
@@ -51,7 +50,6 @@ abstract class FoodDatabase : RoomDatabase() {
 
         suspend fun repopulateDatabase(context: Context) {
             val dao = getDatabase(context).foodDao()
-
             // Safety check: Only populate if empty
             if (dao.getFoodCount() == 0) {
                 try {

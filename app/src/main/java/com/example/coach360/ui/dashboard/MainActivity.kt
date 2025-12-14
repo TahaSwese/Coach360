@@ -25,6 +25,7 @@ import androidx.core.view.WindowCompat
 import com.example.coach360.R
 import com.example.coach360.ui.components.*
 import com.example.coach360.ui.food.FoodSearchScreen
+import com.example.coach360.ui.weight.WeightActivity
 import com.example.coach360.utils.CalorieEngine
 import com.example.coach360.utils.UserData
 import com.example.coach360.utils.UserStore
@@ -61,6 +62,10 @@ class MainActivity : ComponentActivity() {
                         val intent = Intent(context, FoodSearchScreen::class.java)
                         context.startActivity(intent)
                     },
+                    onWeightClick = {
+                        val intent = Intent(context, WeightActivity::class.java)
+                        context.startActivity(intent)
+                    },
                     onOtherClick = {
                         Toast.makeText(context, "Feature coming soon!", Toast.LENGTH_SHORT).show()
                     }
@@ -85,7 +90,8 @@ fun MainDashboardScreen(
     currentFats: Int,
     targetFats: Int,
     onFoodClick: () -> Unit,
-    onOtherClick: () -> Unit
+    onOtherClick: () -> Unit,
+    onWeightClick: () -> Unit
 ) {
     // Determine icon based on gender
     val userIconRes = if (gender.trim().equals("Female", ignoreCase = true))
@@ -115,7 +121,7 @@ fun MainDashboardScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 48.dp, start = 24.dp, end = 24.dp),
+                        .padding(top = 35.dp, start = 24.dp, end = 24.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Profile Image
@@ -284,7 +290,7 @@ fun MainDashboardScreen(
                         iconRes = R.drawable.ic_scale,
                         color = Color(0xFFFF9E9E),
                         backgroundColor = Color(0xFFFFEBEE),
-                        onClick = onOtherClick,
+                        onClick = onWeightClick,
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -361,6 +367,7 @@ fun MainDashboardPreview() {
         currentFats = 40,
         targetFats = 80,
         onFoodClick = {},
-        onOtherClick = {}
+        onOtherClick = {},
+        onWeightClick = {}
     )
 }

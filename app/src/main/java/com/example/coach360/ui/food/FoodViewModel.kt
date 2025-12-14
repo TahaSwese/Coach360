@@ -3,8 +3,8 @@ package com.example.coach360.ui.food
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.coach360.data.FoodDao
-import com.example.coach360.data.FoodEntity
+import com.example.coach360.data.food.FoodDao
+import com.example.coach360.data.food.FoodEntity
 import com.example.coach360.utils.UserStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job

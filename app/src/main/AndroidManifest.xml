@@ -32,6 +32,9 @@
             android:name=".ui.food.FoodSearchScreen"
             android:exported="false" />
         <activity
+            android:name=".ui.weight.WeightActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.food.FavoriteFoodsActivity"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
