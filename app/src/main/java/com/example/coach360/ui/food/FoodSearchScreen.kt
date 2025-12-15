@@ -44,7 +44,6 @@ import com.example.coach360.utils.UserStore
 import androidx.compose.ui.res.painterResource
 import com.example.coach360.R
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 class FoodSearchScreen : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -96,7 +95,7 @@ class FoodSearchScreen : ComponentActivity() {
                 AlertDialog(
                     onDismissRequest = { showWelcomePopup = false }, // Allows dismissing by clicking outside
                     title = { Text("Welcome to Food Search!") },
-                    text = { Text("You can use the '+' food icon at the top right to create your own custom food entries.") },
+                    text = { Text("You can use the '🍗' icon at the top right to create your own custom food.") },
                     confirmButton = {
                         TextButton(onClick = { showWelcomePopup = false }) {
                             Text("Got It!")

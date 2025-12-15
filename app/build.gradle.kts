@@ -67,7 +67,6 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
-    implementation(libs.androidx.compose.runtime)
     implementation(libs.commons.codec)
     implementation(libs.konfetti.compose)
     ksp(libs.androidx.room.compiler)

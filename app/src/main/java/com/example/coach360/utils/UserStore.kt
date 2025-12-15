@@ -19,7 +19,8 @@ data class UserData(
     val weight: Double = 0.0,
     val height: Double = 0.0,
     val gender: String = "",
-    val goal: String = "", // "Lose Weight", "Bulk Up", "Maintain Weight"
+    val activityLevel: String = "Sedentary",
+    val goal: String = "",
     val targetWeight: Double = 0.0,
     val isSetupCompleted: Boolean = false,
     val consumedCalories: Int = 0,
@@ -27,7 +28,8 @@ data class UserData(
     val consumedCarbs: Double = 0.0,
     val consumedFats: Double = 0.0,
     val goalWeight: Double = 0.0,
-    )
+    val lastLogDate: String = ""
+)
 
 class UserStore(private val context: Context) {
     companion object {

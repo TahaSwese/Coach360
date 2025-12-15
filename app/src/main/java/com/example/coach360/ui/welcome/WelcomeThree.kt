@@ -104,6 +104,15 @@ fun WelcomeThreeScreen(
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Spacer(modifier = Modifier.height(25.dp))
+
+        Text(
+            text = "Step 2 of 4",
+            color = Color.Gray,
+            fontSize = 12.sp,
+            fontFamily = Poppins,
+            fontWeight = FontWeight.SemiBold
+        )
 
         // --- Logo ---
         StaggeredEnterAnimation(visible = startAnim, index = 0) {
@@ -129,7 +138,7 @@ fun WelcomeThreeScreen(
                 modifier = Modifier.padding(bottom = 32.dp)
             )
         }
-        Spacer(modifier = Modifier.height(38.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
         // --- Gender Selection Cards ---
         // Replacing simple Radio Buttons with our robust SelectionCard component

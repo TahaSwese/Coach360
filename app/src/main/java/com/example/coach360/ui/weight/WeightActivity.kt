@@ -5,17 +5,22 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.animation.core.*
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -35,6 +40,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.coach360.data.food.FoodDatabase
+import com.example.coach360.utils.DayCycleManager
 import com.example.coach360.utils.UserData
 import com.example.coach360.utils.UserStore
 import kotlinx.coroutines.delay
@@ -50,6 +56,7 @@ class WeightActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // 1. Dependencies
         val db = FoodDatabase.getDatabase(this)
         val userStore = UserStore(this)
         val factory = WeightViewModelFactory(userStore, db.dailyLogDao())
@@ -61,11 +68,11 @@ class WeightActivity : ComponentActivity() {
             val userState by weightViewModel.userState.collectAsState()
             val context = LocalContext.current
 
-            // 1. STATE FOR EFFECTS
+            // 2. Effects State
             var showCelebrationDialog by remember { mutableStateOf(false) }
             var confettiState by remember { mutableStateOf<List<Party>>(emptyList()) }
 
-            // 2. LISTEN FOR EVENTS (FIXED THE EXHAUSTIVE ERROR)
+            // 3. Event Listener
             LaunchedEffect(true) {
                 weightViewModel.uiEvent.collect { event ->
                     when(event) {
@@ -73,7 +80,6 @@ class WeightActivity : ComponentActivity() {
                             Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
                         }
                         is WeightUiEvent.ShowCelebration -> {
-                            // Trigger Effects
                             showCelebrationDialog = true
                             confettiState = partyExplosion()
                         }
@@ -81,11 +87,10 @@ class WeightActivity : ComponentActivity() {
                 }
             }
 
-            // 3. AUTO CLEAN CONFETTI
-            // Konfetti needs to be reset to play again next time
+            // 4. Auto-Clean Confetti
             LaunchedEffect(confettiState) {
                 if (confettiState.isNotEmpty()) {
-                    delay(5000) // Wait 5 seconds
+                    delay(5000)
                     confettiState = emptyList()
                 }
             }
@@ -97,7 +102,11 @@ class WeightActivity : ComponentActivity() {
                 onDismissDialog = { showCelebrationDialog = false },
                 onBack = { finish() },
                 onSetGoal = { weightViewModel.setGoalWeight(it) },
-                onWeighIn = { weightViewModel.updateCurrentWeight(it) }
+                onWeighIn = { weightViewModel.updateCurrentWeight(it) },
+                // NEW: End Day Handler
+                onEndDay = {
+                    DayCycleManager.manualEndDay(context, userStore, db.dailyLogDao())
+                }
             )
         }
     }
@@ -127,10 +136,12 @@ fun WeightScreenContent(
     onDismissDialog: () -> Unit,
     onBack: () -> Unit,
     onSetGoal: (Double) -> Unit,
-    onWeighIn: (Double) -> Unit
+    onWeighIn: (Double) -> Unit,
+    onEndDay: () -> Unit // NEW CALLBACK
 ) {
     var showGoalInput by remember { mutableStateOf(false) }
     var showWeighInput by remember { mutableStateOf(false) }
+    var showEndDayConfirm by remember { mutableStateOf(false) } // Safety confirmation
     val todayStr = remember { LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, MMM d")) }
 
     // Box to layer Konfetti on TOP of everything
@@ -156,6 +167,7 @@ fun WeightScreenContent(
                 modifier = Modifier
                     .padding(padding)
                     .fillMaxSize()
+                    .verticalScroll(rememberScrollState()) // Allow scrolling for smaller screens
                     .padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -206,7 +218,7 @@ fun WeightScreenContent(
 
                 Spacer(modifier = Modifier.height(40.dp))
 
-                // ACTIONS
+                // ACTIONS SECTION
                 Text("Update Log", fontSize = 16.sp, color = Color.Gray, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.Start))
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -227,9 +239,55 @@ fun WeightScreenContent(
                     color = Color(0xFFFFA000),
                     onClick = { showGoalInput = true }
                 )
+
+                Spacer(modifier = Modifier.height(40.dp))
+
+                // === NEW SECTION: DAY MANAGEMENT ===
+                Text("Day Management", fontSize = 16.sp, color = Color.Gray, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.Start))
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEBEE)) // Light Red Background
+                ) {
+                    Row(
+                        modifier = Modifier.padding(20.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color(0xFFFFCDD2)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.Warning, null, tint = Color(0xFFD32F2F))
+                        }
+
+                        Spacer(modifier = Modifier.width(16.dp))
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("End Day & Reset", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color(0xFFD32F2F))
+                            Text("Archives logs & resets to 0", fontSize = 12.sp, color = Color(0xFFE57373))
+                        }
+
+                        Button(
+                            onClick = { showEndDayConfirm = true },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.height(40.dp)
+                        ) {
+                            Text("Finish", fontSize = 13.sp)
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(30.dp))
             }
         }
 
+        // CONFETTI LAYER
         if (confettiParties.isNotEmpty()) {
             KonfettiView(
                 parties = confettiParties,
@@ -237,12 +295,15 @@ fun WeightScreenContent(
             )
         }
 
+        // CELEBRATION POPUP
         if (showDialog) {
             CelebrationDialog(onDismiss = onDismissDialog)
         }
     }
 
-    // INPUT DIALOGS
+    // --- DIALOGS ---
+
+    // 1. Weigh In
     if (showWeighInput) {
         InputFloatDialog(
             title = "Current Weight",
@@ -256,6 +317,7 @@ fun WeightScreenContent(
         )
     }
 
+    // 2. Set Goal
     if (showGoalInput) {
         InputFloatDialog(
             title = "Set Target",
@@ -266,6 +328,28 @@ fun WeightScreenContent(
                 onSetGoal(it)
                 showGoalInput = false
             }
+        )
+    }
+
+    // 3. Confirm End Day (Safety)
+    if (showEndDayConfirm) {
+        AlertDialog(
+            onDismissRequest = { showEndDayConfirm = false },
+            title = { Text("End Day?") },
+            text = { Text("This will save your current calories to history and reset all counters to 0 for tomorrow.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onEndDay()
+                        showEndDayConfirm = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F))
+                ) { Text("Yes, End Day") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEndDayConfirm = false }) { Text("Cancel") }
+            },
+            containerColor = Color.White
         )
     }
 }
@@ -364,7 +448,7 @@ fun CelebrationDialog(onDismiss: () -> Unit) {
                 Spacer(modifier = Modifier.height(16.dp))
                 Text("Goal Reached!", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.Black)
                 Spacer(modifier = Modifier.height(8.dp))
-                Text("You hit your target weight. Do a new Target!", textAlign = TextAlign.Center, color = Color.Gray)
+                Text("You hit your target weight. Set a new Target!", textAlign = TextAlign.Center, color = Color.Gray)
                 Spacer(modifier = Modifier.height(24.dp))
                 Button(onClick = onDismiss, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2)), shape = RoundedCornerShape(12.dp)) {
                     Text("Awesome!")
@@ -437,5 +521,3 @@ fun AnimatedWeightCounter(targetValue: Float) {
         color = Color.Black
     )
 }
-
-

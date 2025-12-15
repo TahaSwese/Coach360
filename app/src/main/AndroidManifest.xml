@@ -24,7 +24,6 @@
         <activity
             android:name=".ui.welcome.WelcomeThree"
             android:exported="false"/>
-
         <activity
             android:name=".ui.welcome.WelcomeFour"
             android:exported="false"/>
@@ -35,7 +34,22 @@
             android:name=".ui.weight.WeightActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.welcome.WelcomeFive"
+            android:exported="false"/>
+        <activity
             android:name=".ui.food.FavoriteFoodsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Coach360" />
+        <activity
+            android:name=".ui.settings.SettingsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Coach360" />
+        <activity
+            android:name=".ui.settings.EditProfileActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Coach360" />
+        <activity
+            android:name=".ui.reports.ReportsActivity"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
         <activity

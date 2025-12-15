@@ -1,0 +1,290 @@
+package com.example.coach360.ui.welcome
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.lifecycleScope
+import com.example.coach360.R
+import com.example.coach360.ui.components.*
+import com.example.coach360.ui.dashboard.MainActivity
+import com.example.coach360.utils.UserStore
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+class WelcomeFive : ComponentActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            MaterialTheme {
+                WelcomeFiveScreen(
+                    onNext = { selectedActivity ->
+                        saveAndFinish(selectedActivity)
+                    },
+                    onBack = {
+                        val intent = Intent(this, WelcomeFour::class.java)
+                        startActivity(intent)
+                        overridePendingTransition(R.anim.slide_in_bottom, R.anim.slide_out_top)
+                        finish()
+                    }
+                )
+            }
+        }
+    }
+
+    private fun saveAndFinish(activityLevel: String) {
+        val userStore = UserStore(this)
+        lifecycleScope.launch {
+            userStore.updateUserData { currentUser ->
+                currentUser.copy(
+                    activityLevel = activityLevel,
+                    isSetupCompleted = true
+                )
+            }
+            val intent = Intent(this@WelcomeFive, MainActivity::class.java)
+            startActivity(intent)
+            overridePendingTransition(R.anim.slide_in_top, R.anim.slide_out_bottom)
+            finishAffinity()
+        }
+    }
+}
+
+// Data class to keep UI code clean
+data class ActivityOptionData(
+    val title: String,
+    val description: String,
+    val iconEmoji: String
+)
+
+@Composable
+fun WelcomeFiveScreen(
+    onNext: (String) -> Unit,
+    onBack: () -> Unit,
+    forceVisible: Boolean = false
+) {
+    // 1. UI State
+    var selectedActivity by remember { mutableStateOf("Sedentary") }
+
+    // 2. Animation Trigger
+    var startAnim by remember { mutableStateOf(forceVisible) }
+    LaunchedEffect(Unit) {
+        delay(100)
+        startAnim = true
+    }
+
+    // 3. Define Options with Visuals
+    val options = listOf(
+        ActivityOptionData("Sedentary", "Little or no exercise", "🛋️"),
+        ActivityOptionData("Light", "Exercise 1-3 times/week", "🚶"),
+        ActivityOptionData("Moderate", "Exercise 4-5 times/week", "🏃"),
+        ActivityOptionData("Very Active", "Intense exercise 6-7 times/week", "🔥"),
+        ActivityOptionData("Extra Active", "Very intense daily & physical job", "🚀")
+    )
+
+    // 4. Main Layout
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.White)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp)
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+
+            // --- Header Section ---
+            StaggeredEnterAnimation(visible = startAnim, index = 0) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Spacer(modifier = Modifier.height(30.dp))
+
+                    // Progress Indicator
+                    Text(
+                        text = "Step 4 of 4",
+                        color = Color.Gray,
+                        fontSize = 12.sp,
+                        fontFamily = Poppins,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.height(36.dp))
+                    Text(
+                        text = "How active are you?",
+                        fontFamily = Poppins,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 24.sp,
+                        textAlign = TextAlign.Center,
+                        color = Color(0xFF1976D2)
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = "This helps us calculate your daily energy needs accurately.",
+                        fontFamily = Poppins,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        textAlign = TextAlign.Center,
+                        color = Color.Gray,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // --- Options List ---
+            options.forEachIndexed { index, option ->
+                StaggeredEnterAnimation(visible = startAnim, index = 1 + index) {
+                    ModernActivityCard(
+                        data = option,
+                        isSelected = selectedActivity == option.title,
+                        onClick = { selectedActivity = option.title }
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // --- Buttons ---
+            StaggeredEnterAnimation(visible = startAnim, index = 6) {
+                Column {
+                    PrimaryButton(
+                        text = "Finish Setup",
+                        onClick = { onNext(selectedActivity) }
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    SecondaryButton(
+                        text = "Back",
+                        onClick = onBack
+                    )
+                    Spacer(modifier = Modifier.height(40.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ModernActivityCard(
+    data: ActivityOptionData,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    // Colors
+    val bluePrimary = Color(0xFF1976D2)
+    val lightBlueBg = Color(0xFFE3F2FD) // Very light blue for selected state
+    val grayBg = Color(0xFFF8F9FA) // Standard gray for unselected
+
+    // Animation for smooth transition
+    val backgroundColor by animateColorAsState(
+        targetValue = if (isSelected) lightBlueBg else grayBg,
+        animationSpec = tween(300),
+        label = "bgColor"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (isSelected) bluePrimary else Color.Transparent,
+        animationSpec = tween(300),
+        label = "borderColor"
+    )
+
+    Surface(
+        color = backgroundColor,
+        shape = RoundedCornerShape(16.dp), // More modern rounded corners
+        border = BorderStroke(2.dp, borderColor),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(85.dp) // Fixed height for consistency
+            .clip(RoundedCornerShape(16.dp))
+            .clickable { onClick() }
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // 1. Icon Container
+            Surface(
+                shape = CircleShape,
+                color = if (isSelected) Color.White else Color(0xFFEEEEEE),
+                modifier = Modifier.size(48.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(text = data.iconEmoji, fontSize = 24.sp)
+                }
+            }
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            // 2. Text Content
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = data.title,
+                    fontFamily = Quicksand,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp,
+                    color = Color.Black
+                )
+                Text(
+                    text = data.description,
+                    fontFamily = Poppins,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 12.sp,
+                    color = Color.Gray,
+                    maxLines = 2,
+                    lineHeight = 14.sp
+                )
+            }
+
+            // 3. Selection Indicator
+            if (isSelected) {
+                Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = "Selected",
+                    tint = bluePrimary,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun PreviewWelcomeFiveModern() {
+    WelcomeFiveScreen(
+        onNext = {},
+        onBack = {},
+        forceVisible = true
+    )
+}

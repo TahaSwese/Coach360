@@ -24,7 +24,6 @@ import androidx.compose.ui.graphics.Color.Companion.Blue
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -127,6 +126,15 @@ fun WelcomeTwoScreen(
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            Spacer(modifier = Modifier.height(30.dp))
+
+            Text(
+                text = "Step 1 of 4",
+                color = Color.Gray,
+                fontSize = 12.sp,
+                fontFamily = Poppins,
+                fontWeight = FontWeight.SemiBold
+            )
 
             // --- Animated Components ---
 
@@ -135,7 +143,7 @@ fun WelcomeTwoScreen(
                     painter = painterResource(id = R.drawable.coach360),
                     contentDescription = null,
                     modifier = Modifier
-                        .size(200.dp)
+                        .size(140.dp)
                         .padding(top = 16.dp)
                 )
             }

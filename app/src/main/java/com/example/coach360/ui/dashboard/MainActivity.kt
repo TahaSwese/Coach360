@@ -25,6 +25,8 @@ import androidx.core.view.WindowCompat
 import com.example.coach360.R
 import com.example.coach360.ui.components.*
 import com.example.coach360.ui.food.FoodSearchScreen
+import com.example.coach360.ui.reports.ReportsActivity
+import com.example.coach360.ui.settings.SettingsActivity
 import com.example.coach360.ui.weight.WeightActivity
 import com.example.coach360.utils.CalorieEngine
 import com.example.coach360.utils.UserData
@@ -61,10 +63,22 @@ class MainActivity : ComponentActivity() {
                     onFoodClick = {
                         val intent = Intent(context, FoodSearchScreen::class.java)
                         context.startActivity(intent)
+                        overridePendingTransition(R.anim.slide_in_bottom, R.anim.slide_out_top)
                     },
                     onWeightClick = {
                         val intent = Intent(context, WeightActivity::class.java)
                         context.startActivity(intent)
+                        overridePendingTransition(R.anim.slide_in_bottom, R.anim.slide_out_top)
+                    },
+                    onSettingsClick = {
+                        val intent = Intent(context, SettingsActivity::class.java)
+                        context.startActivity(intent)
+                        overridePendingTransition(R.anim.slide_in_bottom, R.anim.slide_out_top)
+                    },
+                    onReportsClick = {
+                        val intent = Intent(context, ReportsActivity::class.java)
+                        context.startActivity(intent)
+                        overridePendingTransition(R.anim.slide_in_bottom, R.anim.slide_out_top)
                     },
                     onOtherClick = {
                         Toast.makeText(context, "Feature coming soon!", Toast.LENGTH_SHORT).show()
@@ -91,7 +105,9 @@ fun MainDashboardScreen(
     targetFats: Int,
     onFoodClick: () -> Unit,
     onOtherClick: () -> Unit,
-    onWeightClick: () -> Unit
+    onWeightClick: () -> Unit,
+    onSettingsClick: () -> Unit,
+    onReportsClick: () -> Unit
 ) {
     // Determine icon based on gender
     val userIconRes = if (gender.trim().equals("Female", ignoreCase = true))
@@ -162,11 +178,11 @@ fun MainDashboardScreen(
                     Spacer(modifier = Modifier.weight(1f))
 
                     // Settings Icon
-                    IconButton(onClick = onOtherClick) {
+                    IconButton(onClick = onSettingsClick) {
                         Image(
                             painter = painterResource(id = R.drawable.ic_settings),
                             contentDescription = "Settings",
-                            modifier = Modifier.size(45.dp)
+                            modifier = Modifier.size(50.dp)
                         )
                     }
                 }
@@ -341,7 +357,7 @@ fun MainDashboardScreen(
                 horizontalArrangement = Arrangement.SpaceAround,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                BottomNavIcon(R.drawable.ic_reports, onOtherClick)
+                BottomNavIcon(R.drawable.ic_reports, onReportsClick)
                 BottomNavIcon(R.drawable.ic_chef, onOtherClick)
                 BottomNavIcon(R.drawable.ic_about, onOtherClick)
             }
@@ -368,6 +384,8 @@ fun MainDashboardPreview() {
         targetFats = 80,
         onFoodClick = {},
         onOtherClick = {},
-        onWeightClick = {}
+        onWeightClick = {},
+        onReportsClick = {},
+        onSettingsClick = {}
     )
 }
