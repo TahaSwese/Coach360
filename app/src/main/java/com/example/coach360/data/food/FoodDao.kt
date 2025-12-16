@@ -12,32 +12,26 @@ import kotlinx.coroutines.flow.Flow
 interface FoodDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(foods: List<FoodEntity>)
-
     @Query("SELECT * FROM foods WHERE name LIKE :query LIMIT 50")
     suspend fun searchFoods(query: String): List<FoodEntity>
-
+    @Insert
+    suspend fun insertFoodLog(log: FoodLogEntry)
+    @Query("SELECT * FROM food_logs")
+    suspend fun getAllFoodLogs(): List<FoodLogEntry>
     @Query("SELECT * FROM foods LIMIT :limit")
     fun getAllFoodsLimit(limit: Int): Flow<List<FoodEntity>>
-
-    // NEW: Get only favorites
     @Query("SELECT * FROM foods WHERE isFavorite = 1")
     fun getFavoriteFoods(): Flow<List<FoodEntity>>
-
-    // NEW: Toggle Favorite Status
     @Query("UPDATE foods SET isFavorite = :isFav WHERE id = :id")
     suspend fun updateFavorite(id: Int, isFav: Boolean)
-
     @Query("SELECT COUNT(*) FROM foods")
     suspend fun getFoodCount(): Int
-
     @Query("DELETE FROM foods")
     suspend fun deleteAll()
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFood(food: FoodEntity)
-
     @Update
     suspend fun updateFood(food: FoodEntity)
-
     @Delete
     suspend fun deleteFood(food: FoodEntity)
 }

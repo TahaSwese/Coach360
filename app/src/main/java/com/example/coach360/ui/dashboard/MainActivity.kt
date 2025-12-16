@@ -73,12 +73,12 @@ class MainActivity : ComponentActivity() {
                     onSettingsClick = {
                         val intent = Intent(context, SettingsActivity::class.java)
                         context.startActivity(intent)
-                        overridePendingTransition(R.anim.slide_in_bottom, R.anim.slide_out_top)
+                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                     },
                     onReportsClick = {
                         val intent = Intent(context, ReportsActivity::class.java)
                         context.startActivity(intent)
-                        overridePendingTransition(R.anim.slide_in_bottom, R.anim.slide_out_top)
+                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                     },
                     onOtherClick = {
                         Toast.makeText(context, "Feature coming soon!", Toast.LENGTH_SHORT).show()
@@ -206,21 +206,15 @@ fun MainDashboardScreen(
                     // The Gauge
                     SemiCircularProgressBar(
                         percentage = calorieProgress.coerceIn(0f, 100f),
-                        radius = 130.dp,
-                        strokeWidth = 26.dp
+                        radius = 144.dp,
+                        strokeWidth = 34.dp
                     )
 
                     // Text inside the gauge
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(bottom = 6.dp)
+                        modifier = Modifier.padding(bottom = 8.dp)
                     ) {
-                        Text(
-                            text = "Consumed",
-                            fontFamily = Quicksand,
-                            fontSize = 14.sp,
-                            color = Color.Blue
-                        )
                         Row(verticalAlignment = Alignment.Bottom) {
                             Text(
                                 text = "$currentCalories",
@@ -242,8 +236,8 @@ fun MainDashboardScreen(
                         Text(
                             text = "Kcal",
                             fontFamily = Quicksand,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp,
                             color = Color(0xFFE65100)
                         )
                     }

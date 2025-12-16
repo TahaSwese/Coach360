@@ -38,7 +38,7 @@ class SettingsActivity : ComponentActivity() {
                 },
                 onProfileClick = {
                     startActivity(Intent(this, EditProfileActivity::class.java))
-                    overridePendingTransition(R.anim.slide_in_top, R.anim.slide_out_bottom)
+                    overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                 }
             )
         }

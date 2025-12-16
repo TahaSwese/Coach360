@@ -13,7 +13,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-@Database(entities = [FoodEntity::class, DailyLogEntity::class], version = 15, exportSchema = false)
+@Database(entities = [FoodEntity::class, DailyLogEntity::class, FoodLogEntry::class], version = 16, exportSchema = false)
+
 abstract class FoodDatabase : RoomDatabase() {
     abstract fun foodDao(): FoodDao
     abstract fun dailyLogDao(): DailyLogDao

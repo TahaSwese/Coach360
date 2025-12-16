@@ -35,10 +35,10 @@ class Intro : ComponentActivity() {
                     val userData = userStore.userFlow.first()
                     if (userData.isSetupCompleted) {
                         startActivity(Intent(this@Intro, MainActivity::class.java))
-                        overridePendingTransition(R.anim.slide_in_top, R.anim.slide_out_bottom)
+                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                     } else {
                         startActivity(Intent(this@Intro, WelcomeOne::class.java))
-                        overridePendingTransition(R.anim.slide_in_top, R.anim.slide_out_bottom)
+                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                     }
                     finish()
                 }
@@ -55,6 +55,7 @@ fun IntroScreen(
     val progress by animateLottieCompositionAsState(
         composition,
         isPlaying = true,
+        speed = 2f,
         iterations = 1 // Play once
     )
 

@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -17,6 +18,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Star
@@ -199,7 +201,9 @@ fun WeightScreenContent(
                         title = "Current",
                         value = userState.weight.toFloat(),
                         subText = "kg",
-                        modifier = Modifier.weight(1.3f).height(150.dp),
+                        modifier = Modifier
+                            .weight(1.3f)
+                            .height(150.dp),
                         isAnimated = true,
                         accentColor = Color(0xFF1976D2)
                     )
@@ -210,7 +214,9 @@ fun WeightScreenContent(
                         title = "Goal",
                         value = userState.goalWeight.toFloat(),
                         subText = "Target",
-                        modifier = Modifier.weight(1f).height(150.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(150.dp),
                         isAnimated = false,
                         accentColor = Color(0xFF00BFA5)
                     )
@@ -244,44 +250,10 @@ fun WeightScreenContent(
 
                 // === NEW SECTION: DAY MANAGEMENT ===
                 Text("Day Management", fontSize = 16.sp, color = Color.Gray, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.Start))
+
                 Spacer(modifier = Modifier.height(16.dp))
 
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEBEE)) // Light Red Background
-                ) {
-                    Row(
-                        modifier = Modifier.padding(20.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xFFFFCDD2)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Default.Warning, null, tint = Color(0xFFD32F2F))
-                        }
-
-                        Spacer(modifier = Modifier.width(16.dp))
-
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("End Day & Reset", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color(0xFFD32F2F))
-                            Text("Archives logs & resets to 0", fontSize = 12.sp, color = Color(0xFFE57373))
-                        }
-
-                        Button(
-                            onClick = { showEndDayConfirm = true },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.height(40.dp)
-                        ) {
-                            Text("Finish", fontSize = 13.sp)
-                        }
-                    }
-                }
+                EndDayCard(onEndDayClick = { showEndDayConfirm = true })
 
                 Spacer(modifier = Modifier.height(30.dp))
             }
@@ -381,7 +353,9 @@ fun WeightStatCard(
                     .background(accentColor.copy(alpha = 0.1f))
             )
             Column(
-                modifier = Modifier.fillMaxSize().padding(16.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(title, color = Color.Gray, fontSize = 14.sp, fontWeight = FontWeight.Medium)
@@ -412,12 +386,18 @@ fun ModernActionButton(
         onClick = onClick,
         colors = ButtonDefaults.buttonColors(containerColor = Color.White),
         shape = RoundedCornerShape(20.dp),
-        modifier = Modifier.fillMaxWidth().height(80.dp).shadow(4.dp, RoundedCornerShape(20.dp))
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(80.dp)
+            .shadow(4.dp, RoundedCornerShape(20.dp))
     ) {
         Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(color.copy(alpha = 0.15f))
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(color.copy(alpha = 0.15f))
             ) {
                 Icon(icon, null, tint = color)
             }
@@ -428,6 +408,47 @@ fun ModernActionButton(
             }
             Spacer(modifier = Modifier.weight(1f))
             Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = Color.LightGray, modifier = Modifier.rotate(180f))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EndDayCard(onEndDayClick: () -> Unit) {
+    Card(
+        onClick = onEndDayClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF8F8)),
+        border = BorderStroke(1.dp, Color(0xFFFBE9E7))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Default.Warning,
+                contentDescription = null,
+                tint = Color(0xFFD32F2F),
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFFD32F2F).copy(alpha = 0.1f))
+                    .padding(8.dp)
+            )
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text("End Day & Reset", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color(0xFFC62828))
+                Text("Archives logs & resets to 0", fontSize = 13.sp, color = Color(0xFFD32F2F).copy(alpha = 0.8f))
+            }
+
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = "Action",
+                tint = Color.Gray.copy(alpha = 0.7f)
+            )
         }
     }
 }

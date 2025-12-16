@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.min
@@ -26,11 +27,10 @@ fun SemiCircularProgressBar(
     percentage: Float,
     modifier: Modifier = Modifier,
     radius: Dp = 140.dp,
-    strokeWidth: Dp = 27.dp,
-    flowSpeedDuration: Int = 1400 // Control the speed (Lower = Faster)
+    strokeWidth: Dp = 45.dp,
+    flowSpeedDuration: Int = 1480 // Control the speed (Lower = Faster)
 ) {
     // 1. Percentage Animation (Growth of the bar length)
-    // We keep this "springy" or smooth because it only happens once when data loads.
     val animatedPercentage = remember { Animatable(0f) }
     androidx.compose.runtime.LaunchedEffect(percentage) {
         animatedPercentage.animateTo(
@@ -128,4 +128,10 @@ fun SemiCircularProgressBar(
             )
         }
     }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun PreviewSemiCircularProgressBar() {
+    SemiCircularProgressBar(percentage = 75f)
 }

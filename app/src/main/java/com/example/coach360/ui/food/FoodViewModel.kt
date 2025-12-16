@@ -135,17 +135,22 @@ class FoodViewModel(
     // --- Adding Calories Logic ---
     fun addFoodToLog(food: FoodEntity, amount: Double, isUnitMode: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
+            // 1. Calculate the Multiplier based on input
             val multiplier: Double = if (isUnitMode && food.unitWeight != null) {
+                // If using units (e.g. 2 pieces), convert to grams first then ratio to 100g
                 (amount * food.unitWeight) / 100.0
             } else {
+                // If using raw weight (e.g. 150g), just ratio to 100g
                 amount / 100.0
             }
 
+            // 2. Calculate Actual Nutrients
             val addedCalories = (food.calories * multiplier).toInt()
             val addedProtein = (food.protein * multiplier)
             val addedCarbs = (food.carbs * multiplier)
             val addedFat = (food.fat * multiplier)
 
+            // 3. Update User Totals (for the Dashboard progress bar)
             userStore.updateUserData { currentUser ->
                 currentUser.copy(
                     consumedCalories = currentUser.consumedCalories + addedCalories,
@@ -154,6 +159,25 @@ class FoodViewModel(
                     consumedFats = currentUser.consumedFats + addedFat
                 )
             }
+
+            // 4. --- NEW: Log this specific food entry to History ---
+            // Requires imports: java.time.LocalDate and com.example.coach360.data.food.FoodLogEntry
+            val todayDate = java.time.LocalDate.now().toString()
+
+            val historyEntry = com.example.coach360.data.food.FoodLogEntry(
+                date = todayDate,
+                foodName = food.name,
+                calories = addedCalories,
+                protein = addedProtein,
+                carbs = addedCarbs,
+                fat = addedFat,
+                amount = amount,
+                // Determine unit string: if mode is grams use "g", else use the food's unit type (e.g. "Slice")
+                unitType = if (isUnitMode) (food.unitType ?: "Piece") else "g"
+            )
+
+            // Save to database
+            foodDao.insertFoodLog(historyEntry)
         }
     }
 }
