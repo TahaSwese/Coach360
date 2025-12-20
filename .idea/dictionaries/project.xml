@@ -2,15 +2,26 @@
   <dictionary name="project">
     <words>
       <w>creds</w>
+      <w>hmmss</w>
       <w>jeor</w>
       <w>konfetti</w>
+      <w>noto</w>
+      <w>notosansarabic</w>
       <w>tdee</w>
+      <w>أكلتك</w>
+      <w>الاسم</w>
+      <w>الاصطناعي</w>
       <w>البحث</w>
       <w>الطعام</w>
+      <w>المزيد</w>
       <w>انقر</w>
       <w>قطعة</w>
       <w>كانت</w>
+      <w>لاظهار</w>
       <w>للبحث</w>
+      <w>للتوسيع</w>
+      <w>للذكاء</w>
+      <w>محمصة</w>
     </words>
   </dictionary>
 </component>

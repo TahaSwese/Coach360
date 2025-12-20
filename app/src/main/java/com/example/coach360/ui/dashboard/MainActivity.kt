@@ -23,21 +23,27 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.example.coach360.R
+import com.example.coach360.data.food.FoodDatabase
+import com.example.coach360.ui.ai.ChefActivity
 import com.example.coach360.ui.components.*
 import com.example.coach360.ui.food.FoodSearchScreen
 import com.example.coach360.ui.reports.ReportsActivity
 import com.example.coach360.ui.settings.SettingsActivity
 import com.example.coach360.ui.weight.WeightActivity
 import com.example.coach360.utils.CalorieEngine
+import com.example.coach360.utils.DayCycleManager
 import com.example.coach360.utils.UserData
 import com.example.coach360.utils.UserStore
-
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
+
         val userStore = UserStore(this)
+        val database = FoodDatabase.getDatabase(this)
+        DayCycleManager.checkAutomaticNewDay(this, userStore, database.dailyLogDao())
+
         setContent {
             MaterialTheme {
                 val userState by userStore.userFlow.collectAsState(initial = UserData())
@@ -80,6 +86,11 @@ class MainActivity : ComponentActivity() {
                         context.startActivity(intent)
                         overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                     },
+                    onChefClick = {
+                        val intent = Intent(context, ChefActivity::class.java)
+                        context.startActivity(intent)
+                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+                    },
                     onOtherClick = {
                         Toast.makeText(context, "Feature coming soon!", Toast.LENGTH_SHORT).show()
                     }
@@ -107,7 +118,8 @@ fun MainDashboardScreen(
     onOtherClick: () -> Unit,
     onWeightClick: () -> Unit,
     onSettingsClick: () -> Unit,
-    onReportsClick: () -> Unit
+    onReportsClick: () -> Unit,
+    onChefClick: () -> Unit
 ) {
     // Determine icon based on gender
     val userIconRes = if (gender.trim().equals("Female", ignoreCase = true))
@@ -284,10 +296,10 @@ fun MainDashboardScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp) // Increased spacing slightly
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     ActionCard(
-                        title = "Food",
+                        title = "FOOD",
                         iconRes = R.drawable.ic_food,
                         color = Color(0xFFF4B79E),
                         backgroundColor = Color(0xFFFFF3E0),
@@ -296,16 +308,16 @@ fun MainDashboardScreen(
                     )
 
                     ActionCard(
-                        title = "Weight",
+                        title = "WEIGHT",
                         iconRes = R.drawable.ic_scale,
-                        color = Color(0xFFFF9E9E),
+                        color = Color(0xFFF8BBD0),
                         backgroundColor = Color(0xFFFFEBEE),
                         onClick = onWeightClick,
                         modifier = Modifier.fillMaxWidth()
                     )
 
                     ActionCard(
-                        title = "Body",
+                        title = "BODY",
                         iconRes = R.drawable.ic_body,
                         color = Color(0xFFA0D2F5),
                         backgroundColor = Color(0xFFE3F2FD),
@@ -314,7 +326,7 @@ fun MainDashboardScreen(
                     )
 
                     ActionCard(
-                        title = "Navigation",
+                        title = "NAVIGATION",
                         iconRes = R.drawable.ic_map,
                         color = Color(0xFFB8DC9E),
                         backgroundColor = Color(0xFFE8F5E9),
@@ -323,7 +335,7 @@ fun MainDashboardScreen(
                     )
 
                     ActionCard(
-                        title = "Gallery",
+                        title = "GALLERY",
                         iconRes = R.drawable.ic_gallery,
                         color = Color(0xFFCE93D8),
                         backgroundColor = Color(0xFFD1C4E9),
@@ -352,7 +364,7 @@ fun MainDashboardScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 BottomNavIcon(R.drawable.ic_reports, onReportsClick)
-                BottomNavIcon(R.drawable.ic_chef, onOtherClick)
+                BottomNavIcon(R.drawable.ic_chef, onChefClick)
                 BottomNavIcon(R.drawable.ic_about, onOtherClick)
             }
         }
@@ -380,6 +392,7 @@ fun MainDashboardPreview() {
         onOtherClick = {},
         onWeightClick = {},
         onReportsClick = {},
-        onSettingsClick = {}
+        onSettingsClick = {},
+        onChefClick = {}
     )
 }

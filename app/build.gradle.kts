@@ -69,6 +69,8 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     implementation(libs.commons.codec)
     implementation(libs.konfetti.compose)
+    implementation("com.google.ai.client.generativeai:generativeai:0.9.0")
+    implementation("io.coil-kt:coil-compose:2.7.0")
     ksp(libs.androidx.room.compiler)
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)

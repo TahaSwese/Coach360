@@ -58,7 +58,6 @@ class FoodSearchScreen : ComponentActivity() {
             val isLoading by viewModel.isLoading.collectAsState()
             val context = LocalContext.current
             var showWelcomePopup by remember { mutableStateOf(false) } // State to control popup visibility
-            val coroutineScope = rememberCoroutineScope() // Coroutine scope for suspend functions
 
             // LaunchedEffect to check the preference and show the popup once
             LaunchedEffect(Unit) {
@@ -95,10 +94,10 @@ class FoodSearchScreen : ComponentActivity() {
                 AlertDialog(
                     onDismissRequest = { showWelcomePopup = false }, // Allows dismissing by clicking outside
                     title = { Text("Welcome to Food Search!") },
-                    text = { Text("You can use the '🍗' icon at the top right to create your own custom food.") },
+                    text = { Text("You can use the  🍗  icon at the top right to create your own custom food.") },
                     confirmButton = {
                         TextButton(onClick = { showWelcomePopup = false }) {
-                            Text("Got It!")
+                            Text("OK")
                         }
                     }
                 )

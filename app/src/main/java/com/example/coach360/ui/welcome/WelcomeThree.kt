@@ -23,7 +23,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
@@ -185,23 +184,5 @@ fun WelcomeThreeScreen(
                 Spacer(modifier = Modifier.height(90.dp))
             }
         }
-    }
-}
-
-@Preview(showBackground = true, showSystemUi = true)
-@Composable
-fun WelcomeThreeScreenPreview() {
-    MaterialTheme {
-        WelcomeThreeScreen(
-            onNext = { gender ->
-                // In a preview, you can leave this empty or log the action
-                println("Preview Next clicked with gender: $gender")
-            },
-            onBack = {
-                // In a preview, you can leave this empty or log the action
-                println("Preview Back clicked")
-            },
-            forceVisible = true // This will force the animation to be visible in the preview
-        )
     }
 }

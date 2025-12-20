@@ -15914,7 +15914,7 @@
     "fat": 8.0
   },
   {
-    "name": "Moghrabieh (Couscous with Chicken)",
+    "name": "Couscous with Chicken",
     "calories": 180.0,
     "protein": 12.0,
     "carbs": 22.0,
@@ -16994,8 +16994,8 @@
   { "name": "Mbattan Batata (potato mbattan)", "calories": 280.0, "protein": 5.0, "carbs": 36.0, "fat": 12.0, "unitWeight": 200.0 },
   { "name": "Imbakbaka (spiced pasta stew)", "calories": 430.0, "protein": 18.0, "carbs": 52.0, "fat": 14.0, "unitWeight": 300.0 },
   { "name": "Rishta (hand-pulled pasta stew)", "calories": 400.0, "protein": 16.0, "carbs": 54.0, "fat": 10.0, "unitWeight": 300.0 },
-  { "name": "Keskesu bil Laham (couscous with meat)", "calories": 480.0, "protein": 30.0, "carbs": 58.0, "fat": 14.0, "unitWeight": 320.0 },
-  { "name": "Keskesu bil Hoot (couscous with fish)", "calories": 380.0, "protein": 28.0, "carbs": 56.0, "fat": 6.0, "unitWeight": 300.0 },
+  { "name": "Kuskus bil Laham (couscous with meat)", "calories": 480.0, "protein": 30.0, "carbs": 58.0, "fat": 14.0, "unitWeight": 320.0 },
+  { "name": "Kuskus bil Hoot (couscous with fish)", "calories": 380.0, "protein": 28.0, "carbs": 56.0, "fat": 6.0, "unitWeight": 300.0 },
   { "name": "Hraimi (spicy fish stew) - sardines", "calories": 260.0, "protein": 22.0, "carbs": 8.0, "fat": 14.0, "unitWeight": 200.0 },
   { "name": "Hraimi (spicy fish stew) - shrimp", "calories": 200.0, "protein": 24.0, "carbs": 6.0, "fat": 6.0, "unitWeight": 200.0 },
   { "name": "Hraimi (spicy fish stew) - mixed fish", "calories": 290.0, "protein": 26.0, "carbs": 10.0, "fat": 16.0, "unitWeight": 250.0 },
@@ -17059,5 +17059,6 @@
   { "name": "Libyan Milk Soup", "calories": 180.0, "protein": 9.0, "carbs": 20.0, "fat": 7.0, "unitWeight": 240.0 },
   { "name": "Libyan Boiled Barley", "calories": 170.0, "protein": 5.0, "carbs": 36.0, "fat": 1.0, "unitWeight": 200.0 },
   { "name": "Libyan Boiled Wheat", "calories": 180.0, "protein": 6.0, "carbs": 38.0, "fat": 1.5, "unitWeight": 200.0 },
-  { "name": "Libyan Fried Dough Balls", "calories": 290.0, "protein": 5.0, "carbs": 38.0, "fat": 14.0, "unitWeight": 100.0 }
+  { "name": "Libyan Fried Dough Balls", "calories": 290.0, "protein": 5.0, "carbs": 38.0, "fat": 14.0, "unitWeight": 100.0 },
+  {"name":  "Mhamsa (محمصة)","calories": 376.0, "protein":5.0, "carbs": 77.0 ,"fat": 2.0}
 ]

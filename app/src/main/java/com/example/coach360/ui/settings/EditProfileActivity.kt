@@ -71,6 +71,7 @@ class EditProfileActivity : ComponentActivity() {
                 onBack = {
                     finish()
                     overridePendingTransition(R.anim.slide_in_bottom, R.anim.slide_out_top)
+
                 },
                 onUpdate = { updatedData ->
                     lifecycleScope.launch {
@@ -226,7 +227,7 @@ fun EditProfileScreen(
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
-                SectionHeader("Goals & Lifestyle")
+                SectionHeader("Goals Edit")
 
                 // Selectors
                 ModernSelector(
@@ -285,10 +286,12 @@ fun EditProfileScreen(
     // --- POPUPS & DIALOGS ---
 
     if (showGenderDialog) {
-        SimpleSelectionDialog("Select Gender", listOf("Male", "Female"), { gender = it; showGenderDialog = false }, { showGenderDialog = false })
+        SimpleSelectionDialog("Select Gender", listOf("Male", "Female"),
+            { gender = it; showGenderDialog = false }, { showGenderDialog = false })
     }
     if (showGoalDialog) {
-        SimpleSelectionDialog("Select Goal", listOf("Lose Weight", "Bulk Up", "Maintain Weight"), { goal = it; showGoalDialog = false }, { showGoalDialog = false })
+        SimpleSelectionDialog("Select Goal", listOf("Lose Weight", "Bulk Up", "Maintain Weight"),
+            { goal = it; showGoalDialog = false }, { showGoalDialog = false })
     }
     if (showActivityDialog) {
         SimpleSelectionDialog(
@@ -298,7 +301,6 @@ fun EditProfileScreen(
             { showActivityDialog = false }
         )
     }
-
     if (showSuccessDialog) {
         SuccessDialog(message = "Profile Updated!", onDismiss = { showSuccessDialog = false })
     }

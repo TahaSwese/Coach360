@@ -315,7 +315,7 @@ fun WeightScreenContent(
                         onEndDay()
                         showEndDayConfirm = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F))
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF44336))
                 ) { Text("Yes, End Day") }
             },
             dismissButton = {

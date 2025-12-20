@@ -1,0 +1,683 @@
+package com.example.coach360.ui.ai
+
+import android.Manifest
+import android.app.Application
+import android.content.Context
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.ImageDecoder
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.MediaStore
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.coach360.data.chef.ChefArchiveEntity
+import com.example.coach360.data.food.FoodDatabase
+import com.example.coach360.ui.components.NotoSansArabic
+import com.example.coach360.ui.components.Poppins
+import com.google.ai.client.generativeai.GenerativeModel
+import com.google.ai.client.generativeai.type.content
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+class ChefActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            ChefScreenContent(onBack = { finish() })
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ChefScreenContent(onBack: () -> Unit) {
+    val viewModel: ChefAIViewModel = viewModel()
+    val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+
+    // Navigation State (False = Main Screen, True = Archive Screen)
+    var showArchive by remember { mutableStateOf(false) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        if (showArchive) "Saved Recipes" else "Smart Chef AI",
+                        fontFamily = Poppins,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp
+                    )
+                },
+                navigationIcon = {
+                    IconButton(
+                        onClick = {
+                            if (showArchive) showArchive = false else onBack()
+                        },
+                        modifier = Modifier
+                            .padding(start = 8.dp)
+                            .background(Color.White, CircleShape)
+                            .shadow(2.dp, CircleShape)
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
+                    }
+                },
+                actions = {
+                    // Button to toggle Archive Screen
+                    if (!showArchive) {
+                        IconButton(onClick = { showArchive = true }) {
+                            Icon(
+                                Icons.Default.History,
+                                contentDescription = "History",
+                                tint = Color(0xFF1976D2),
+                                modifier = Modifier.size(38.dp)
+                            )
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFF8F9FB))
+            )
+        },
+        containerColor = Color(0xFFF8F9FB)
+    ) { padding ->
+
+        Box(modifier = Modifier.padding(padding)) {
+            if (showArchive) {
+                // Show Archive Screen
+                SavedRecipesScreen(viewModel)
+            } else {
+                // Show Main AI Screen
+                MainChefScreen(viewModel, context, uiState)
+            }
+        }
+    }
+}
+
+// ----------------------------------------------------
+// SCREEN 1: THE MAIN AI CAMERA SCREEN
+// ----------------------------------------------------
+@Composable
+fun MainChefScreen(
+    viewModel: ChefAIViewModel,
+    context: Context,
+    uiState: ChefUiState
+) {
+    val scrollState = rememberScrollState()
+
+    // State for Images
+    var selectedBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var currentPhotoUri by remember { mutableStateOf<Uri?>(null) }
+
+    // --- LAUNCHERS ---
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+        if (success && currentPhotoUri != null) {
+            selectedBitmap = getBitmapFromUri(context, currentPhotoUri!!)
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            val photoFile = createCountImageFile(context)
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", photoFile)
+            currentPhotoUri = uri
+            cameraLauncher.launch(uri)
+        }
+    }
+
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        uri?.let { selectedBitmap = getBitmapFromUri(context, it) }
+    }
+
+    val primaryBlue = Color(0xFF1976D2)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp)
+            .verticalScroll(scrollState),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+
+        Text(
+            text = buildAnnotatedString {
+                withStyle(style = SpanStyle(color = Color.Black)) {
+                    append("Take a picture of your ")
+                }
+                withStyle(style = SpanStyle(color = Color(0xFFFFA500))) {
+                    append("FOOD\n")
+                }
+                withStyle(style = SpanStyle(color = Color.Black)) {
+                    append(" And Get AI  ")
+                }
+                withStyle(style = SpanStyle(color = Color(0xFF00AA00))) {
+                    append("RECIPES")
+                }
+                withStyle(style = SpanStyle(color = Color.Black)) {
+                    append("!")
+                }
+            },
+            fontFamily = Poppins,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Color.Blue,
+            textAlign = TextAlign.Center,
+            lineHeight = 18.sp
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // PREVIEW BOX
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(260.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(Color.White)
+                .animateContentSize()
+        ) {
+            if (selectedBitmap != null) {
+                Image(
+                    bitmap = selectedBitmap!!.asImageBitmap(),
+                    contentDescription = "Food",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawRoundRect(
+                        color = Color.LightGray,
+                        style = Stroke(width = 4f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(20f, 20f), 0f)),
+                        cornerRadius = CornerRadius(24.dp.toPx())
+                    )
+                }
+                Column(modifier = Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Default.CameraAlt, null, tint = primaryBlue.copy(alpha = 0.8f), modifier = Modifier.size(48.dp))
+                    Text("No Image Selected", color = Color.Black, fontFamily = Poppins)
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // ACTION BUTTONS
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            ActionTile(title = "Camera", icon = Icons.Default.CameraAlt, color = primaryBlue, onClick = {
+                if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                    val photoFile = createCountImageFile(context)
+                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", photoFile)
+                    currentPhotoUri = uri
+                    cameraLauncher.launch(uri)
+                } else {
+                    permissionLauncher.launch(Manifest.permission.CAMERA)
+                }
+            }, modifier = Modifier.weight(1f))
+
+            ActionTile(title = "Gallery", icon = Icons.Default.PhotoLibrary, color = Color(0xFFFB8C00), onClick = { galleryLauncher.launch("image/*") }, modifier = Modifier.weight(1f))
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // ANALYZE BUTTON
+        val isLoading = uiState is ChefUiState.Loading
+        Button(
+            onClick = { selectedBitmap?.let { viewModel.analyzeImage(it) } },
+            enabled = selectedBitmap != null && !isLoading,
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color.Black, disabledContainerColor = Color.Gray),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+        ) {
+            if (isLoading) {
+                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                Spacer(modifier = Modifier.width(12.dp))
+                Text("Processing...", fontFamily = Poppins)
+            } else {
+                Icon(Icons.Default.AutoAwesome, null, tint = Color(0xFFFFD700))
+                Spacer(modifier = Modifier.width(10.dp))
+                Text("Identify & Get Recipes", fontFamily = Poppins, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // DISPLAY RESULTS
+        AnimatedVisibility(
+            visible = uiState is ChefUiState.Success,
+            enter = fadeIn() + slideInVertically(initialOffsetY = { 100 })
+        ) {
+            if (uiState is ChefUiState.Success) {
+                val resultText = uiState.recipeText
+
+                // Track if saved for button icon state
+                var isSaved by remember { mutableStateOf(false) }
+
+                Column {
+                    Card(
+                        shape = RoundedCornerShape(24.dp),
+                        elevation = CardDefaults.cardElevation(8.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column {
+                            // Header with SAVE Button
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(60.dp)
+                                    .background(
+                                        androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                            colors = listOf(Color(0xFFFF9800), Color(0xFFFFC107))
+                                        )
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("Analysis & Recipes", fontFamily = Poppins, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                    Spacer(modifier = Modifier.weight(1f))
+
+                                    // --- SAVE BUTTON ---
+                                    IconButton(
+                                        onClick = {
+                                            viewModel.saveToArchive(resultText)
+                                            isSaved = true
+                                            Toast.makeText(context, "Recipe Saved!", Toast.LENGTH_SHORT).show()
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = if(isSaved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                                            contentDescription = "Save",
+                                            tint = Color.Blue.copy(alpha = 0.6f),
+                                            modifier = Modifier.size(36.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            SelectionContainer {
+                                val cleanText = formatText(resultText)
+                                val isArabic = cleanText.trim().firstOrNull()?.let { char ->
+                                    val dir = Character.getDirectionality(char)
+                                    dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT || dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC
+                                } ?: false
+
+                                Text(
+                                    text = cleanText,
+                                    fontFamily = if (isArabic) NotoSansArabic else Poppins,
+                                    fontWeight = if (isArabic) FontWeight.SemiBold else FontWeight.Normal,
+                                    fontSize = 14.sp,
+                                    color = Color(0xFF37474F),
+                                    lineHeight = 26.sp,
+                                    textAlign = if (isArabic) TextAlign.Right else TextAlign.Left,
+                                    style = LocalTextStyle.current.copy(
+                                        textDirection = if (isArabic) androidx.compose.ui.text.style.TextDirection.Rtl
+                                        else androidx.compose.ui.text.style.TextDirection.Content
+                                    ),
+                                    modifier = Modifier
+                                        .padding(20.dp)
+                                        .fillMaxWidth()
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (uiState is ChefUiState.Error) {
+            Text(uiState.message, color = Color.Red, modifier = Modifier.padding(16.dp))
+        }
+
+        Spacer(modifier = Modifier.height(60.dp))
+    }
+}
+
+// ----------------------------------------------------
+// SCREEN 2: THE ARCHIVE SCREEN (SAVED RECIPES)
+// ----------------------------------------------------
+@Composable
+fun SavedRecipesScreen(viewModel: ChefAIViewModel) {
+    // Collecting flows
+    val savedList by viewModel.archivedRecipes.collectAsState(initial = emptyList())
+
+    if (savedList.isEmpty()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Default.BookmarkBorder, null, tint = Color.Gray, modifier = Modifier.size(60.dp))
+                Spacer(modifier = Modifier.height(16.dp))
+                Text("No Saved Recipes", fontFamily = Poppins, color = Color.Gray)
+            }
+        }
+    } else {
+        LazyColumn(
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            items(savedList) { item ->
+                SavedRecipeCard(
+                    item = item,
+                    onDelete = { viewModel.deleteArchive(it) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Unit) {
+    var isExpanded by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+
+    val contentLines = item.content.lines().filter { it.isNotBlank() }
+    val targetLine = contentLines.firstOrNull {
+        it.contains("Name", ignoreCase = true) || it.contains("الاسم")
+    } ?: contentLines.firstOrNull {
+        it.trim().startsWith("1")
+    } ?: contentLines.firstOrNull() ?: "Recipe"
+
+    val title = targetLine
+        .let { if (it.contains(":")) it.substringAfter(":") else it }
+        .replace(Regex("[\\*#\\-0-9\\.]"), "")
+        .replace("Name", "", ignoreCase = true)
+        .replace("الاسم", "")
+        .trim()
+        .take(50)
+        .ifBlank { targetLine.take(50) }
+
+    val isArabicHeader = title.firstOrNull()?.let { char ->
+        val dir = Character.getDirectionality(char)
+        dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT ||
+                dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC
+    } ?: false
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(2.dp),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.clickable { isExpanded = !isExpanded }
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalLayoutDirection provides
+                        if (isArabicHeader) androidx.compose.ui.unit.LayoutDirection.Rtl
+                        else androidx.compose.ui.unit.LayoutDirection.Ltr
+            ) {
+                Row(verticalAlignment = Alignment.Top) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = title, // Using our Clean Title
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = if (isArabicHeader) NotoSansArabic else Poppins,
+                            fontSize = 17.sp,
+                            lineHeight = 22.sp,
+                            color = Color.Black
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = item.dateSaved,
+                            fontSize = 12.sp,
+                            color = Color.Gray,
+                            fontFamily = Poppins
+                        )
+                    }
+
+                    IconButton(onClick = { showDeleteDialog = true }) {
+                        Icon(
+                            Icons.Default.Delete,
+                            contentDescription = "Delete",
+                            tint = Color.Red.copy(alpha = 0.7f),
+                            modifier = Modifier.size(32.dp)
+                        )
+                    }
+                }
+            }
+
+            if (isExpanded) {
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+                val cleanText = formatText(item.content)
+                val isArabicBody = cleanText.trim().firstOrNull()?.let { char ->
+                    val dir = Character.getDirectionality(char)
+                    dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT || dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC
+                } ?: false
+
+                Text(
+                    text = cleanText,
+                    fontFamily = if (isArabicBody) NotoSansArabic else Poppins,
+                    fontWeight = if (isArabicBody) FontWeight.SemiBold else FontWeight.Normal,
+                    fontSize = 14.sp,
+                    lineHeight = 24.sp,
+                    textAlign = if (isArabicBody) TextAlign.Right else TextAlign.Left,
+                    style = LocalTextStyle.current.copy(
+                        textDirection = if (isArabicBody) androidx.compose.ui.text.style.TextDirection.Rtl
+                        else androidx.compose.ui.text.style.TextDirection.Content
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            } else {
+                Text(
+                    text = if(isArabicHeader) "انقر هنا لاظهار المزيد" else "Tap to expand details",
+                    fontSize = 16.sp,
+                    color = Color(0xFF1976D2),
+                    fontFamily = if (isArabicHeader) NotoSansArabic else Poppins,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = if(isArabicHeader) TextAlign.End else TextAlign.Start,
+                    modifier = Modifier.padding(top = 8.dp).fillMaxWidth()
+                )
+            }
+            
+            if (showDeleteDialog) {
+                AlertDialog(
+                    onDismissRequest = { showDeleteDialog = false },
+                    title = { Text(text = "Delete Recipe") },
+                    text = { Text("Are you sure you want to delete this recipe?") },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                onDelete(item)
+                                showDeleteDialog = false
+                            }
+                        ) {
+                            Text("Delete", color = Color.Red)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showDeleteDialog = false }) {
+                            Text("Cancel")
+                        }
+                    }
+                )
+            }
+        }
+    }
+}
+
+// ----------------------------------------------------
+// VIEWMODEL UPDATE
+// ----------------------------------------------------
+class ChefAIViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val db = FoodDatabase.getDatabase(application)
+    private val dao = db.chefArchiveDao()
+    private val apiKey = "AIzaSyC1Fl8ki6-TdO9NhNREo5QZAZi4yWRJp98"
+
+    private val generativeModel = GenerativeModel(
+        modelName = "gemini-2.5-flash-lite",
+        apiKey = apiKey
+    )
+
+    private val _uiState = MutableStateFlow<ChefUiState>(ChefUiState.Initial)
+    val uiState = _uiState.asStateFlow()
+
+    // Archive Flow
+    val archivedRecipes = dao.getAllArchives()
+
+    fun analyzeImage(originalBitmap: Bitmap) {
+        viewModelScope.launch(Dispatchers.IO) {
+            _uiState.value = ChefUiState.Loading
+            try {
+                val resizedBitmap = resizeBitmap(originalBitmap, 1024)
+                val inputContent = content {
+                    image(resizedBitmap)
+                    text("You are an expert Fitness Chef, And an expert Nutritionist. "+
+                            "Identify this food/ingredients. "+
+                            "answer in Arabic language, Use correct Arabic terminology if possible."+
+                            "Provide: 1. The Food Name. 2. Estimated Calories/Macros. 3. Five Healthy Recipe Ideas/Variations  4.Use emojis at the end of the conversation.")
+                }
+                val response = generativeModel.generateContent(inputContent)
+                response.text?.let { resultText ->
+                    _uiState.value = ChefUiState.Success(resultText)
+                } ?: run {
+                    _uiState.value = ChefUiState.Error("AI error.")
+                }
+            } catch (e: Exception) {
+                _uiState.value = ChefUiState.Error(e.localizedMessage ?: "Error")
+            }
+        }
+    }
+
+    // --- DATABASE ACTIONS ---
+    fun saveToArchive(content: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val date = SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()).format(Date())
+            dao.insert(ChefArchiveEntity(content = content, dateSaved = date))
+        }
+    }
+
+    fun deleteArchive(item: ChefArchiveEntity) {
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.delete(item)
+        }
+    }
+
+    private fun resizeBitmap(source: Bitmap, maxLength: Int): Bitmap {
+        // (Resizing logic same as before)
+        try {
+            if (source.height <= maxLength && source.width <= maxLength) return source
+            val aspectRatio = source.width.toDouble() / source.height.toDouble()
+            val targetWidth = if (source.width > source.height) maxLength else (maxLength * aspectRatio).toInt()
+            val targetHeight = if (source.width > source.height) (maxLength / aspectRatio).toInt() else maxLength
+            return Bitmap.createScaledBitmap(source, targetWidth, targetHeight, true)
+        } catch (_: Exception) { return source }
+    }
+}
+
+// Helper Objects
+sealed class ChefUiState {
+    object Initial : ChefUiState()
+    object Loading : ChefUiState()
+    data class Success(val recipeText: String) : ChefUiState()
+    data class Error(val message: String) : ChefUiState()
+}
+@Composable
+fun ActionTile(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp, modifier = modifier.height(80.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(color.copy(alpha = 0.1f))) {
+                Icon(icon, null, tint = color)
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(title, fontFamily = Poppins, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+fun getBitmapFromUri(context: Context, uri: Uri): Bitmap? {
+    return try {
+        if (Build.VERSION.SDK_INT < 28) {
+            MediaStore.Images.Media.getBitmap(context.contentResolver, uri)
+        } else {
+            val source = ImageDecoder.createSource(context.contentResolver, uri)
+            ImageDecoder.decodeBitmap(source) { d, _, _ -> d.isMutableRequired = true }
+        }
+    } catch (_: Exception) { null }
+}
+fun createCountImageFile(context: Context): File {
+    val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+    return File.createTempFile("JPEG_${timeStamp}_", ".jpg", context.externalCacheDir)
+}
+fun formatText(raw: String): String {
+    return raw
+        .replace("**", "")
+        .replace("##", "")
+        .replace("* ", "•")
+        .trim()
+}

@@ -5,6 +5,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.coach360.data.chef.ChefArchiveDao
 import com.example.coach360.data.weightlog.DailyLogDao
 import com.example.coach360.data.weightlog.DailyLogEntity
 import com.google.gson.Gson
@@ -12,12 +13,15 @@ import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import com.example.coach360.data.chef.ChefArchiveEntity
 
-@Database(entities = [FoodEntity::class, DailyLogEntity::class, FoodLogEntry::class], version = 16, exportSchema = false)
+@Database(entities = [FoodEntity::class, DailyLogEntity::class, FoodLogEntry::class, ChefArchiveEntity::class], version = 17, exportSchema = false)
 
 abstract class FoodDatabase : RoomDatabase() {
     abstract fun foodDao(): FoodDao
     abstract fun dailyLogDao(): DailyLogDao
+    abstract fun chefArchiveDao(): ChefArchiveDao
+
     companion object {
         @Volatile
         private var INSTANCE: FoodDatabase? = null
@@ -108,10 +112,10 @@ abstract class FoodDatabase : RoomDatabase() {
             else if (newFood.unitWeight == null) {
                 if (lowerName.contains("egg")) newFood = newFood.copy(unitType = "piece", unitWeight = 50.0)
                 else if (lowerName.contains("banana")) newFood = newFood.copy(unitType = "piece", unitWeight = 118.0)
+                else if (lowerName.contains("potato")) newFood = newFood.copy(unitType = "piece", unitWeight = null)
                 else if (lowerName.contains("apple")) newFood = newFood.copy(unitType = "piece", unitWeight = 180.0)
                 else if (lowerName.contains("chicken breast")) newFood = newFood.copy(unitType = "piece", unitWeight = 200.0)
             }
-
             return newFood
         }
     }

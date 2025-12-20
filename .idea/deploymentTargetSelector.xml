@@ -2,9 +2,9 @@
 <project version="4">
   <component name="deploymentTargetSelector">
     <selectionStates>
-      <SelectionState runConfigName="Coach360Test">
+      <SelectionState runConfigName="Coach360">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2025-12-16T20:52:14.575165200Z">
+        <DropdownSelection timestamp="2025-12-19T20:55:59.539617700Z">
           <Target type="DEFAULT_BOOT">
             <handle>
               <DeviceId pluginId="PhysicalDevice" identifier="serial=RZCW503VPNR" />

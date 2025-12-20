@@ -1,6 +1,7 @@
 package com.example.coach360.ui.settings
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -35,10 +36,12 @@ class SettingsActivity : ComponentActivity() {
                 onBack = {
                     finish()
                     overridePendingTransition(R.anim.slide_in_bottom, R.anim.slide_out_top)
+
                 },
                 onProfileClick = {
                     startActivity(Intent(this, EditProfileActivity::class.java))
                     overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+
                 }
             )
         }
@@ -71,8 +74,8 @@ fun SettingsScreen(onBack: () -> Unit, onProfileClick: () -> Unit) {
         ) {
             Text(
                 text = "Account",
-                color = Color.Gray,
-                fontSize = 14.sp,
+                color = Color.Black,
+                fontSize = 16.sp,
                 fontFamily = Poppins,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(bottom = 12.dp)
@@ -89,8 +92,8 @@ fun SettingsScreen(onBack: () -> Unit, onProfileClick: () -> Unit) {
 
             Text(
                 text = "General",
-                color = Color.Gray,
-                fontSize = 14.sp,
+                color = Color.Black,
+                fontSize = 16.sp,
                 fontFamily = Poppins,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(bottom = 12.dp)

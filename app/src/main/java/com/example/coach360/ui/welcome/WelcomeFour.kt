@@ -1,6 +1,7 @@
 package com.example.coach360.ui.welcome
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -61,7 +62,7 @@ class WelcomeFour : ComponentActivity() {
             val intent = Intent(this@WelcomeFour, WelcomeFive::class.java)
             startActivity(intent)
             overridePendingTransition(R.anim.slide_in_top, R.anim.slide_out_bottom)
-            finish() // Optional: keeping it in stack allows "Back" from WelcomeFive to work
+            finish()
         }
     }
 

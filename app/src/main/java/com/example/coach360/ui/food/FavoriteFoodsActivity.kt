@@ -12,6 +12,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.coach360.data.food.FoodDatabase
 import com.example.coach360.utils.UserStore
 
+
 class FavoriteFoodsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

@@ -32,6 +32,8 @@ import androidx.compose.ui.res.painterResource
 
 val Poppins = FontFamily(Font(R.font.poppins_regular, FontWeight.Normal), Font(R.font.poppins_bold, FontWeight.Bold))
 val Quicksand = FontFamily(Font(R.font.quicksand_bold, FontWeight.Bold), Font(R.font.quicksand_semibold, FontWeight.SemiBold))
+val NotoSansArabic = FontFamily(Font(R.font.notosansarabic_regular, FontWeight.Normal), Font(R.font.notosansarabic_bold, FontWeight.Bold),
+    Font(R.font.notosansarabic_semibold, FontWeight.SemiBold))
 val BluePrimary = Color(0xFF1976D2)
 val RedPrimary = Color(0xFFAD1457)
 val LightGrayBg = Color(0xFFF2F6F7) // Approximating modern_gray_background
@@ -247,6 +249,7 @@ fun ActionCard(
                 text = title,
                 fontFamily = Poppins,
                 fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.5.sp,
                 fontSize = 21.sp,
                 color = Color.Black.copy(alpha = 0.8f)
             )

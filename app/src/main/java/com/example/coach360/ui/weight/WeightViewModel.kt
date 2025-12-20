@@ -58,54 +58,50 @@ class WeightViewModel(
             val existingLog = dailyLogDao.getLogByDate(todayDate)
 
             if (existingLog != null) {
+                // If log exists, ONLY update weight. Keep existing calorie data untouched.
                 dailyLogDao.updateLog(existingLog.copy(weight = newWeight))
             } else {
-                // If this is the first weigh-in of the day, sync macros too
+                // --- FIX: STOP DOUBLE COUNTING ---
+                // If creating a log purely for weight, set calories/macros to 0.
+                // DayCycleManager will handle the calorie summing when you click "End Day".
                 val newLog = DailyLogEntity(
                     date = todayDate,
                     weight = newWeight,
-                    calories = _userState.value.consumedCalories,
-                    protein = _userState.value.consumedProtein,
-                    carbs = _userState.value.consumedCarbs,
-                    fats = _userState.value.consumedFats
+                    calories = 0,    // Set to 0
+                    protein = 0.0,   // Set to 0
+                    carbs = 0.0,     // Set to 0
+                    fats = 0.0       // Set to 0
                 )
                 dailyLogDao.insertLog(newLog)
             }
 
-            // --- C. CORRECTED CELEBRATION LOGIC ---
-            // Get values from the current state (before the update, we just want the Goal info)
-            val targetWeight = _userState.value.goalWeight
-            // Safely get goal type, default to maintenance if empty
-            val goalType = _userState.value.goal
+            // --- C. CORRECTED CELEBRATION LOGIC (Issue 3 Fix included here) ---
+            val user = _userState.value
+            val targetWeight = user.goalWeight
+            val goalType = user.goal
 
             var isGoalReached = false
 
-            // Only check logic if a goal is actually set (greater than 0)
-            if (targetWeight > 0.1) {
+            // Ensure we have a valid target before checking
+            if (targetWeight > 0.1 && newWeight > 0.1) {
                 if (goalType.contains("Lose", ignoreCase = true)) {
-                    // Success: Current <= Target
-                    if (newWeight <= targetWeight) {
-                        isGoalReached = true
-                    }
+                    // Success: Current is LESS than or EQUAL to Target
+                    if (newWeight <= targetWeight) isGoalReached = true
                 } else if (goalType.contains("Bulk", ignoreCase = true)) {
-                    // Success: Current >= Target
-                    if (newWeight >= targetWeight) {
-                        isGoalReached = true
-                    }
+                    // Success: Current is GREATER than or EQUAL to Target
+                    if (newWeight >= targetWeight) isGoalReached = true
                 } else {
-                    // Maintenance/Other: Exact Match (+/- 0.1 tolerance)
-                    if (abs(newWeight - targetWeight) < 0.1) {
+                    // Maintenance: Match within small margin (0.2kg)
+                    if (abs(newWeight - targetWeight) <= 0.2) {
                         isGoalReached = true
                     }
                 }
             }
 
-            // 1. If Reached, Trigger Fireworks
             if (isGoalReached) {
                 _uiEvent.send(WeightUiEvent.ShowCelebration)
             }
 
-            // 2. Always show Confirmation Toast
             _uiEvent.send(WeightUiEvent.ShowToast("Weight updated"))
         }
     }

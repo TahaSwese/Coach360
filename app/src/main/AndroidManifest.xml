@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:allowBackup="true"
@@ -14,28 +17,36 @@
 
         <activity
             android:name=".ui.dashboard.MainActivity"
-            android:exported="false"/>
+            android:exported="false"
+            android:theme="@style/Theme.Coach360" />
         <activity
             android:name=".ui.welcome.WelcomeOne"
-            android:exported="false"/>
+            android:exported="false"
+            android:theme="@style/Theme.Coach360" />
         <activity
             android:name=".ui.welcome.WelcomeTwo"
-            android:exported="false"/>
+            android:exported="false"
+            android:theme="@style/Theme.Coach360" />
         <activity
             android:name=".ui.welcome.WelcomeThree"
-            android:exported="false"/>
+            android:exported="false"
+            android:theme="@style/Theme.Coach360" />
         <activity
             android:name=".ui.welcome.WelcomeFour"
-            android:exported="false"/>
+            android:exported="false"
+            android:theme="@style/Theme.Coach360" />
         <activity
             android:name=".ui.food.FoodSearchScreen"
-            android:exported="false" />
+            android:exported="false"
+            android:theme="@style/Theme.Coach360" />
         <activity
             android:name=".ui.weight.WeightActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:theme="@style/Theme.Coach360" />
         <activity
             android:name=".ui.welcome.WelcomeFive"
-            android:exported="false"/>
+            android:exported="false"
+            android:theme="@style/Theme.Coach360" />
         <activity
             android:name=".ui.food.FavoriteFoodsActivity"
             android:exported="false"
@@ -53,6 +64,10 @@
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
         <activity
+            android:name=".ui.ai.ChefActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Coach360" />
+        <activity
             android:name=".ui.intro.Intro"
             android:exported="true">
             <intent-filter>
@@ -60,5 +75,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.provider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
     </application>
 </manifest>

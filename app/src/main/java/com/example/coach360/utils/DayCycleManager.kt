@@ -13,22 +13,20 @@ import java.time.LocalDate
 object DayCycleManager {
 
     /**
-     * Call this when the app starts (MainActivity).
-     * Checks if the date has changed. If "Auto Reset" is implied/wanted,
-     * it archives yesterday's data and resets counters.
+     * Checks if the day has changed since the last app open.
+     * If yes, saves yesterday's pending stats and resets counters for today.
      */
     fun checkAutomaticNewDay(context: Context, userStore: UserStore, dao: DailyLogDao) {
         CoroutineScope(Dispatchers.IO).launch {
             val userData = userStore.userFlow.first()
             val today = LocalDate.now().toString()
 
-            // If we have a last log date, and it's not today, we might need to archive
+            // If we have a log date, and it is NOT today (meaning it's yesterday or older)
             if (userData.lastLogDate.isNotEmpty() && userData.lastLogDate != today) {
-                // Archive the previous session (Yesterday)
-                // Note: This logic assumes we save the "State" of the app as it was left
-                archiveCurrentStats(userData, dao, userData.lastLogDate)
+                // 1. Archive the pending data to the Old Date
+                saveOrAccumulateStats(userData, dao, userData.lastLogDate)
 
-                // Reset counters for today
+                // 2. Reset Counters for the new day
                 userStore.updateUserData { current ->
                     current.copy(
                         consumedCalories = 0,
@@ -46,15 +44,16 @@ object DayCycleManager {
     }
 
     /**
-     * Manual "End Day". Saves current numbers to DB and resets to 0.
+     * Manual "End Day".
+     * Saves current numbers to DB (Merging with existing) and resets to 0.
      */
     fun manualEndDay(context: Context, userStore: UserStore, dao: DailyLogDao) {
         CoroutineScope(Dispatchers.IO).launch {
             val userData = userStore.userFlow.first()
             val today = LocalDate.now().toString()
 
-            // 1. Save to DB
-            archiveCurrentStats(userData, dao, today)
+            // 1. Save (Merge) to DB
+            saveOrAccumulateStats(userData, dao, today)
 
             // 2. Reset Counters
             userStore.updateUserData { current ->
@@ -63,27 +62,44 @@ object DayCycleManager {
                     consumedProtein = 0.0,
                     consumedCarbs = 0.0,
                     consumedFats = 0.0,
-                    lastLogDate = today // Ensure date is synced
+                    // Keep the lastLogDate as today
+                    lastLogDate = today
                 )
             }
 
             CoroutineScope(Dispatchers.Main).launch {
-                Toast.makeText(context, "Day Ended. Counters Reset!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Day Ended. History Saved!", Toast.LENGTH_SHORT).show()
             }
         }
     }
 
-    private suspend fun archiveCurrentStats(userData: UserData, dao: DailyLogDao, dateString: String) {
-        // Create Log Entity
-        val log = DailyLogEntity(
+    /**
+     * Core Logic: Fetches existing log for the specific date and adds current UI stats to it.
+     */
+    private suspend fun saveOrAccumulateStats(userData: UserData, dao: DailyLogDao, dateString: String) {
+        // 1. Fetch what is already in the database
+        val existingLog = dao.getLogByDate(dateString)
+
+        // 2. Calculate Totals (Existing DB Value + Current UI Value)
+        val newCalories = (existingLog?.calories ?: 0) + userData.consumedCalories
+        val newProtein = (existingLog?.protein ?: 0.0) + userData.consumedProtein
+        val newCarbs = (existingLog?.carbs ?: 0.0) + userData.consumedCarbs
+        val newFats = (existingLog?.fats ?: 0.0) + userData.consumedFats
+
+        // Note: For weight, we typically just take the latest reading (User's current profile weight)
+        // instead of summing it.
+        val finalWeight = userData.weight
+
+        val mergedLog = DailyLogEntity(
             date = dateString,
-            weight = userData.weight,
-            calories = userData.consumedCalories,
-            protein = userData.consumedProtein,
-            carbs = userData.consumedCarbs,
-            fats = userData.consumedFats
+            weight = finalWeight,
+            calories = newCalories,
+            protein = newProtein,
+            carbs = newCarbs,
+            fats = newFats
         )
-        // Upsert (Insert or Update if exists)
-        dao.insertLog(log)
+
+        // 3. Upsert
+        dao.insertLog(mergedLog)
     }
 }
