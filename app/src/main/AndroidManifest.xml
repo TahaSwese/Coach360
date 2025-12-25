@@ -68,6 +68,18 @@
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
         <activity
+            android:name=".ui.body.BodyActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Coach360" />
+        <activity
+            android:name=".ui.body.MuscleDetailActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Coach360" />
+        <activity
+            android:name=".ui.body.FavoritesActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Coach360" />
+        <activity
             android:name=".ui.intro.Intro"
             android:exported="true">
             <intent-filter>

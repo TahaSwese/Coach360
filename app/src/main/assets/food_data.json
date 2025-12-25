@@ -17060,5 +17060,5 @@
   { "name": "Libyan Boiled Barley", "calories": 170.0, "protein": 5.0, "carbs": 36.0, "fat": 1.0, "unitWeight": 200.0 },
   { "name": "Libyan Boiled Wheat", "calories": 180.0, "protein": 6.0, "carbs": 38.0, "fat": 1.5, "unitWeight": 200.0 },
   { "name": "Libyan Fried Dough Balls", "calories": 290.0, "protein": 5.0, "carbs": 38.0, "fat": 14.0, "unitWeight": 100.0 },
-  {"name":  "Mhamsa (محمصة)","calories": 376.0, "protein":5.0, "carbs": 77.0 ,"fat": 2.0}
+  {"name":  "Libyan Mhamsa (محمصة)","calories": 376.0, "protein":5.0, "carbs": 77.0 ,"fat": 2.0}
 ]

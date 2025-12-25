@@ -9,7 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.coach360.data.food.FoodDatabase
+import com.example.coach360.database.AppDatabase
 import com.example.coach360.utils.UserStore
 
 
@@ -17,7 +17,7 @@ class FavoriteFoodsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val database = FoodDatabase.getDatabase(this)
+        val database = AppDatabase.getDatabase(this)
         val userStore = UserStore(this)
         val factory = FoodViewModelFactory(database.foodDao(), userStore)
 

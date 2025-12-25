@@ -5,17 +5,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 
 @Composable
 fun HorizontalProgressBar(
@@ -26,11 +29,16 @@ fun HorizontalProgressBar(
     baseColor: Color,
     flowSpeedDuration: Int = 2200
 ) {
-    val percentage = (value / max.toFloat()).coerceIn(0f, 1f)
+    // Logic: calculate intended percentage
+    val targetPercentage = (value / max.toFloat()).coerceIn(0f, 1f)
+
+    // STATE: Delay animation trigger to prevent app launch lag
+    var isVisible by remember { mutableStateOf(false) }
 
     // 1. Fill Animation (Growth)
+    // Start at 0f, animate to targetPercentage only when isVisible is true
     val animatedFill by animateFloatAsState(
-        targetValue = percentage,
+        targetValue = if (isVisible) targetPercentage else 0f,
         animationSpec = tween(durationMillis = 1000, easing = FastOutSlowInEasing),
         label = "FillAnimation"
     )
@@ -47,11 +55,13 @@ fun HorizontalProgressBar(
         label = "FlowOffset"
     )
 
-    // Create the flowing gradient dynamically based on the baseColor
-    // We add a "White" tint to the middle color to make it look like light/water reflecting
-    val colorLight = baseColor.copy(alpha = 0.5f) // The "Flow" color
+    LaunchedEffect(Unit) {
+        delay(100)
+        isVisible = true
+    }
 
-    // Pattern: Base -> Lighter -> Base (Seamless Loop)
+    // Gradient Setup
+    val colorLight = baseColor.copy(alpha = 0.5f)
     val gradientColors = listOf(baseColor, colorLight, baseColor)
 
     Column(
@@ -69,36 +79,48 @@ fun HorizontalProgressBar(
                 .clip(RoundedCornerShape(4.dp))
                 .background(Color(0xFFE0E0E0)) // Softer Gray
         ) {
-            // Calculated Width Box for Fill
-            BoxWithConstraints(
+            // OPTIMIZATION: Removed BoxWithConstraints and nested Boxes.
+            // Using a simple Spacer with drawBehind is heavily optimized for rendering.
+            Spacer(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .fillMaxWidth(animatedFill)
+                    .fillMaxWidth(animatedFill) // This handles the width growth
                     .clip(RoundedCornerShape(4.dp))
-            ) {
-                // Calculation for the moving gradient
-                // We make the gradient wider than the box so it slides through
-                val widthPx = maxWidth.value * 3 // arbitrary scale for smooth gradient
-                val xStart = -widthPx + (widthPx * 2 * flowOffset)
-                val xEnd = xStart + widthPx
+                    .drawBehind {
+                        // Logic moved to Canvas -> Zero Layout calculations per frame
 
-                val flowBrush = Brush.horizontalGradient(
-                    colors = gradientColors,
-                    startX = xStart,
-                    endX = xEnd,
-                    tileMode = TileMode.Mirror
-                )
+                        // We need the gradient to be wider than the bar for the sliding effect
+                        // Using 'size.width' ensures it scales with the animated growth
+                        val widthPx = size.width * 3
+                        // Avoid Division by Zero if width is 0 during startup
+                        if (widthPx > 0) {
+                            val xStart = -widthPx + (widthPx * 2 * flowOffset)
+                            val xEnd = xStart + widthPx
 
-                // Actual Colored Bar
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(flowBrush)
-                )
-            }
+                            val flowBrush = Brush.horizontalGradient(
+                                colors = gradientColors,
+                                startX = xStart,
+                                endX = xEnd,
+                                tileMode = TileMode.Mirror
+                            )
+
+                            drawRect(
+                                brush = flowBrush,
+                                topLeft = Offset.Zero,
+                                size = size
+                            )
+                        }
+                    }
+            )
         }
 
         Spacer(modifier = Modifier.height(6.dp))
         Text(text = "${value}g", fontSize = 16.sp, fontWeight = FontWeight.Bold)
     }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun ProgressBar() {
+    HorizontalProgressBar("Carbs", Color.Black, 160, 280, Color(0xFF2ECC71))
 }

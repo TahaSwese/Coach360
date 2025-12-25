@@ -1,36 +1,42 @@
-package com.example.coach360.data.food
+package com.example.coach360.database
 
 import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.coach360.data.body.FavoriteExerciseDao
 import com.example.coach360.data.chef.ChefArchiveDao
+import com.example.coach360.data.chef.ChefArchiveEntity
+import com.example.coach360.data.food.FoodDao
+import com.example.coach360.data.food.FoodEntity
+import com.example.coach360.data.food.FoodLogEntry
 import com.example.coach360.data.weightlog.DailyLogDao
 import com.example.coach360.data.weightlog.DailyLogEntity
+import com.example.coach360.data.body.FavoriteExerciseEntity
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import com.example.coach360.data.chef.ChefArchiveEntity
 
-@Database(entities = [FoodEntity::class, DailyLogEntity::class, FoodLogEntry::class, ChefArchiveEntity::class], version = 17, exportSchema = false)
+@Database(entities = [FoodEntity::class, DailyLogEntity::class, FoodLogEntry::class, ChefArchiveEntity::class, FavoriteExerciseEntity::class], version = 18, exportSchema = false)
 
-abstract class FoodDatabase : RoomDatabase() {
+abstract class AppDatabase : RoomDatabase() {
     abstract fun foodDao(): FoodDao
     abstract fun dailyLogDao(): DailyLogDao
     abstract fun chefArchiveDao(): ChefArchiveDao
+    abstract fun favoriteExerciseDao(): FavoriteExerciseDao
 
     companion object {
         @Volatile
-        private var INSTANCE: FoodDatabase? = null
+        private var INSTANCE: AppDatabase? = null
 
-        fun getDatabase(context: Context): FoodDatabase {
+        fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
-                    FoodDatabase::class.java,
+                    AppDatabase::class.java,
                     "food_database"
                 )
                     .addCallback(FoodDatabaseCallback(context))

@@ -33,7 +33,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.coach360.data.food.FoodDatabase
+import com.example.coach360.database.AppDatabase
 import com.example.coach360.data.food.FoodLogEntry
 import com.example.coach360.data.weightlog.DailyLogEntity
 import com.example.coach360.ui.components.Poppins
@@ -58,7 +58,7 @@ class ReportsActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val db = FoodDatabase.getDatabase(this)
+        val db = AppDatabase.getDatabase(this)
         val logDao = db.dailyLogDao()
         val foodDao = db.foodDao()
 

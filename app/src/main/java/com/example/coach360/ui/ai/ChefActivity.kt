@@ -7,9 +7,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.provider.MediaStore
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -60,7 +58,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -69,7 +66,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.coach360.data.chef.ChefArchiveEntity
-import com.example.coach360.data.food.FoodDatabase
+import com.example.coach360.database.AppDatabase
 import com.example.coach360.ui.components.NotoSansArabic
 import com.example.coach360.ui.components.Poppins
 import com.google.ai.client.generativeai.GenerativeModel
@@ -82,6 +79,8 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.core.graphics.scale
+import com.example.coach360.ui.components.ActionTile
 
 class ChefActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -443,27 +442,40 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
     var isExpanded by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
 
-    val contentLines = item.content.lines().filter { it.isNotBlank() }
-    val targetLine = contentLines.firstOrNull {
-        it.contains("Name", ignoreCase = true) || it.contains("الاسم")
-    } ?: contentLines.firstOrNull {
-        it.trim().startsWith("1")
-    } ?: contentLines.firstOrNull() ?: "Recipe"
+    // --- ARABIC TITLE EXTRACTION ---
+    val title = remember(item.content) {
+        // 1. Remove Markdown (* and #)
+        val raw = item.content.replace(Regex("[*#]"), "")
+        // 2. Split into clean lines
+        val lines = raw.lines().map { it.trim() }.filter { it.isNotBlank() }
 
-    val title = targetLine
-        .let { if (it.contains(":")) it.substringAfter(":") else it }
-        .replace(Regex("[\\*#\\-0-9\\.]"), "")
-        .replace("Name", "", ignoreCase = true)
-        .replace("الاسم", "")
-        .trim()
-        .take(50)
-        .ifBlank { targetLine.take(50) }
+        // 3. Find the line that looks like the start (Starts with "1", "١", or "اسم")
+        val index = lines.indexOfFirst {
+            it.startsWith("1") || it.startsWith("١") || it.contains("اسم")
+        }.let { if (it == -1) 0 else it } // Fallback to first line if not found
 
-    val isArabicHeader = title.firstOrNull()?.let { char ->
-        val dir = Character.getDirectionality(char)
-        dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT ||
-                dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC
-    } ?: false
+        val targetLine = lines.getOrElse(index) { "" }
+
+        // 4. Smart Separation (Handles if the name is on the NEXT line)
+        val extracted = if (targetLine.contains(":")) {
+            val afterColon = targetLine.substringAfter(":").trim()
+            afterColon.ifEmpty {
+                lines.getOrElse(index + 1) { "" }
+            }
+        } else {
+            targetLine
+        }
+
+        // 5. Clean Arabic Labels and Numbers
+        extracted
+            .replace(Regex("^[0-9١-٩]+[.\\-\\)]"), "") // Remove numbering (1. or ١.)
+            .replace("اسم الطعام", "")
+            .replace("الاسم", "")
+            .replace("اسم الطبق", "")
+            .replace(":", "") // Clean stray colons
+            .trim()
+            .ifBlank { "وجبة غير محددة" } // Fallback: "Unidentified Meal"
+    }
 
     Card(
         colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -473,17 +485,16 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
 
+            // Force RTL for Arabic support
             androidx.compose.runtime.CompositionLocalProvider(
-                androidx.compose.ui.platform.LocalLayoutDirection provides
-                        if (isArabicHeader) androidx.compose.ui.unit.LayoutDirection.Rtl
-                        else androidx.compose.ui.unit.LayoutDirection.Ltr
+                androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl
             ) {
                 Row(verticalAlignment = Alignment.Top) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = title, // Using our Clean Title
+                            text = title,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = if (isArabicHeader) NotoSansArabic else Poppins,
+                            fontFamily = NotoSansArabic, // Enforced Arabic Font
                             fontSize = 17.sp,
                             lineHeight = 22.sp,
                             color = Color.Black
@@ -511,42 +522,41 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
             if (isExpanded) {
                 HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
 
+                // Format Body Text
                 val cleanText = formatText(item.content)
-                val isArabicBody = cleanText.trim().firstOrNull()?.let { char ->
-                    val dir = Character.getDirectionality(char)
-                    dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT || dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC
-                } ?: false
 
-                Text(
-                    text = cleanText,
-                    fontFamily = if (isArabicBody) NotoSansArabic else Poppins,
-                    fontWeight = if (isArabicBody) FontWeight.SemiBold else FontWeight.Normal,
-                    fontSize = 14.sp,
-                    lineHeight = 24.sp,
-                    textAlign = if (isArabicBody) TextAlign.Right else TextAlign.Left,
-                    style = LocalTextStyle.current.copy(
-                        textDirection = if (isArabicBody) androidx.compose.ui.text.style.TextDirection.Rtl
-                        else androidx.compose.ui.text.style.TextDirection.Content
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                // Force RTL and Arabic Font for the content
+                CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl
+                ) {
+                    Text(
+                        text = cleanText,
+                        fontFamily = NotoSansArabic,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp,
+                        lineHeight = 24.sp,
+                        textAlign = TextAlign.Right,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             } else {
                 Text(
-                    text = if(isArabicHeader) "انقر هنا لاظهار المزيد" else "Tap to expand details",
-                    fontSize = 16.sp,
+                    text = "انقر هنا لإظهار المزيد",
+                    fontSize = 14.sp,
                     color = Color(0xFF1976D2),
-                    fontFamily = if (isArabicHeader) NotoSansArabic else Poppins,
+                    fontFamily = NotoSansArabic,
                     fontWeight = FontWeight.SemiBold,
-                    textAlign = if(isArabicHeader) TextAlign.End else TextAlign.Start,
+                    textAlign = TextAlign.Center, // Centered for better Arabic UX
                     modifier = Modifier.padding(top = 8.dp).fillMaxWidth()
                 )
             }
-            
+
             if (showDeleteDialog) {
+                // Ensure Dialog matches Arabic direction too if needed, or keep standard
                 AlertDialog(
                     onDismissRequest = { showDeleteDialog = false },
-                    title = { Text(text = "Delete Recipe") },
-                    text = { Text("Are you sure you want to delete this recipe?") },
+                    title = { Text(text = "حذف الوصفة", fontFamily = NotoSansArabic) },
+                    text = { Text("هل أنت متأكد من حذف هذه الوصفة؟", fontFamily = NotoSansArabic) },
                     confirmButton = {
                         TextButton(
                             onClick = {
@@ -554,12 +564,12 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
                                 showDeleteDialog = false
                             }
                         ) {
-                            Text("Delete", color = Color.Red)
+                            Text("حذف", color = Color.Red, fontFamily = NotoSansArabic, fontWeight = FontWeight.Bold)
                         }
                     },
                     dismissButton = {
                         TextButton(onClick = { showDeleteDialog = false }) {
-                            Text("Cancel")
+                            Text("إلغاء", fontFamily = NotoSansArabic)
                         }
                     }
                 )
@@ -567,18 +577,17 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
         }
     }
 }
-
 // ----------------------------------------------------
-// VIEWMODEL UPDATE
+// VIEWMODEL
 // ----------------------------------------------------
 class ChefAIViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val db = FoodDatabase.getDatabase(application)
+    private val db = AppDatabase.getDatabase(application)
     private val dao = db.chefArchiveDao()
     private val apiKey = "AIzaSyC1Fl8ki6-TdO9NhNREo5QZAZi4yWRJp98"
 
     private val generativeModel = GenerativeModel(
-        modelName = "gemini-2.5-flash-lite",
+        modelName = "gemini-2.5-flash",
         apiKey = apiKey
     )
 
@@ -597,8 +606,8 @@ class ChefAIViewModel(application: Application) : AndroidViewModel(application) 
                     image(resizedBitmap)
                     text("You are an expert Fitness Chef, And an expert Nutritionist. "+
                             "Identify this food/ingredients. "+
-                            "answer in Arabic language, Use correct Arabic terminology if possible."+
-                            "Provide: 1. The Food Name. 2. Estimated Calories/Macros. 3. Five Healthy Recipe Ideas/Variations  4.Use emojis at the end of the conversation.")
+                            "answer in Arabic language, Use correct Arabic terminology, use spaces between each Recipe if possible."+
+                            "Provide: 1. The Food Name. 2. Estimated Calories/Macros. 3. Five Healthy Recipe Ideas/Variations  4.Use emojis if possible not everytime.")
                 }
                 val response = generativeModel.generateContent(inputContent)
                 response.text?.let { resultText ->
@@ -627,13 +636,12 @@ class ChefAIViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private fun resizeBitmap(source: Bitmap, maxLength: Int): Bitmap {
-        // (Resizing logic same as before)
         try {
             if (source.height <= maxLength && source.width <= maxLength) return source
             val aspectRatio = source.width.toDouble() / source.height.toDouble()
             val targetWidth = if (source.width > source.height) maxLength else (maxLength * aspectRatio).toInt()
             val targetHeight = if (source.width > source.height) (maxLength / aspectRatio).toInt() else maxLength
-            return Bitmap.createScaledBitmap(source, targetWidth, targetHeight, true)
+            return source.scale(targetWidth, targetHeight)
         } catch (_: Exception) { return source }
     }
 }
@@ -645,29 +653,11 @@ sealed class ChefUiState {
     data class Success(val recipeText: String) : ChefUiState()
     data class Error(val message: String) : ChefUiState()
 }
-@Composable
-fun ActionTile(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp, modifier = modifier.height(80.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(color.copy(alpha = 0.1f))) {
-                Icon(icon, null, tint = color)
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(title, fontFamily = Poppins, fontWeight = FontWeight.SemiBold)
-        }
-    }
-}
+
 fun getBitmapFromUri(context: Context, uri: Uri): Bitmap? {
     return try {
-        if (Build.VERSION.SDK_INT < 28) {
-            MediaStore.Images.Media.getBitmap(context.contentResolver, uri)
-        } else {
-            val source = ImageDecoder.createSource(context.contentResolver, uri)
-            ImageDecoder.decodeBitmap(source) { d, _, _ -> d.isMutableRequired = true }
-        }
+        val source = ImageDecoder.createSource(context.contentResolver, uri)
+        ImageDecoder.decodeBitmap(source) { d, _, _ -> d.isMutableRequired = true }
     } catch (_: Exception) { null }
 }
 fun createCountImageFile(context: Context): File {

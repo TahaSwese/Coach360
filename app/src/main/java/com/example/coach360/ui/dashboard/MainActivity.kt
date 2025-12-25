@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.example.coach360.R
-import com.example.coach360.data.food.FoodDatabase
+import com.example.coach360.database.AppDatabase
 import com.example.coach360.ui.ai.ChefActivity
 import com.example.coach360.ui.components.*
 import com.example.coach360.ui.food.FoodSearchScreen
@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         val userStore = UserStore(this)
-        val database = FoodDatabase.getDatabase(this)
+        val database = AppDatabase.getDatabase(this)
         DayCycleManager.checkAutomaticNewDay(this, userStore, database.dailyLogDao())
 
         setContent {
@@ -91,6 +91,10 @@ class MainActivity : ComponentActivity() {
                         context.startActivity(intent)
                         overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                     },
+                    onBodyClick = {
+                        val intent = Intent(context, com.example.coach360.ui.body.BodyActivity::class.java)
+                        context.startActivity(intent)
+                    },
                     onOtherClick = {
                         Toast.makeText(context, "Feature coming soon!", Toast.LENGTH_SHORT).show()
                     }
@@ -119,7 +123,8 @@ fun MainDashboardScreen(
     onWeightClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onReportsClick: () -> Unit,
-    onChefClick: () -> Unit
+    onChefClick: () -> Unit,
+    onBodyClick: () -> Unit
 ) {
     // Determine icon based on gender
     val userIconRes = if (gender.trim().equals("Female", ignoreCase = true))
@@ -203,7 +208,7 @@ fun MainDashboardScreen(
                 Spacer(modifier = Modifier.height(10.dp))
                 HorizontalDivider(
                     modifier = Modifier.padding(horizontal = 24.dp),
-                    thickness = 1.dp,
+                    thickness = 2.dp,
                     color = Color.Black.copy(alpha = 0.5f)
                 )
 
@@ -287,7 +292,15 @@ fun MainDashboardScreen(
                 }
 
                 Spacer(modifier = Modifier.height(20.dp))
+
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                    thickness = 2.dp,
+                    color = Color.Black.copy(alpha = 0.5f)
+                )
             }
+
+
 
 
 // 4. ACTION BUTTONS LIST
@@ -298,6 +311,8 @@ fun MainDashboardScreen(
                         .padding(horizontal = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
+                    Spacer(modifier = Modifier.height(13.dp))
+
                     ActionCard(
                         title = "FOOD",
                         iconRes = R.drawable.ic_food,
@@ -321,7 +336,7 @@ fun MainDashboardScreen(
                         iconRes = R.drawable.ic_body,
                         color = Color(0xFFA0D2F5),
                         backgroundColor = Color(0xFFE3F2FD),
-                        onClick = onOtherClick,
+                        onClick = onBodyClick,
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -391,8 +406,9 @@ fun MainDashboardPreview() {
         onFoodClick = {},
         onOtherClick = {},
         onWeightClick = {},
-        onReportsClick = {},
         onSettingsClick = {},
-        onChefClick = {}
+        onReportsClick = {},
+        onChefClick = {},
+        onBodyClick = {}
     )
 }

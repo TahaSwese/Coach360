@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.coach360.data.food.FoodDatabase
+import com.example.coach360.database.AppDatabase
 import com.example.coach360.utils.DayCycleManager
 import com.example.coach360.utils.UserData
 import com.example.coach360.utils.UserStore
@@ -59,7 +59,7 @@ class WeightActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         // 1. Dependencies
-        val db = FoodDatabase.getDatabase(this)
+        val db = AppDatabase.getDatabase(this)
         val userStore = UserStore(this)
         val factory = WeightViewModelFactory(userStore, db.dailyLogDao())
 
