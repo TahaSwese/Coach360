@@ -19,6 +19,8 @@ import com.example.coach360.data.body.BodyRepository
 import com.example.coach360.data.body.Exercise
 import com.example.coach360.ui.components.ExerciseCard
 import com.example.coach360.ui.components.Poppins
+import com.example.coach360.ui.components.PaginationBar
+
 
 class MuscleDetailActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,15 +52,34 @@ fun MuscleDetailScreen(
     viewModel: BodyViewModel,
     onBack: () -> Unit
 ) {
+    //CONSTANT
+    val pagesize = 5
+
+    var currentPage by remember { mutableIntStateOf(0) }
+
+    //LOGIC: Split the exercises into chunks of 5
+    val exerciseChunks = remember(exercises) {
+        if (exercises.isEmpty()) emptyList() else exercises.chunked(pagesize)
+    }
+    val currentExercises = if (exerciseChunks.isNotEmpty()) {
+        exerciseChunks.getOrElse(currentPage) { emptyList() }
+    } else {
+        emptyList()
+    }
+    var currentlyPlayingExercise by remember { mutableStateOf<String?>(null) }
+
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+
+    // Effect: When page changes, scroll back to top
+    LaunchedEffect(currentPage) {
+        listState.scrollToItem(0)
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        text = muscleName,
-                        fontFamily = Poppins,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text(muscleName, fontFamily = Poppins, fontWeight = FontWeight.Bold)
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -68,24 +89,43 @@ fun MuscleDetailScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
             )
         },
-        containerColor = Color(0xFFF8F9FB) // Light gray background
+        containerColor = Color(0xFFF8F9FB)
     ) { padding ->
-        LazyColumn(
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp), // Spacing between cards
-            modifier = Modifier.padding(padding)
-        ) {
-            items(exercises) { exercise ->
+        Column(modifier = Modifier.padding(padding)) {
 
-                // 3. Observer: Check if THIS specific exercise is favorited
-                // collectAsState ensures the heart updates instantly when toggled
-                val isFavorite by viewModel.isExerciseFavorite(exercise.name).collectAsState(initial = false)
+            // THE LIST OF EXERCISES
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+                modifier = Modifier.weight(1f) // Takes up all available space
+            ) {
+                items(currentExercises) { exercise ->
+                    val isFavorite by viewModel.isExerciseFavorite(exercise.name).collectAsState(initial = false)
+                    val isPlaying = (currentlyPlayingExercise == exercise.name)
 
-                ExerciseCard(
-                    exercise = exercise,
-                    isFavorite = isFavorite,
-                    onToggleFavorite = {
-                        viewModel.toggleFavorite(exercise, isFavorite)
+                    ExerciseCard(
+                        exercise = exercise,
+                        isFavorite = isFavorite,
+                        isPlaying = isPlaying,
+                        onToggleFavorite = { viewModel.toggleFavorite(exercise, isFavorite) },
+                        onPlayToggle = {
+                            if (isPlaying) currentlyPlayingExercise = null else currentlyPlayingExercise = exercise.name
+                        }
+                    )
+                }
+            }
+
+            // 4. PAGINATION CONTROLS (Only show if we have more than 1 page)
+            if (exerciseChunks.size > 1) {
+                PaginationBar(
+                    currentPage = currentPage,
+                    totalPages = exerciseChunks.size,
+                    onNext = {
+                        if (currentPage < exerciseChunks.size - 1) currentPage++
+                    },
+                    onPrevious = {
+                        if (currentPage > 0) currentPage--
                     }
                 )
             }

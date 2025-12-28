@@ -1,6 +1,7 @@
 package com.example.coach360.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.RawRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -17,10 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -32,17 +30,51 @@ import androidx.compose.ui.unit.sp
 import com.example.coach360.R
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.LayoutDirection
-import coil.compose.AsyncImage
-import coil.decode.ImageDecoderDecoder
-import coil.request.ImageRequest
 import com.example.coach360.data.body.Exercise
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import coil.decode.GifDecoder
-import coil.ImageLoader
-import android.os.Build
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import androidx.compose.material.icons.filled.PlayArrow
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.widget.FrameLayout
+import androidx.compose.ui.layout.ContentScale
+import androidx.media3.common.C
+import androidx.media3.common.util.UnstableApi
+import coil.decode.VideoFrameDecoder
+import coil.request.videoFrameMillis
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import androidx.annotation.OptIn
+import androidx.core.net.toUri
+import android.content.Context
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import java.io.File
+import java.io.FileOutputStream
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.*
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 
 // ==========================
@@ -55,8 +87,9 @@ val NotoSansArabic = FontFamily(Font(R.font.notosansarabic_regular, FontWeight.N
     Font(R.font.notosansarabic_semibold, FontWeight.SemiBold))
 val BluePrimary = Color(0xFF1976D2)
 val RedPrimary = Color(0xFFAD1457)
-val LightGrayBg = Color(0xFFF2F6F7) // Approximating modern_gray_background
+val LightGrayBg = Color(0xFFF2F6F7)
 val TextDark = Color(0xFF040000)
+
 
 // ==========================
 // SECTION 2: BUTTONS
@@ -119,6 +152,7 @@ fun SecondaryButton(
     }
 }
 
+
 // ==========================
 // SECTION 3: TEXT FIELDS
 // ==========================
@@ -152,7 +186,6 @@ fun StandardTextField(
         modifier = modifier.fillMaxWidth()
     )
 }
-
 @Composable
 fun SelectorField(
     modifier: Modifier = Modifier,
@@ -184,8 +217,9 @@ fun SelectorField(
     }
 }
 
+
 // ==========================
-// SECTION 4: CARDS & (RADIOS)
+// SECTION 4: CARDS & (RADIOS) & SHAPES
 // ==========================
 
 @Composable
@@ -239,7 +273,6 @@ fun SelectionCard(
         }
     }
 }
-
 @Composable
 fun ActionCard(
     title: String,
@@ -289,7 +322,6 @@ fun ActionCard(
         }
     }
 }
-
 @Composable
 fun ActionTile(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp, modifier = modifier.height(80.dp)) {
@@ -305,26 +337,39 @@ fun ActionTile(title: String, icon: androidx.compose.ui.graphics.vector.ImageVec
         }
     }
 }
+// In Components.kt
 
 @Composable
 fun ExerciseCard(
     exercise: Exercise,
     isFavorite: Boolean,
-    onToggleFavorite: () -> Unit
+    isPlaying: Boolean,         // Logic from Step 22 (Performance)
+    onToggleFavorite: () -> Unit,
+    onPlayToggle: () -> Unit    // Logic from Step 22 (Performance)
 ) {
     val context = LocalContext.current
 
-    // Remember ImageLoader to avoid lag when scrolling GIFs
+    // 1. Prepare ImageLoader (Logic from Step 20)
     val imageLoader = remember {
-        ImageLoader.Builder(context)
+        coil.ImageLoader.Builder(context)
             .components {
-                if (Build.VERSION.SDK_INT >= 28) {
-                    add(ImageDecoderDecoder.Factory())
-                } else {
-                    add(GifDecoder.Factory())
-                }
+                add(VideoFrameDecoder.Factory())
             }
             .build()
+    }
+
+    // 2. Prepare File from Raw (Logic from Step 24 - Crash Fix)
+    var videoFile by remember { mutableStateOf<java.io.File?>(null) }
+
+    // We run this extraction even if we are on a different "Page",
+    // because paging creates new cards. This check is fast.
+    if (exercise.imageRes != null) {
+        LaunchedEffect(exercise.imageRes) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                // Ensure you have the 'getFileFromRaw' function defined in this file!
+                videoFile = getFileFromRaw(context, exercise.imageRes)
+            }
+        }
     }
 
     Card(
@@ -333,79 +378,85 @@ fun ExerciseCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(
-                elevation = 8.dp,
-                shape = RoundedCornerShape(20.dp),
-                ambientColor = Color.Black.copy(alpha = 0.1f),
-                spotColor = Color.Black.copy(alpha = 0.1f)
-            )
+            .shadow(6.dp, RoundedCornerShape(20.dp), ambientColor = Color.Black.copy(alpha = 0.1f))
     ) {
         Column {
-            // --- SECTION 1: MEDIA (GIF/IMAGE) ---
+            // --- SECTION 1: MEDIA AREA ---
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(220.dp)
-                    .background(Color(0xFFF3F4F6)) // Placeholder grey
+                    .background(Color(0xFFE0E0E0))
             ) {
-                if (exercise.imageRes != null) {
-
-                    AsyncImage(
-                        model = ImageRequest.Builder(context)
-                            .data(exercise.imageRes)
-                            .crossfade(false)
-                            .listener(
-                                onError = { _, result ->
-                                    // Check your Logcat for the tag "COIL_ERROR"
-                                    android.util.Log.e("COIL_ERROR", "Failed to load: ${result.throwable.message}")
-                                    result.throwable.printStackTrace()
-                                },
-                                onSuccess = { _, _ ->
-                                    android.util.Log.d("COIL_SUCCESS", "GIF loaded successfully")
+                // A. PLAYING STATE: Heavy Video Player
+                if (isPlaying && exercise.imageRes != null) {
+                    SilentVideoPlayer(
+                        videoRes = exercise.imageRes,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                // B. PAUSED STATE: Lightweight Thumbnail (from File)
+                else if (exercise.imageRes != null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clickable { onPlayToggle() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        // Only show image if file extraction is done
+                        if (videoFile != null) {
+                            AsyncImage(
+                                model = ImageRequest.Builder(context)
+                                    .data(videoFile) // Uses Physical File (Fixes -22 Error)
+                                    .videoFrameMillis(1)
+                                    .crossfade(true)
+                                    .decoderFactory(VideoFrameDecoder.Factory())
+                                    .build(),
+                                imageLoader = imageLoader,
+                                contentDescription = "Thumbnail",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop,
+                                onError = {
+                                    println("Thumbnail Error: ${it.result.throwable.message}")
                                 }
                             )
-                            .build(),
-                        imageLoader = imageLoader,
-                        contentDescription = exercise.name,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    // Fallback Placeholder if no image provided
-                    Column(
-                        modifier = Modifier.align(Alignment.Center),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
+                        } else {
+                            // Loading state while file copies (milliseconds)
+                            Box(modifier = Modifier.fillMaxSize().background(Color.LightGray))
+                        }
+
+                        // Overlay & Play Icon
+                        Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)))
                         Surface(
                             shape = CircleShape,
-                            color = Color.White,
-                            shadowElevation = 2.dp,
-                            modifier = Modifier.padding(bottom = 8.dp)
+                            color = Color.White.copy(alpha = 0.85f),
+                            shadowElevation = 4.dp,
+                            modifier = Modifier.size(56.dp)
                         ) {
                             Icon(
-                                Icons.Default.Movie,
-                                contentDescription = null,
+                                imageVector = Icons.Default.PlayArrow,
+                                contentDescription = "Play",
                                 tint = Color(0xFF1976D2),
-                                modifier = Modifier.padding(12.dp).size(24.dp)
+                                modifier = Modifier.padding(12.dp).fillMaxSize()
                             )
                         }
-                        Text(
-                            "No Animation Preview",
-                            fontSize = 12.sp,
-                            color = Color.Gray,
-                            fontFamily = Poppins
-                        )
+                    }
+                }
+                // C. FALLBACK: No Video
+                else {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("No Preview", color = Color.Gray, fontSize = 12.sp)
                     }
                 }
 
-                // --- HEART FAVORITE BUTTON ---
+                // D. FAVORITE BUTTON (Top Right)
                 IconButton(
                     onClick = onToggleFavorite,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(12.dp)
                         .background(Color.White.copy(alpha = 0.85f), CircleShape)
-                        .size(40.dp) // Generous touch target
+                        .size(40.dp)
                         .shadow(2.dp, CircleShape)
                 ) {
                     Icon(
@@ -418,33 +469,26 @@ fun ExerciseCard(
             }
 
             // --- SECTION 2: TEXT CONTENT ---
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 20.dp)
-            ) {
-                // Title (English - Left Aligned)
-                Text(
-                    text = exercise.name.uppercase(),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = Poppins,
-                    color = Color(0xFF1976D2), // Brand Blue
-                    letterSpacing = 1.sp
-                )
+            Column(modifier = Modifier.padding(20.dp)) {
+                // Title Row
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = exercise.name.uppercase(),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = Poppins,
+                        color = Color(0xFF1976D2),
+                        letterSpacing = 1.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
 
-                HorizontalDivider(
-                    modifier = Modifier
-                        .padding(vertical = 12.dp)
-                        .width(40.dp),
-                    thickness = 3.dp,
-                    color = Color(0xFFE0E0E0)
-                )
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp).width(40.dp), thickness = 3.dp, color = Color(0xFFE0E0E0))
 
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     Text(
                         text = exercise.description,
-                        fontSize = 15.sp,
+                        fontSize = 14.sp,
                         color = Color(0xFF455A64),
                         fontFamily = NotoSansArabic,
                         fontWeight = FontWeight.SemiBold,
@@ -457,7 +501,6 @@ fun ExerciseCard(
         }
     }
 }
-
 @Composable
 fun BottomNavIcon(iconRes: Int, onClick: () -> Unit) {
     IconButton(onClick = onClick) {
@@ -469,8 +512,114 @@ fun BottomNavIcon(iconRes: Int, onClick: () -> Unit) {
     }
 }
 
+@Composable
+fun PaginationBar(
+    currentPage: Int,
+    totalPages: Int,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit
+) {
+    val progress by animateFloatAsState(
+        targetValue = (currentPage + 1) / totalPages.toFloat(),
+        label = "PageProgress"
+    )
+    Surface(
+        color = Color.White,
+        shadowElevation = 16.dp,
+        tonalElevation = 4.dp,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column {
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp),
+                color = Color(0xFF1976D2),
+                trackColor = Color(0xFFE0E0E0),
+                strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                if (currentPage > 0) {
+                    OutlinedButton(
+                        onClick = onPrevious,
+                        border = BorderStroke(1.dp, Color(0xFFE0E0E0)),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = Color.Black
+                        ),
+                        shape = CircleShape,
+                        modifier = Modifier.height(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                            contentDescription = "Prev",
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Prev", fontFamily = Poppins, fontWeight = FontWeight.SemiBold)
+                    }
+                } else {
+                    Spacer(modifier = Modifier.width(80.dp))
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFFF5F7FA))
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(
+                            text = "${currentPage + 1}",
+                            fontFamily = Poppins,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF1976D2),
+                            fontSize = 16.sp
+                        )
+                        Text(
+                            text = " / $totalPages",
+                            fontFamily = Poppins,
+                            fontWeight = FontWeight.Medium,
+                            color = Color.Gray,
+                            fontSize = 14.sp,
+                            modifier = Modifier.padding(bottom = 1.dp)
+                        )
+                    }
+                }
+                Button(
+                    onClick = onNext,
+                    enabled = currentPage < totalPages - 1,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF1976D2),
+                        disabledContainerColor = Color(0xFFE0E0E0)
+                    ),
+                    shape = CircleShape,
+                    modifier = Modifier.height(48.dp),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
+                ) {
+                    Text("Next", fontFamily = Poppins, fontWeight = FontWeight.SemiBold)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = "Next",
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+
 // ==========================
-// SECTION 5: Animation
+// SECTION 5: Animation & Players
 // ==========================
 
 @Composable
@@ -490,4 +639,76 @@ fun StaggeredEnterAnimation(
     ) {
         content()
     }
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+fun SilentVideoPlayer(
+    @RawRes videoRes: Int,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+
+    val exoPlayer = remember {
+        ExoPlayer.Builder(context).build().apply {
+            // 1. LIGHTWEIGHT SETTINGS:
+            val uri = "android.resource://${context.packageName}/$videoRes".toUri()
+            setMediaItem(MediaItem.fromUri(uri))
+
+            // 2. VIDEO-ONLY OPTIMIZATION:
+            // This tells the player: "Don't even try to load audio tracks."
+            // This saves CPU power compared to just setting volume = 0.
+            trackSelectionParameters = trackSelectionParameters
+                .buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
+                .build()
+
+            // 3. Looping Logic
+            repeatMode = Player.REPEAT_MODE_ONE
+            playWhenReady = true
+            prepare()
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            exoPlayer.release()
+        }
+    }
+
+    AndroidView(
+        factory = { ctx ->
+            // Using a raw AspectRatioFrameLayout is lighter than full PlayerView
+            // if we don't need UI controls, but PlayerView is safer for layouts.
+            PlayerView(ctx).apply {
+                player = exoPlayer
+                useController = false // No buttons/UI logic
+
+                // ZOOM to fill the box (Crop the edges if aspect ratio doesn't match)
+                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+
+                // Optimization: SurfaceView is more battery efficient than TextureView
+                layoutParams = FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
+            }
+        },
+        modifier = modifier
+    )
+}
+
+fun getFileFromRaw(context: Context, resId: Int): File {
+    val file = File(context.cacheDir, "temp_video_$resId.mp4")
+
+    // Only copy if it doesn't exist yet (Performance optimization)
+    if (!file.exists()) {
+        try {
+            val inputStream = context.resources.openRawResource(resId)
+            val outputStream = FileOutputStream(file)
+            inputStream.copyTo(outputStream)
+            inputStream.close()
+            outputStream.close()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+    return file
 }

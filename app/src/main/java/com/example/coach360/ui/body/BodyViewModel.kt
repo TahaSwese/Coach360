@@ -35,7 +35,7 @@ class BodyViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // Check if an individual exercise is favorited (used in the Detail list)
+    // Check if an individual exercise is favorite
 
     fun isExerciseFavorite(name: String): Flow<Boolean> {
         return dao.isFavorite(name)

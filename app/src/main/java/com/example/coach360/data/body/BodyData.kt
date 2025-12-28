@@ -1,11 +1,11 @@
 package com.example.coach360.data.body
 
-import androidx.annotation.DrawableRes
+import androidx.annotation.RawRes
 
 data class Exercise(
     val name: String,
     val description: String,
-    @DrawableRes val imageRes: Int? = null
+    @RawRes val imageRes: Int? = null
 )
 
 data class MuscleGroup(

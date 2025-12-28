@@ -35,6 +35,9 @@ fun FavoritesScreen(onBack: () -> Unit) {
     val viewModel: BodyViewModel = viewModel()
     val favoritesList by viewModel.allFavorites.collectAsState(initial = emptyList())
 
+    // 1. STATE: Track which favorite is currently playing
+    var currentlyPlayingExercise by remember { mutableStateOf<String?>(null) }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -63,19 +66,30 @@ fun FavoritesScreen(onBack: () -> Unit) {
                 modifier = Modifier.padding(padding)
             ) {
                 items(favoritesList) { entity ->
-                    // Convert Entity back to Exercise object for the card
+                    // Convert Entity back to Exercise object
                     val exercise = Exercise(
                         name = entity.name,
                         description = entity.description,
                         imageRes = entity.imageRes
                     )
 
-                    // We simply pass true here because this list ONLY contains favorites
+                    // 2. CHECK: Is this specific favorite playing?
+                    val isPlaying = (currentlyPlayingExercise == exercise.name)
+
                     ExerciseCard(
                         exercise = exercise,
-                        isFavorite = true,
+                        isFavorite = true, // It is always true in this list
+                        isPlaying = isPlaying, // Pass the dynamic state
                         onToggleFavorite = {
                             viewModel.toggleFavorite(exercise, true)
+                        },
+                        onPlayToggle = {
+                            // 3. LOGIC: Play this one, stop others
+                            currentlyPlayingExercise = if (isPlaying) {
+                                null
+                            } else {
+                                exercise.name
+                            }
                         }
                     )
                 }

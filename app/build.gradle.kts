@@ -42,6 +42,9 @@ android {
         compose = true
         viewBinding = true
     }
+    aaptOptions {
+        noCompress("mp4")
+    }
 }
 dependencies {
     implementation(libs.androidx.navigation.compose)
@@ -72,7 +75,9 @@ dependencies {
     implementation(libs.konfetti.compose)
     implementation(libs.generativeai)
     implementation(libs.coil.compose)
-    implementation(libs.coil.gif)
+    implementation(libs.coil.video)
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.ui)
     ksp(libs.androidx.room.compiler)
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)
