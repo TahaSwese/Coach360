@@ -69,7 +69,7 @@
             android:theme="@style/Theme.Coach360" />
         <activity
             android:name=".ui.body.BodyActivity"
-            android:exported="true"
+            android:exported="false"
             android:theme="@style/Theme.Coach360" />
         <activity
             android:name=".ui.body.MuscleDetailActivity"
@@ -77,6 +77,18 @@
             android:theme="@style/Theme.Coach360" />
         <activity
             android:name=".ui.body.FavoritesActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Coach360" />
+        <activity
+            android:name=".ui.navigation.NavigationActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Coach360" />
+        <activity
+            android:name=".ui.gallery.GalleryActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Coach360" />
+        <activity
+            android:name=".ui.about.AboutActivity"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
         <activity

@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -143,7 +144,11 @@ fun FoodSearchScreenLayout(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onNavigateBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", modifier = Modifier.size(28.dp))
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        modifier = Modifier.size(28.dp)
+                    )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
@@ -155,25 +160,44 @@ fun FoodSearchScreenLayout(
                     modifier = Modifier.weight(1f)
                 )
 
-                IconButton(onClick = {
-                    foodToEdit = null
-                    showEditDialog = true
-                }) {
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_addfood),
-                        contentDescription = "Add Custom Food",
-                        modifier = Modifier.size(30.dp)
-                    )
-                }
+                if (screenTitle != "Favorites") {
+                    // 1. Add Custom Food Icon
+                    Box(
+                        modifier = Modifier
+                            .padding(end = 8.dp)
+                            .size(40.dp)
+                            .border(width = 2.dp, color = Color.Black, shape = RoundedCornerShape(8.dp))
+                            .background(Color(0xFFFFECB3), shape = RoundedCornerShape(8.dp))
+                            .clickable {
+                                foodToEdit = null
+                                showEditDialog = true
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_addfood),
+                            contentDescription = "Add Custom Food",
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                    // 2. Favorites Icon
+                    Box(
+                        modifier = Modifier
+                            .padding(end = 8.dp)
+                            .size(40.dp)
+                            .border(width = 2.dp, color = Color.Black, shape = RoundedCornerShape(8.dp))
+                            .background(Color(0xFFFFCDD2), shape = RoundedCornerShape(8.dp))
+                            .clickable { onOpenFavorites() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Favorite,
+                            contentDescription = "Favorites",
+                            tint = Color.Red,
+                            modifier = Modifier.size(32.dp)
+                        )
+                    }
 
-                // 2. Favorites Icon
-                IconButton(onClick = onOpenFavorites) {
-                    Icon(
-                        if (screenTitle == "Favorites") Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                        contentDescription = "Favorites",
-                        tint = Color.Red,
-                        modifier = Modifier.size(32.dp)
-                    )
                 }
             }
         }
@@ -191,7 +215,7 @@ fun FoodSearchScreenLayout(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color.White, RoundedCornerShape(12.dp)),
-                placeholder = { Text("Search...", fontFamily = Poppins, color = Color.Gray) },
+                placeholder = { Text("Search for food...", fontFamily = Poppins, color = Color.Gray) },
                 leadingIcon = { Icon(Icons.Default.Search, null, tint = Color.Black) },
                 trailingIcon = if(searchQuery.isNotEmpty()) {{
                     IconButton(onClick = { searchQuery = ""; onSearchTriggered("") }) { Icon(Icons.Default.Close, null, tint = Color.Gray) }
@@ -217,7 +241,8 @@ fun FoodSearchScreenLayout(
                                 showSmartDialog = true
                                 onAddClick(food)
                             },
-                            onFavClick = { onFavoriteClick(food) }
+                            onFavClick = { onFavoriteClick(food) },
+                            showAction = screenTitle != "Favorites"
                         )
                     }
                 }
@@ -265,7 +290,8 @@ fun FoodSearchScreenLayout(
 fun FoodRow(
     food: FoodEntity,
     onItemClick: () -> Unit,
-    onFavClick: () -> Unit
+    onFavClick: () -> Unit,
+    showAction: Boolean = true
 ) {
     Card(
         onClick = onItemClick,
@@ -314,14 +340,15 @@ fun FoodRow(
                     modifier = Modifier.size(26.dp)
                 )
             }
-
-            // 2. Add Button
-            Icon(
-                Icons.Default.Add,
-                contentDescription = "Add",
-                modifier = Modifier.size(32.dp),
-                tint = Color(0xFF1976D2)
-            )
+            if(showAction) {
+                // 2. Add Button
+                Icon(
+                    Icons.Default.Add,
+                    contentDescription = "Add",
+                    modifier = Modifier.size(32.dp),
+                    tint = Color(0xFF1976D2)
+                )
+            }
         }
     }
 }

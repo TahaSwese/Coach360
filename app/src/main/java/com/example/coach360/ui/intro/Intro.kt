@@ -55,7 +55,7 @@ fun IntroScreen(
     val progress by animateLottieCompositionAsState(
         composition,
         isPlaying = true,
-        speed = 2f,
+        speed = 2.5f,
         iterations = 1 // Play once
     )
 

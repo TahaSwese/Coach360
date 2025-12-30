@@ -14,7 +14,7 @@
 
 
     <style name="AnimatedDialog" parent="Theme.Material3.DayNight.Dialog.Alert">
-        <item name="android:windowBackground">@drawable/dialog_background_blue</item>
+        <item name="android:windowBackground">@drawable/dialog_background</item>
         <item name="android:fontFamily">@font/poppins_regular</item>
         <item name="buttonBarPositiveButtonStyle">@style/DialogButton</item>
         <item name="buttonBarNegativeButtonStyle">@style/DialogButton</item>

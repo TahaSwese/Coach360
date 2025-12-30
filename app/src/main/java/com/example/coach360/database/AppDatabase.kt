@@ -14,19 +14,33 @@ import com.example.coach360.data.food.FoodLogEntry
 import com.example.coach360.data.weightlog.DailyLogDao
 import com.example.coach360.data.weightlog.DailyLogEntity
 import com.example.coach360.data.body.FavoriteExerciseEntity
+import com.example.coach360.data.gallery.GalleryDao
+import com.example.coach360.data.gallery.ProgressPhotoEntity
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-@Database(entities = [FoodEntity::class, DailyLogEntity::class, FoodLogEntry::class, ChefArchiveEntity::class, FavoriteExerciseEntity::class], version = 18, exportSchema = false)
+@Database(
+    entities = [
+        FoodEntity::class,
+        DailyLogEntity::class,
+        FoodLogEntry::class,
+        ChefArchiveEntity::class,
+        FavoriteExerciseEntity::class,
+        ProgressPhotoEntity::class ],
+
+    version = 20, exportSchema = false
+)
 
 abstract class AppDatabase : RoomDatabase() {
     abstract fun foodDao(): FoodDao
     abstract fun dailyLogDao(): DailyLogDao
     abstract fun chefArchiveDao(): ChefArchiveDao
     abstract fun favoriteExerciseDao(): FavoriteExerciseDao
+    abstract fun galleryDao(): GalleryDao
+
 
     companion object {
         @Volatile

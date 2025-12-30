@@ -64,21 +64,12 @@ import androidx.compose.runtime.setValue
 import java.io.File
 import java.io.FileOutputStream
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.*
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.border
+import androidx.compose.ui.text.PlatformTextStyle
 
 
 // ==========================
-// SECTION 1: FONTS & COLORS
+// SECTION 1: FONTS & COLORS & ENUM
 // ==========================
 
 val Poppins = FontFamily(Font(R.font.poppins_regular, FontWeight.Normal), Font(R.font.poppins_bold, FontWeight.Bold))
@@ -89,6 +80,13 @@ val BluePrimary = Color(0xFF1976D2)
 val RedPrimary = Color(0xFFAD1457)
 val LightGrayBg = Color(0xFFF2F6F7)
 val TextDark = Color(0xFF040000)
+
+enum class BottomNavScreen {
+    HOME,
+    REPORTS,
+    CHEF,
+    ABOUT
+}
 
 
 // ==========================
@@ -337,19 +335,16 @@ fun ActionTile(title: String, icon: androidx.compose.ui.graphics.vector.ImageVec
         }
     }
 }
-// In Components.kt
-
 @Composable
 fun ExerciseCard(
     exercise: Exercise,
     isFavorite: Boolean,
-    isPlaying: Boolean,         // Logic from Step 22 (Performance)
+    isPlaying: Boolean,
     onToggleFavorite: () -> Unit,
-    onPlayToggle: () -> Unit    // Logic from Step 22 (Performance)
+    onPlayToggle: () -> Unit
 ) {
     val context = LocalContext.current
-
-    // 1. Prepare ImageLoader (Logic from Step 20)
+    // 1. Prepare ImageLoader
     val imageLoader = remember {
         coil.ImageLoader.Builder(context)
             .components {
@@ -357,12 +352,9 @@ fun ExerciseCard(
             }
             .build()
     }
+    // 2. Prepare File from Raw
+    var videoFile by remember { mutableStateOf<File?>(null) }
 
-    // 2. Prepare File from Raw (Logic from Step 24 - Crash Fix)
-    var videoFile by remember { mutableStateOf<java.io.File?>(null) }
-
-    // We run this extraction even if we are on a different "Page",
-    // because paging creates new cards. This check is fast.
     if (exercise.imageRes != null) {
         LaunchedEffect(exercise.imageRes) {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -371,7 +363,6 @@ fun ExerciseCard(
             }
         }
     }
-
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -448,7 +439,6 @@ fun ExerciseCard(
                         Text("No Preview", color = Color.Gray, fontSize = 12.sp)
                     }
                 }
-
                 // D. FAVORITE BUTTON (Top Right)
                 IconButton(
                     onClick = onToggleFavorite,
@@ -467,7 +457,6 @@ fun ExerciseCard(
                     )
                 }
             }
-
             // --- SECTION 2: TEXT CONTENT ---
             Column(modifier = Modifier.padding(20.dp)) {
                 // Title Row
@@ -482,7 +471,6 @@ fun ExerciseCard(
                         modifier = Modifier.weight(1f)
                     )
                 }
-
                 HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp).width(40.dp), thickness = 3.dp, color = Color(0xFFE0E0E0))
 
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -502,16 +490,195 @@ fun ExerciseCard(
     }
 }
 @Composable
-fun BottomNavIcon(iconRes: Int, onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
-        Image(
-            painter = painterResource(id = iconRes),
-            contentDescription = null,
-            modifier = Modifier.size(38.dp),
+fun DashboardTopBar(
+    username: String,
+    @DrawableRes userIconRes: Int,
+    onSettingsClick: () -> Unit
+) {
+    // 1. The Container "Box" (Surface)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = Color.White,
+        shape = RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp), // Smooth bottom corners
+        shadowElevation = 10.dp // High shadow for depth (Professional Look)
+    ) {
+        // 2. The Content
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding() // Ensures it doesn't overlap system clock
+                .padding(top = 8.dp, bottom = 10.dp, start = 24.dp, end = 24.dp), // Extra bottom padding for aesthetic
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Profile Image with subtle border
+            Box(
+                modifier = Modifier
+                    .size(58.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .border(1.dp, Color(0xFFEEEEEE), RoundedCornerShape(14.dp)) // Subtle border
+                    .background(Color(0xFFF5F7FA)),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = userIconRes),
+                    contentDescription = "Profile",
+                    modifier = Modifier.size(52.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            // Welcome Text logic
+            val isArabic = username.any { it in '\u0600'..'\u06FF' }
+            Column {
+                Text(
+                    text = "Welcome",
+                    fontFamily = Poppins,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 18.sp,
+                    color = Color.Black,
+                )
+                Text(
+                    text = username.ifEmpty { "User" },
+                    fontFamily = if (isArabic) NotoSansArabic else Poppins,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = Color.Black,
+                    lineHeight = 1.sp,
+                    style = LocalTextStyle.current.copy(platformStyle = PlatformTextStyle(includeFontPadding = false))
+                )
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            // Settings Icon
+            Surface(
+                onClick = onSettingsClick,
+                shape = CircleShape,
+                color = Color.Transparent,
+                modifier = Modifier
+                    .size(60.dp)
+                    .border(1.dp, Color(0xFFE0E0E0), CircleShape) // Light gray border ring
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_settings),
+                        contentDescription = "Settings",
+                        modifier = Modifier.size(42.dp),
+                        alpha = 0.7f
+                    )
+                }
+            }
+        }
+    }
+}
+@Composable
+fun BottomNavIcon(
+    @DrawableRes iconRes: Int,
+    label: String,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    // 1. Define Colors
+    val activeColor = Color(0xFFFF9800)
+    val inactiveColor = Color.Black
+
+    val circleBackgroundColor = if (isSelected) {
+        activeColor.copy(alpha = 0.20f) // opacity
+    } else {
+        Color.Transparent
+    }
+
+    val contentColor = if (isSelected) activeColor else inactiveColor
+    val fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier
+            .clickable(
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                indication = null
+            ) { onClick() }
+            .padding(4.dp)
+    ) {
+        // 3. THE CIRCULAR BOX WRAPPER
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .height(34.dp)  // Height of the circle
+                .width(50.dp)   // Width (Oval/Pill shape) - Change to 34.dp if you want a perfect circle
+                .clip(CircleShape)
+                .background(circleBackgroundColor)
+        ) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = label,
+                tint = contentColor,
+                modifier = Modifier.size(28.dp)
+            )
+        }
+        // 4. Label
+        Text(
+            text = label,
+            fontFamily = Poppins,
+            fontSize = 11.sp,
+            fontWeight = fontWeight,
+            color = contentColor,
+            letterSpacing = 0.5.sp
         )
     }
 }
+@Composable
+fun CoachBottomBar(
+    currentScreen: BottomNavScreen,
+    onHomeClick: () -> Unit,
+    onReportsClick: () -> Unit,
+    onChefClick: () -> Unit,
+    onAboutClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(75.dp),
+        color = Color.White,
+        shadowElevation = 16.dp
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.SpaceAround,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BottomNavIcon(
+                iconRes = R.drawable.ic_home,
+                label = "Home",
+                isSelected = currentScreen == BottomNavScreen.HOME,
+                onClick = onHomeClick
+            )
 
+            BottomNavIcon(
+                iconRes = R.drawable.ic_reports,
+                label = "Reports",
+                isSelected = currentScreen == BottomNavScreen.REPORTS,
+                onClick = onReportsClick
+            )
+
+            BottomNavIcon(
+                iconRes = R.drawable.ic_chef,
+                label = "AI Chef",
+                isSelected = currentScreen == BottomNavScreen.CHEF,
+                onClick = onChefClick
+            )
+
+            BottomNavIcon(
+                iconRes = R.drawable.ic_about,
+                label = "About",
+                isSelected = currentScreen == BottomNavScreen.ABOUT,
+                onClick = onAboutClick
+            )
+        }
+    }
+}
 @Composable
 fun PaginationBar(
     currentPage: Int,
@@ -616,7 +783,71 @@ fun PaginationBar(
         }
     }
 }
+@Composable
+fun NavigationOptionCard(
+    title: String,
+    subtitle: String,
+    @DrawableRes iconRes: Int,
+    accentColor: Color,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        color = Color.White,
+        shadowElevation = 2.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(110.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(20.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Colored Icon Box
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(60.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(accentColor.copy(alpha = 0.15f))
+            ) {
+                Image(
+                    painter = painterResource(id = iconRes),
+                    contentDescription = null,
+                    modifier = Modifier.size(40.dp)
+                )
+            }
 
+            Spacer(modifier = Modifier.width(20.dp))
+
+            // Text Info
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    fontFamily = Poppins,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp,
+                    color = Color.Black
+                )
+                Text(
+                    text = subtitle,
+                    fontFamily = Poppins,
+                    fontSize = 13.sp,
+                    color = Color.Gray,
+                    lineHeight = 16.sp
+                )
+            }
+
+            // Arrow Icon
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = Color.Black
+            )
+        }
+    }
+}
 
 // ==========================
 // SECTION 5: Animation & Players

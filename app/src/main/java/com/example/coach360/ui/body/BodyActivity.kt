@@ -59,10 +59,18 @@ fun BodyScreen(onBack: () -> Unit) {
                     }
                 },
                 actions = {
-                    IconButton(onClick = {
-                        val intent = Intent(context, FavoritesActivity::class.java)
-                        context.startActivity(intent)
-                    }) {
+                    Box(
+                        modifier = Modifier
+                            .padding(end = 18.dp)
+                            .size(40.dp)
+                            .border(width = 2.dp, color = Color.Black, shape = RoundedCornerShape(8.dp))
+                            .background(Color(0xFFFFCDD2), shape = RoundedCornerShape(8.dp))
+                            .clickable {
+                                val intent = Intent(context, FavoritesActivity::class.java)
+                                context.startActivity(intent)
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
                         Icon(
                             imageVector = Icons.Default.Favorite,
                             contentDescription = "View Favorites",

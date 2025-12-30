@@ -41,7 +41,7 @@ fun FavoritesScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Favorite Workouts", fontFamily = Poppins, fontWeight = FontWeight.Bold) },
+                title = { Text("Favorite Workouts", fontFamily = Poppins, fontWeight = FontWeight.Bold,) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -57,7 +57,7 @@ fun FavoritesScreen(onBack: () -> Unit) {
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentAlignment = Alignment.Center
             ) {
-                Text("No favorite workouts yet!", color = Color.Gray, fontFamily = Poppins)
+                Text("No favorite workouts yet!", color = Color.Black, fontFamily = Poppins)
             }
         } else {
             LazyColumn(

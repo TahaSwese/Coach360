@@ -1,10 +1,14 @@
 package com.example.coach360.ui.reports
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.graphics.Paint
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler // Added this import
 import androidx.activity.compose.setContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,20 +34,24 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.coach360.database.AppDatabase
+import com.example.coach360.R
 import com.example.coach360.data.food.FoodLogEntry
 import com.example.coach360.data.weightlog.DailyLogEntity
+import com.example.coach360.database.AppDatabase
+import com.example.coach360.ui.about.AboutActivity
+import com.example.coach360.ui.ai.ChefActivity
+import com.example.coach360.ui.components.BottomNavScreen
+import com.example.coach360.ui.components.CoachBottomBar
 import com.example.coach360.ui.components.Poppins
-import androidx.compose.material3.HorizontalDivider
+import com.example.coach360.ui.dashboard.MainActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import java.util.Locale
 
 enum class DateRange(val label: String, val daysBack: Int) {
@@ -61,22 +69,83 @@ class ReportsActivity : ComponentActivity() {
         val db = AppDatabase.getDatabase(this)
         val logDao = db.dailyLogDao()
         val foodDao = db.foodDao()
+        val userStore = com.example.coach360.utils.UserStore(this)
 
         setContent {
-            // Data State
-            var allDailyLogs by remember { mutableStateOf<List<DailyLogEntity>>(emptyList()) }
+            val context = LocalContext.current
+            val userData by userStore.userFlow.collectAsState(initial = com.example.coach360.utils.UserData())
+
+            // --- NAVIGATION LOGIC ---
+            fun navToHome() {
+                val intent = Intent(context, MainActivity::class.java)
+                intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                context.startActivity(intent)
+                overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+            }
+            fun navToChef() {
+                val intent = Intent(context, ChefActivity::class.java)
+                intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                context.startActivity(intent)
+                overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+            }
+            fun navToAbout() {
+                val intent = Intent(context, AboutActivity::class.java)
+                intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                context.startActivity(intent)
+                (context as? ComponentActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+            }
+            fun navToReports() { /* Already Here */ }
+
+            // --- HANDLE SYSTEM BACK BUTTON ---
+            BackHandler {
+                navToHome()
+            }
+
+            // Data State for DATABASE logs
+            var dbDailyLogs by remember { mutableStateOf<List<DailyLogEntity>>(emptyList()) }
             var allFoodHistory by remember { mutableStateOf<List<FoodLogEntry>>(emptyList()) }
             var selectedRange by remember { mutableStateOf(DateRange.Week) }
 
-            // Load data
+            // Load data from DB (History)
             LaunchedEffect(Unit) {
                 withContext(Dispatchers.IO) {
-                    // Important: Sort logs by date string
-                    allDailyLogs = logDao.getAllLogs().sortedBy { it.date }
+                    dbDailyLogs = logDao.getAllLogs() // Keep raw DB logs separate
                     allFoodHistory = foodDao.getAllFoodLogs().sortedByDescending { it.date }
                 }
             }
 
+            // 3. MERGING LOGIC: Combine DB History + Live UserStore Data
+            val allDailyLogs = remember(dbDailyLogs, userData) {
+                val todayDate = LocalDate.now().toString()
+
+                // A. Get existing saved data for today (if any)
+                val todayInDb = dbDailyLogs.find { it.date == todayDate }
+
+                // B. Calculate Total Values (DB + Live Store)
+                val totalCalories = (todayInDb?.calories ?: 0) + userData.consumedCalories
+                val totalProtein = (todayInDb?.protein ?: 0.0) + userData.consumedProtein
+                val totalCarbs = (todayInDb?.carbs ?: 0.0) + userData.consumedCarbs
+                val totalFats = (todayInDb?.fats ?: 0.0) + userData.consumedFats
+
+                // C. Weight Logic
+                val currentWeight = if (userData.weight > 0.1) userData.weight else (todayInDb?.weight ?: 0.0)
+
+                // D. Create the "Synthetic" Today Entry
+                val liveTodayLog = DailyLogEntity(
+                    date = todayDate,
+                    weight = currentWeight,
+                    calories = totalCalories,
+                    protein = totalProtein,
+                    carbs = totalCarbs,
+                    fats = totalFats
+                )
+
+                // E. Return List: (History without Today) + (Live Today)
+                val history = dbDailyLogs.filter { it.date != todayDate }
+                (history + liveTodayLog).sortedBy { it.date }
+            }
+
+            // --- FILTERING LOGIC ---
             val limitDate = remember(selectedRange) {
                 if (selectedRange == DateRange.All) LocalDate.MIN
                 else LocalDate.now().minusDays(selectedRange.daysBack.toLong())
@@ -90,7 +159,6 @@ class ReportsActivity : ComponentActivity() {
                     allDailyLogs.filter {
                         try {
                             val logDate = LocalDate.parse(it.date)
-                            // Include data from the limit date onwards
                             !logDate.isBefore(limitDate)
                         } catch (_: Exception) { false }
                     }
@@ -117,11 +185,21 @@ class ReportsActivity : ComponentActivity() {
                     TopAppBar(
                         title = { Text("Reports", fontFamily = Poppins, fontWeight = FontWeight.Bold) },
                         navigationIcon = {
-                            IconButton(onClick = { finish() }) {
+                            // Updated to use navToHome() instead of finish()
+                            IconButton(onClick = { navToHome() }) {
                                 Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
                             }
                         },
                         colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                    )
+                },
+                bottomBar = {
+                    CoachBottomBar(
+                        currentScreen = BottomNavScreen.REPORTS,
+                        onHomeClick = { navToHome() },
+                        onReportsClick = { navToReports() },
+                        onChefClick = { navToChef() },
+                        onAboutClick = { navToAbout() }
                     )
                 }
             ) { padding ->
@@ -143,7 +221,6 @@ class ReportsActivity : ComponentActivity() {
                             if (displayedCharts.isEmpty()) {
                                 EmptyState("No logs available")
                             } else {
-                                // Add key to force redraw when data changes
                                 ModernCalorieBarChart(displayedCharts)
                             }
                         }
@@ -188,7 +265,7 @@ class ReportsActivity : ComponentActivity() {
 }
 
 // ----------------------------------------
-// FIX 1: Weight Chart - Handle Division by Zero
+// CHART COMPONENTS (Weights, Calories, Stats)
 // ----------------------------------------
 @Composable
 fun ModernWeightLineChart(logs: List<DailyLogEntity>) {
@@ -321,8 +398,7 @@ fun ModernWeightLineChart(logs: List<DailyLogEntity>) {
                 alpha = progress.value
             )
 
-            // Draw Line Stroke (With draw path trimming if we wanted complexity,
-            // but opacity animation works great for line too)
+            // Draw Line Stroke
             drawPath(
                 path = strokePath,
                 color = primaryColor,
@@ -365,9 +441,6 @@ fun formatDate(dateString: String): String {
     }
 }
 
-// ----------------------------------------
-// FIX 2: Calorie Chart - Proper Bar Scaling
-// ----------------------------------------
 @Composable
 fun ModernCalorieBarChart(logs: List<DailyLogEntity>) {
     // 1. Prepare Data (Sorted by date)
@@ -380,20 +453,14 @@ fun ModernCalorieBarChart(logs: List<DailyLogEntity>) {
         return
     }
 
-    // 2. Logic: Find Max Calories for scaling (Min is always 0 for calories)
-    // Default to at least 2000 if values are low, so bars look relative to a standard day
     val maxCalories = (validLogs.maxOfOrNull { it.calories } ?: 2000).toFloat().coerceAtLeast(2000f)
-
-    // 3. Animation State
     val progress = remember { Animatable(0f) }
     LaunchedEffect(validLogs) {
         progress.animateTo(1f, animationSpec = tween(1000))
     }
 
-    // 4. Styling (Matches Weight Graph)
     val chartHeight = 220.dp
-    val primaryColor = Color(0xFF1976D2) // Blue
-    // A vertical gradient for the bars
+    val primaryColor = Color(0xFF1976D2)
     val barGradient = Brush.verticalGradient(
         colors = listOf(primaryColor, primaryColor.copy(alpha = 0.5f))
     )
@@ -404,7 +471,7 @@ fun ModernCalorieBarChart(logs: List<DailyLogEntity>) {
         val paddingBottom = 40f
         val effectiveHeight = height - paddingBottom
 
-        // --- BACKGROUND GRID (Same style as Weight Graph) ---
+        // --- BACKGROUND GRID ---
         val gridSteps = 3
         val textPaintGrid = Paint().apply {
             color = android.graphics.Color.GRAY
@@ -417,16 +484,13 @@ fun ModernCalorieBarChart(logs: List<DailyLogEntity>) {
             val ratio = i.toFloat() / gridSteps
             val y = effectiveHeight * ratio
             val value = maxCalories - (ratio * maxCalories)
-
-            // Grid Line
             drawLine(
                 start = Offset(0f, y),
                 end = Offset(width, y),
                 color = Color.LightGray.copy(alpha = 0.5f),
                 strokeWidth = 1.dp.toPx()
             )
-            // Y-Axis Value Labels
-            if (i < gridSteps) { // Don't draw 0 at the very bottom overlapping date
+            if (i < gridSteps) {
                 drawContext.canvas.nativeCanvas.drawText(
                     "${value.toInt()}", width - 10f, y - 5f, textPaintGrid
                 )
@@ -435,35 +499,29 @@ fun ModernCalorieBarChart(logs: List<DailyLogEntity>) {
 
         // --- DRAW BARS ---
         val barCount = validLogs.size
-        // Calculate dynamic width based on screen size
         val spacing = 12.dp.toPx()
         val totalSpacing = (barCount - 1) * spacing
-        // Cap the max width so bars don't look huge if there are only 2 logs
         val maxBarWidth = 40.dp.toPx()
         val computedBarWidth = ((width - totalSpacing) / barCount).coerceAtMost(maxBarWidth)
 
-        // If bars are smaller than available space, center the whole chart
         val totalContentWidth = (computedBarWidth * barCount) + ((barCount - 1) * spacing).coerceAtLeast(0f)
         val startXOffset = (width - totalContentWidth) / 2f
 
         validLogs.forEachIndexed { index, log ->
-            // Height Calculation (with Animation)
             val barHeightRaw = (log.calories / maxCalories) * effectiveHeight
             val barHeight = barHeightRaw * progress.value // Animate height
 
             val x = startXOffset + index * (computedBarWidth + spacing)
             val y = effectiveHeight - barHeight
 
-            // Draw Bar
             drawRoundRect(
                 brush = barGradient,
                 topLeft = Offset(x, y),
                 size = Size(computedBarWidth, barHeight),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(10f) // Rounded tops
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(10f)
             )
 
-            // Draw Value on Top of Bar (Only if space permits and bar is tall enough)
-            if (validLogs.size <= 7) { // Only show numbers if few bars to avoid clutter
+            if (validLogs.size <= 7) {
                 val textPaintVal = Paint().apply {
                     color = android.graphics.Color.DKGRAY
                     textSize = 28f
@@ -476,27 +534,19 @@ fun ModernCalorieBarChart(logs: List<DailyLogEntity>) {
             }
         }
 
-        // --- X-AXIS LABELS (Dates) ---
-        // Same logic as Weight Graph: Show First and Last
         val textPaintDate = Paint().apply {
             color = android.graphics.Color.GRAY
             textSize = 30f
             isAntiAlias = true
         }
-
-        // 1. Start Date
         textPaintDate.textAlign = Paint.Align.LEFT
         drawContext.canvas.nativeCanvas.drawText(
             formatDate(validLogs.first().date), 0f, height - 5f, textPaintDate
         )
-
-        // 2. End Date
         textPaintDate.textAlign = Paint.Align.RIGHT
         drawContext.canvas.nativeCanvas.drawText(
             formatDate(validLogs.last().date), width, height - 5f, textPaintDate
         )
-
-        // 3. Middle Date (Optional, helps if range is long)
         if (validLogs.size > 2) {
             textPaintDate.textAlign = Paint.Align.CENTER
             val midIndex = validLogs.size / 2
@@ -510,22 +560,18 @@ fun ModernCalorieBarChart(logs: List<DailyLogEntity>) {
 @SuppressLint("DefaultLocale")
 @Composable
 fun SummaryStats(logs: List<DailyLogEntity>) {
-    // 1. Filter out days with 0.0 weight to avoid bad calculations
     val weightLogs = logs.filter { it.weight > 0.1 }.sortedBy { it.date }
-    val calorieLogs = logs.filter { it.calories > 0 } // Calculate cal avg based on tracked days only
+    val calorieLogs = logs.filter { it.calories > 0 }
 
     val totalCals = calorieLogs.sumOf { it.calories }
     val avgCals = if (calorieLogs.isNotEmpty()) totalCals / calorieLogs.size else 0
 
-    // 2. Calculate Weight Diff correctly (First logged weight vs Last logged weight in range)
     val startW = weightLogs.firstOrNull()?.weight ?: 0.0
     val endW = weightLogs.lastOrNull()?.weight ?: 0.0
-
-    // Only show diff if we have at least one weight log
     val diff = if (weightLogs.isNotEmpty()) endW - startW else 0.0
 
     val diffStr = if(diff > 0) "+${String.format("%.1f", diff)}" else String.format("%.1f", diff)
-    val diffColor = if (diff <= 0) Color(0xFF4CAF50) else Color(0xFFE53935) // Green if lost weight, Red if gained
+    val diffColor = if (diff <= 0) Color(0xFF4CAF50) else Color(0xFFE53935)
 
     Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp) {
         Row(modifier = Modifier.padding(20.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
@@ -536,7 +582,6 @@ fun SummaryStats(logs: List<DailyLogEntity>) {
             Box(Modifier.width(1.dp).height(40.dp).background(Color.LightGray))
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Weight Change", fontSize = 12.sp, color = Color.Gray, fontFamily = Poppins)
-                // Use valid weight logic
                 if (weightLogs.isEmpty()) {
                     Text("--", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
                 } else {

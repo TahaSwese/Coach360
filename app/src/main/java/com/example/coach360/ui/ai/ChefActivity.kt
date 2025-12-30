@@ -3,6 +3,7 @@ package com.example.coach360.ui.ai
 import android.Manifest
 import android.app.Application
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
@@ -10,6 +11,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -67,8 +69,13 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.coach360.data.chef.ChefArchiveEntity
 import com.example.coach360.database.AppDatabase
+import com.example.coach360.ui.components.ActionTile
+import com.example.coach360.ui.components.BottomNavScreen
+import com.example.coach360.ui.components.CoachBottomBar
 import com.example.coach360.ui.components.NotoSansArabic
 import com.example.coach360.ui.components.Poppins
+import com.example.coach360.ui.dashboard.MainActivity
+import com.example.coach360.ui.reports.ReportsActivity
 import com.google.ai.client.generativeai.GenerativeModel
 import com.google.ai.client.generativeai.type.content
 import kotlinx.coroutines.Dispatchers
@@ -80,13 +87,18 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import androidx.core.graphics.scale
-import com.example.coach360.ui.components.ActionTile
+import com.example.coach360.R
+import com.example.coach360.ui.about.AboutActivity
 
 class ChefActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            ChefScreenContent(onBack = { finish() })
+            ChefScreenContent(onBack = { val intent = Intent(this, MainActivity::class.java)
+                intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                startActivity(intent)
+                finish()
+            })
         }
     }
 }
@@ -94,12 +106,36 @@ class ChefActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChefScreenContent(onBack: () -> Unit) {
+    BackHandler { onBack() }
     val viewModel: ChefAIViewModel = viewModel()
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
 
     // Navigation State (False = Main Screen, True = Archive Screen)
     var showArchive by remember { mutableStateOf(false) }
+
+    // --- NAVIGATION LOGIC ---
+    fun navToHome() {
+        val intent = Intent(context, MainActivity::class.java)
+        intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        context.startActivity(intent)
+        (context as? ComponentActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+
+    }
+    fun navToReports() {
+        val intent = Intent(context, ReportsActivity::class.java)
+        intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP
+        context.startActivity(intent)
+        (context as? ComponentActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+
+    }
+    fun navToChef() { /* Already Here */ }
+    fun navToAbout() {
+        val intent = Intent(context, AboutActivity::class.java)
+        intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP
+        context.startActivity(intent)
+        (context as? ComponentActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+    }
 
     Scaffold(
         topBar = {
@@ -141,7 +177,17 @@ fun ChefScreenContent(onBack: () -> Unit) {
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFF8F9FB))
             )
         },
-        containerColor = Color(0xFFF8F9FB)
+        containerColor = Color(0xFFF8F9FB),
+        // --- ADDED BOTTOM BAR HERE ---
+        bottomBar = {
+            CoachBottomBar(
+                currentScreen = BottomNavScreen.CHEF,
+                onHomeClick = { navToHome() },
+                onReportsClick = { navToReports() },
+                onChefClick = { navToChef() },
+                onAboutClick = { navToAbout() }
+            )
+        }
     ) { padding ->
 
         Box(modifier = Modifier.padding(padding)) {
@@ -444,37 +490,26 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
 
     // --- ARABIC TITLE EXTRACTION ---
     val title = remember(item.content) {
-        // 1. Remove Markdown (* and #)
         val raw = item.content.replace(Regex("[*#]"), "")
-        // 2. Split into clean lines
         val lines = raw.lines().map { it.trim() }.filter { it.isNotBlank() }
-
-        // 3. Find the line that looks like the start (Starts with "1", "١", or "اسم")
         val index = lines.indexOfFirst {
             it.startsWith("1") || it.startsWith("١") || it.contains("اسم")
-        }.let { if (it == -1) 0 else it } // Fallback to first line if not found
+        }.let { if (it == -1) 0 else it }
 
         val targetLine = lines.getOrElse(index) { "" }
-
-        // 4. Smart Separation (Handles if the name is on the NEXT line)
         val extracted = if (targetLine.contains(":")) {
             val afterColon = targetLine.substringAfter(":").trim()
-            afterColon.ifEmpty {
-                lines.getOrElse(index + 1) { "" }
-            }
-        } else {
-            targetLine
-        }
+            afterColon.ifEmpty { lines.getOrElse(index + 1) { "" } }
+        } else { targetLine }
 
-        // 5. Clean Arabic Labels and Numbers
         extracted
-            .replace(Regex("^[0-9١-٩]+[.\\-\\)]"), "") // Remove numbering (1. or ١.)
+            .replace(Regex("^[0-9١-٩]+[.\\-\\)]"), "")
             .replace("اسم الطعام", "")
             .replace("الاسم", "")
             .replace("اسم الطبق", "")
-            .replace(":", "") // Clean stray colons
+            .replace(":", "")
             .trim()
-            .ifBlank { "وجبة غير محددة" } // Fallback: "Unidentified Meal"
+            .ifBlank { "وجبة غير محددة" }
     }
 
     Card(
@@ -521,11 +556,7 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
 
             if (isExpanded) {
                 HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-
-                // Format Body Text
                 val cleanText = formatText(item.content)
-
-                // Force RTL and Arabic Font for the content
                 CompositionLocalProvider(
                     androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl
                 ) {
@@ -546,13 +577,12 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
                     color = Color(0xFF1976D2),
                     fontFamily = NotoSansArabic,
                     fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center, // Centered for better Arabic UX
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 8.dp).fillMaxWidth()
                 )
             }
 
             if (showDeleteDialog) {
-                // Ensure Dialog matches Arabic direction too if needed, or keep standard
                 AlertDialog(
                     onDismissRequest = { showDeleteDialog = false },
                     title = { Text(text = "حذف الوصفة", fontFamily = NotoSansArabic) },
