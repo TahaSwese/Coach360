@@ -67,6 +67,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.PlatformTextStyle
+import coil.compose.rememberAsyncImagePainter
 
 
 // ==========================
@@ -453,11 +454,15 @@ fun ExerciseCard(
                             )
                         } else {
                             // Loading state while file copies (milliseconds)
-                            Box(modifier = Modifier.fillMaxSize().background(Color.LightGray))
+                            Box(modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.LightGray))
                         }
 
                         // Overlay & Play Icon
-                        Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)))
+                        Box(modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.3f)))
                         Surface(
                             shape = CircleShape,
                             color = Color.White.copy(alpha = 0.85f),
@@ -468,7 +473,9 @@ fun ExerciseCard(
                                 imageVector = Icons.Default.PlayArrow,
                                 contentDescription = "Play",
                                 tint = Color(0xFF1976D2),
-                                modifier = Modifier.padding(12.dp).fillMaxSize()
+                                modifier = Modifier
+                                    .padding(12.dp)
+                                    .fillMaxSize()
                             )
                         }
                     }
@@ -511,7 +518,9 @@ fun ExerciseCard(
                         modifier = Modifier.weight(1f)
                     )
                 }
-                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp).width(40.dp), thickness = 3.dp, color = Color(0xFFE0E0E0))
+                HorizontalDivider(modifier = Modifier
+                    .padding(vertical = 12.dp)
+                    .width(40.dp), thickness = 3.dp, color = Color(0xFFE0E0E0))
 
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     Text(
@@ -532,43 +541,53 @@ fun ExerciseCard(
 @Composable
 fun DashboardTopBar(
     username: String,
+    profileImageUri: String?, // <--- New Parameter
     @DrawableRes userIconRes: Int,
     onSettingsClick: () -> Unit
 ) {
-    // 1. The Container "Box" (Surface)
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = Color.White,
-        shape = RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp), // Smooth bottom corners
-        shadowElevation = 10.dp // High shadow for depth (Professional Look)
+        shape = RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp),
+        shadowElevation = 10.dp
     ) {
-        // 2. The Content
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .statusBarsPadding() // Ensures it doesn't overlap system clock
-                .padding(top = 8.dp, bottom = 10.dp, start = 24.dp, end = 24.dp), // Extra bottom padding for aesthetic
+                .statusBarsPadding()
+                .padding(top = 8.dp, bottom = 10.dp, start = 24.dp, end = 24.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Profile Image with subtle border
+            // Profile Image Logic
             Box(
                 modifier = Modifier
                     .size(58.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .border(1.dp, Color(0xFFEEEEEE), RoundedCornerShape(14.dp)) // Subtle border
+                    .border(1.dp, Color(0xFFEEEEEE), RoundedCornerShape(14.dp))
                     .background(Color(0xFFF5F7FA)),
                 contentAlignment = Alignment.Center
             ) {
-                Image(
-                    painter = painterResource(id = userIconRes),
-                    contentDescription = "Profile",
-                    modifier = Modifier.size(52.dp)
-                )
+                if (!profileImageUri.isNullOrEmpty()) {
+                    // Load Custom Image
+                    Image(
+                        painter = rememberAsyncImagePainter(File(profileImageUri)),
+                        contentDescription = "Profile",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    // Load Default Gender Icon
+                    Image(
+                        painter = painterResource(id = userIconRes),
+                        contentDescription = "Profile",
+                        modifier = Modifier.size(52.dp)
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.width(16.dp))
 
-            // Welcome Text logic
+            // Username text
             val isArabic = username.any { it in '\u0600'..'\u06FF' }
             Column {
                 Text(
@@ -590,7 +609,7 @@ fun DashboardTopBar(
                 color = Color.Transparent,
                 modifier = Modifier
                     .size(60.dp)
-                    .border(1.dp, Color(0xFFE0E0E0), CircleShape) // Light gray border ring
+                    .border(1.dp, Color(0xFFE0E0E0), CircleShape)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Image(
@@ -704,22 +723,34 @@ fun CoachBottomBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // HOME
-                Box(modifier = Modifier.weight(1f).fillMaxHeight().clickable { onHomeClick() }, contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clickable { onHomeClick() }, contentAlignment = Alignment.Center) {
                     BottomNavIcon(R.drawable.ic_home, "Home", currentScreen == BottomNavScreen.HOME, onClick = {})
                 }
 
                 // REPORTS
-                Box(modifier = Modifier.weight(1f).fillMaxHeight().clickable { onReportsClick() }, contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clickable { onReportsClick() }, contentAlignment = Alignment.Center) {
                     BottomNavIcon(R.drawable.ic_reports, "Reports", currentScreen == BottomNavScreen.REPORTS, onClick = {})
                 }
 
                 // CHEF
-                Box(modifier = Modifier.weight(1f).fillMaxHeight().clickable { onChefClick() }, contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clickable { onChefClick() }, contentAlignment = Alignment.Center) {
                     BottomNavIcon(R.drawable.ic_chef, "AI Chef", currentScreen == BottomNavScreen.CHEF, onClick = {})
                 }
 
                 // ABOUT
-                Box(modifier = Modifier.weight(1f).fillMaxHeight().clickable { onAboutClick() }, contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clickable { onAboutClick() }, contentAlignment = Alignment.Center) {
                     BottomNavIcon(R.drawable.ic_about, "About", currentScreen == BottomNavScreen.ABOUT, onClick = {})
                 }
             }
@@ -895,6 +926,7 @@ fun NavigationOptionCard(
         }
     }
 }
+
 
 // ==========================
 // SECTION 5: Animation & Players

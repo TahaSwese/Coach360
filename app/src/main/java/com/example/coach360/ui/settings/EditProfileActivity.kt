@@ -1,8 +1,14 @@
 package com.example.coach360.ui.settings
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -21,9 +27,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Female
+import androidx.compose.material.icons.filled.Male
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.SportsGymnastics
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material3.*
@@ -36,6 +46,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -44,7 +56,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
+import coil.compose.rememberAsyncImagePainter
 import com.example.coach360.R
 import com.example.coach360.ui.components.Poppins
 import com.example.coach360.ui.components.Quicksand
@@ -53,6 +68,8 @@ import com.example.coach360.utils.UserStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.io.File
+import java.io.FileOutputStream
 
 class EditProfileActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -71,7 +88,6 @@ class EditProfileActivity : ComponentActivity() {
                 onBack = {
                     finish()
                     overridePendingTransition(R.anim.slide_in_bottom, R.anim.slide_out_top)
-
                 },
                 onUpdate = { updatedData ->
                     lifecycleScope.launch {
@@ -90,7 +106,9 @@ fun EditProfileScreen(
     onBack: () -> Unit,
     onUpdate: (UserData) -> Unit
 ) {
-    // State
+    val context = LocalContext.current
+
+    // --- STATE VARIABLES ---
     var username by remember(userData) { mutableStateOf(userData.username) }
     var age by remember(userData) { mutableStateOf(userData.age.toString()) }
     var weight by remember(userData) { mutableStateOf(userData.weight.toString()) }
@@ -98,12 +116,66 @@ fun EditProfileScreen(
     var gender by remember(userData) { mutableStateOf(userData.gender) }
     var goal by remember(userData) { mutableStateOf(userData.goal) }
     var activityLevel by remember(userData) { mutableStateOf(userData.activityLevel) }
+    var profileImageUri by remember(userData) { mutableStateOf(userData.profileImageUri) }
 
-    // Dialogs
+    // --- DIALOGS ---
     var showGenderDialog by remember { mutableStateOf(false) }
     var showGoalDialog by remember { mutableStateOf(false) }
     var showActivityDialog by remember { mutableStateOf(false) }
+    var showSourceDialog by remember { mutableStateOf(false) }
     var showSuccessDialog by remember { mutableStateOf(false) }
+
+    // --- CAMERA / GALLERY LOGIC ---
+    var tempCameraUri by remember { mutableStateOf<Uri?>(null) }
+
+    // 1. Gallery Launcher
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        uri?.let {
+            val inputStream = context.contentResolver.openInputStream(it)
+            context.filesDir.listFiles { _, name -> name.startsWith("profile_") }?.forEach { file ->
+                file.delete()
+            }
+            val timestamp = System.currentTimeMillis()
+            val file = File(context.filesDir, "profile_$timestamp.jpg")
+            val outputStream = FileOutputStream(file)
+            inputStream?.copyTo(outputStream)
+            inputStream?.close()
+            outputStream.close()
+
+            profileImageUri = file.absolutePath
+        }
+    }
+
+    // 2. Camera Launcher
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        if (success && tempCameraUri != null) {
+            val inputStream = context.contentResolver.openInputStream(tempCameraUri!!)
+            context.filesDir.listFiles { _, name -> name.startsWith("profile_") }?.forEach { file ->
+                file.delete()
+            }
+            val timestamp = System.currentTimeMillis()
+            val file = File(context.filesDir, "profile_$timestamp.jpg")
+            val outputStream = FileOutputStream(file)
+            inputStream?.copyTo(outputStream)
+            inputStream?.close()
+            outputStream.close()
+
+            profileImageUri = file.absolutePath
+        }
+    }
+
+    // 3. Permission Launcher
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            val uri = createTempProfileUri(context)
+            tempCameraUri = uri
+            cameraLauncher.launch(uri)
+        }
+    }
 
     // Colors
     val primaryBlue = Color(0xFF1976D2)
@@ -112,7 +184,6 @@ fun EditProfileScreen(
     Scaffold(
         containerColor = bgGray,
         topBar = {
-            // Custom Transparent Top Bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -131,7 +202,7 @@ fun EditProfileScreen(
                 Spacer(modifier = Modifier.weight(1f))
                 Text("Edit Profile", fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Spacer(modifier = Modifier.weight(1f))
-                Spacer(modifier = Modifier.width(40.dp)) // Balance the layout
+                Spacer(modifier = Modifier.width(40.dp))
             }
         }
     ) { padding ->
@@ -143,12 +214,13 @@ fun EditProfileScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
-            // 1. AVATAR SECTION
+            // --- AVATAR SECTION ---
             Spacer(modifier = Modifier.height(20.dp))
             Box(
-                contentAlignment = Alignment.BottomEnd
+                contentAlignment = Alignment.BottomEnd,
+                modifier = Modifier.clickable { showSourceDialog = true }
             ) {
-                // Profile Circle
+                // Main Circle
                 Box(
                     modifier = Modifier
                         .size(110.dp)
@@ -159,31 +231,50 @@ fun EditProfileScreen(
                         .border(4.dp, Color.White, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    // Choose icon based on gender
-                    val iconRes = if (gender == "Female") R.drawable.ic_female else R.drawable.ic_male
-                    Image(
-                        painter = painterResource(id = iconRes),
-                        contentDescription = null,
-                        modifier = Modifier.size(60.dp)
-                    )
+                    if (profileImageUri.isNotEmpty()) {
+                        Image(
+                            painter = rememberAsyncImagePainter(File(profileImageUri)),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        // Fallback to Gender Icon
+                        val iconRes = if (gender.equals("Female", ignoreCase = true))
+                            R.drawable.ic_female
+                        else
+                            R.drawable.ic_male
+
+                        Image(
+                            painter = painterResource(id = iconRes),
+                            contentDescription = null,
+                            modifier = Modifier.size(60.dp)
+                        )
+                    }
                 }
-                // Edit Badge
+                // Edit Icon Badge
                 Box(
                     modifier = Modifier
                         .offset(x = 4.dp, y = 4.dp)
                         .size(32.dp)
                         .background(primaryBlue, CircleShape)
-                        .border(2.dp, Color.White, CircleShape)
-                        .clickable { showGenderDialog = true },
+                        .border(2.dp, Color.White, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Default.Edit, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.CameraAlt, null, tint = Color.White, modifier = Modifier.size(16.dp))
                 }
             }
+            Text(
+                "Tap to change photo",
+                fontSize = 12.sp,
+                color = Color.Gray,
+                modifier = Modifier.padding(top = 8.dp),
+                fontFamily = Poppins
+            )
 
             Spacer(modifier = Modifier.height(30.dp))
 
-            // 2. FORM CONTENT
+            // --- FORM SECTION ---
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -191,7 +282,7 @@ fun EditProfileScreen(
             ) {
                 SectionHeader("Personal Details")
 
-                // Name Input
+                // Name
                 ModernInputField(
                     value = username,
                     onValueChange = { username = it },
@@ -201,35 +292,27 @@ fun EditProfileScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Stats Grid (Row of 3 Cards)
+                // Gender (Selector for DRAWABLE)
+                ModernSelector(
+                    label = "Gender",
+                    value = gender,
+                    icon = if(gender.equals("Female", ignoreCase = true)) Icons.Default.Female else Icons.Default.Male,
+                    onClick = { showGenderDialog = true }
+                )
+
+                Spacer(modifier = Modifier.height(22.dp))
+
+                // Stats
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatInputCard(
-                        value = age,
-                        onValueChange = { if(it.length < 3) age = it },
-                        label = "Age",
-                        unit = "Years",
-                        modifier = Modifier.weight(1f)
-                    )
-                    StatInputCard(
-                        value = weight,
-                        onValueChange = { weight = it },
-                        label = "Weight",
-                        unit = "kg",
-                        modifier = Modifier.weight(1f)
-                    )
-                    StatInputCard(
-                        value = height,
-                        onValueChange = { height = it },
-                        label = "Height",
-                        unit = "cm",
-                        modifier = Modifier.weight(1f)
-                    )
+                    StatInputCard(value = age, onValueChange = { if(it.length < 3) age = it }, label = "Age", unit = "Years", modifier = Modifier.weight(1f))
+                    StatInputCard(value = weight, onValueChange = { weight = it }, label = "Weight", unit = "kg", modifier = Modifier.weight(1f))
+                    StatInputCard(value = height, onValueChange = { height = it }, label = "Height", unit = "cm", modifier = Modifier.weight(1f))
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
-                SectionHeader("Goals Edit")
+                SectionHeader("Goals & Lifestyle")
 
-                // Selectors
+                // Goals
                 ModernSelector(
                     label = "Current Goal",
                     value = goal,
@@ -239,16 +322,17 @@ fun EditProfileScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
+                // Activity
                 ModernSelector(
                     label = "Activity Level",
                     value = activityLevel,
-                    icon = Icons.Default.ThumbUp, // Or any fitness icon
+                    icon = Icons.Default.SportsGymnastics,
                     onClick = { showActivityDialog = true }
                 )
 
                 Spacer(modifier = Modifier.height(40.dp))
 
-                // Update Button
+                // Save Button
                 Button(
                     onClick = {
                         val newUser = userData.copy(
@@ -258,7 +342,8 @@ fun EditProfileScreen(
                             height = height.toDoubleOrNull() ?: userData.height,
                             gender = gender,
                             goal = goal,
-                            activityLevel = activityLevel
+                            activityLevel = activityLevel,
+                            profileImageUri = profileImageUri // Saving the new URI
                         )
                         onUpdate(newUser)
                         showSuccessDialog = true
@@ -283,8 +368,60 @@ fun EditProfileScreen(
         }
     }
 
-    // --- POPUPS & DIALOGS ---
+    // --- POPUP: CAMERA VS GALLERY ---
+    if (showSourceDialog) {
+        AlertDialog(
+            onDismissRequest = { showSourceDialog = false },
+            title = { Text("Change Photo", fontFamily = Poppins, fontWeight = FontWeight.Bold) },
+            text = {
+                Column {
+                    // Option 1: Camera
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                showSourceDialog = false
+                                if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                                    val uri = createTempProfileUri(context)
+                                    tempCameraUri = uri
+                                    cameraLauncher.launch(uri)
+                                } else {
+                                    permissionLauncher.launch(Manifest.permission.CAMERA)
+                                }
+                            }
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.CameraAlt, null, tint = primaryBlue)
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Text("Take a picture", fontFamily = Poppins)
+                    }
 
+                    // Option 2: Gallery
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                showSourceDialog = false
+                                galleryLauncher.launch("image/*")
+                            }
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.PhotoLibrary, null, tint = Color(0xFFFB8C00))
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Text("Choose from Gallery", fontFamily = Poppins)
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showSourceDialog = false }) { Text("Cancel", color = Color.Gray) }
+            }
+        )
+    }
+
+    // --- DIALOGS LOGIC ---
     if (showGenderDialog) {
         SimpleSelectionDialog("Select Gender", listOf("Male", "Female"),
             { gender = it; showGenderDialog = false }, { showGenderDialog = false })
@@ -306,9 +443,17 @@ fun EditProfileScreen(
     }
 }
 
-// ==========================================
-//          MODERN UI COMPONENTS
-// ==========================================
+// ----------------------------------------------------
+// COMPONENTS (Local within file for EditProfile needs)
+// ----------------------------------------------------
+
+fun createTempProfileUri(context: Context): Uri {
+    val tempFile = File.createTempFile("temp_avatar_", ".jpg", context.cacheDir).apply {
+        createNewFile()
+        deleteOnExit()
+    }
+    return FileProvider.getUriForFile(context, "${context.packageName}.provider", tempFile)
+}
 
 @Composable
 fun SectionHeader(title: String) {
@@ -399,18 +544,44 @@ fun StatInputCard(
                 modifier = Modifier.width(60.dp),
                 cursorBrush = SolidColor(Color(0xFF1976D2))
             )
-
             Text(unit, fontSize = 12.sp, color = Color(0xFF1976D2), fontWeight = FontWeight.Bold, fontFamily = Poppins)
         }
     }
 }
 
+// 1. Selector for Vector Icons (Goal/Activity)
 @Composable
 fun ModernSelector(
     label: String,
     value: String,
     icon: ImageVector,
     onClick: () -> Unit
+) {
+    ModernSelectorLayout(label, value, onClick) {
+        Icon(icon, null, tint = Color(0xFF1976D2), modifier = Modifier.size(20.dp))
+    }
+}
+
+// 2. Selector for Drawable Res (Gender)
+@Composable
+fun ModernSelector(
+    label: String,
+    value: String,
+    iconRes: Int,
+    onClick: () -> Unit
+) {
+    ModernSelectorLayout(label, value, onClick) {
+        Icon(painterResource(iconRes), null, tint = Color(0xFF1976D2), modifier = Modifier.size(20.dp))
+    }
+}
+
+// Shared Layout to avoid duplication
+@Composable
+private fun ModernSelectorLayout(
+    label: String,
+    value: String,
+    onClick: () -> Unit,
+    iconContent: @Composable () -> Unit
 ) {
     Surface(
         onClick = onClick,
@@ -427,10 +598,10 @@ fun ModernSelector(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFFF0F4F8)), // Very light gray/blue
+                    .background(Color(0xFFF0F4F8)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(icon, null, tint = Color(0xFF1976D2), modifier = Modifier.size(20.dp))
+                iconContent()
             }
 
             Spacer(modifier = Modifier.width(16.dp))
@@ -445,7 +616,6 @@ fun ModernSelector(
                     color = Color.Black
                 )
             }
-
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color.LightGray)
         }
     }
@@ -475,7 +645,6 @@ fun SimpleSelectionDialog(title: String, options: List<String>, onSelect: (Strin
     }
 }
 
-// --- SUCCESS DIALOG (Kept exactly as requested) ---
 @Composable
 fun SuccessDialog(message: String, onDismiss: () -> Unit) {
     LaunchedEffect(Unit) {

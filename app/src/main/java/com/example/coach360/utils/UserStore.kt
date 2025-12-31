@@ -28,7 +28,12 @@ data class UserData(
     val consumedCarbs: Double = 0.0,
     val consumedFats: Double = 0.0,
     val goalWeight: Double = 0.0,
-    val lastLogDate: String = ""
+    val lastLogDate: String = "",
+    val profileImageUri: String = "",
+    val chefDraft: String = "",
+    val notificationsEnabled: Boolean = false,
+    val weightReminderEnabled: Boolean = false,
+    val weightReminderFreq: Int = 3
 )
 
 class UserStore(private val context: Context) {

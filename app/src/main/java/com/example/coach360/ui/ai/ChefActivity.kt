@@ -36,6 +36,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PhotoLibrary
@@ -89,6 +90,10 @@ import java.util.Locale
 import androidx.core.graphics.scale
 import com.example.coach360.R
 import com.example.coach360.ui.about.AboutActivity
+import com.example.coach360.utils.UserStore
+import kotlinx.coroutines.flow.first
+import androidx.compose.material.icons.filled.Close
+import kotlinx.coroutines.withContext
 
 class ChefActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -166,10 +171,12 @@ fun ChefScreenContent(onBack: () -> Unit) {
                     if (!showArchive) {
                         IconButton(onClick = { showArchive = true }) {
                             Icon(
-                                Icons.Default.History,
+                                Icons.Default.Bookmarks,
                                 contentDescription = "History",
                                 tint = Color(0xFF1976D2),
-                                modifier = Modifier.size(38.dp)
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .padding(end = 8.dp)
                             )
                         }
                     }
@@ -364,8 +371,11 @@ fun MainChefScreen(
             if (uiState is ChefUiState.Success) {
                 val resultText = uiState.recipeText
 
-                // Track if saved for button icon state
-                var isSaved by remember { mutableStateOf(false) }
+                val archivedList by viewModel.archivedRecipes.collectAsState(initial = emptyList())
+
+                val isSaved = remember(resultText, archivedList) {
+                    archivedList.any { it.content == resultText }
+                }
 
                 Column {
                     Card(
@@ -379,7 +389,7 @@ fun MainChefScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(60.dp)
+                                    .height(74.dp)
                                     .background(
                                         androidx.compose.ui.graphics.Brush.horizontalGradient(
                                             colors = listOf(Color(0xFFFF9800), Color(0xFFFFC107))
@@ -396,24 +406,40 @@ fun MainChefScreen(
                                     Text("Analysis & Recipes", fontFamily = Poppins, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
                                     Spacer(modifier = Modifier.weight(1f))
 
-                                    // --- SAVE BUTTON ---
+                                    // 1. SAVE BUTTON
                                     IconButton(
                                         onClick = {
-                                            viewModel.saveToArchive(resultText)
-                                            isSaved = true
-                                            Toast.makeText(context, "Recipe Saved!", Toast.LENGTH_SHORT).show()
+                                            if (!isSaved) {
+                                                viewModel.saveToArchive(resultText)
+                                                Toast.makeText(context, "Recipe Saved!", Toast.LENGTH_SHORT).show()
+                                            } else {
+                                                Toast.makeText(context, "Already Saved!", Toast.LENGTH_SHORT).show()
+                                            }
                                         }
                                     ) {
                                         Icon(
                                             imageVector = if(isSaved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                                             contentDescription = "Save",
-                                            tint = Color.Blue.copy(alpha = 0.6f),
-                                            modifier = Modifier.size(36.dp)
+                                            tint = if(isSaved) Color.Green else Color.Blue.copy(alpha = 0.6f),
+                                            modifier = Modifier.size(32.dp)
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(9.dp))
+
+                                    // 2. DELETE (X) BUTTON
+                                    IconButton(
+                                        onClick = { viewModel.clearResponse() }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = "Clear",
+                                            tint = Color.Red.copy(alpha = 0.8f),
+                                            modifier = Modifier
+                                                .size(74.dp)
                                         )
                                     }
                                 }
                             }
-
                             SelectionContainer {
                                 val cleanText = formatText(resultText)
                                 val isArabic = cleanText.trim().firstOrNull()?.let { char ->
@@ -457,7 +483,6 @@ fun MainChefScreen(
 // ----------------------------------------------------
 @Composable
 fun SavedRecipesScreen(viewModel: ChefAIViewModel) {
-    // Collecting flows
     val savedList by viewModel.archivedRecipes.collectAsState(initial = emptyList())
 
     if (savedList.isEmpty()) {
@@ -614,6 +639,7 @@ class ChefAIViewModel(application: Application) : AndroidViewModel(application) 
 
     private val db = AppDatabase.getDatabase(application)
     private val dao = db.chefArchiveDao()
+    private val userStore = UserStore(application)
     private val apiKey = "AIzaSyC1Fl8ki6-TdO9NhNREo5QZAZi4yWRJp98"
 
     private val generativeModel = GenerativeModel(
@@ -621,41 +647,84 @@ class ChefAIViewModel(application: Application) : AndroidViewModel(application) 
         apiKey = apiKey
     )
 
+    // State
     private val _uiState = MutableStateFlow<ChefUiState>(ChefUiState.Initial)
     val uiState = _uiState.asStateFlow()
+
+    // Track saved status locally to prevent button flickering/resetting
+    var isResponseSaved by mutableStateOf(false)
+        private set
 
     // Archive Flow
     val archivedRecipes = dao.getAllArchives()
 
+    init {
+        // Load Draft on Startup
+        viewModelScope.launch {
+            val savedDraft = userStore.userFlow.first().chefDraft
+            if (savedDraft.isNotEmpty()) {
+                _uiState.value = ChefUiState.Success(savedDraft)
+            }
+        }
+    }
+
     fun analyzeImage(originalBitmap: Bitmap) {
         viewModelScope.launch(Dispatchers.IO) {
             _uiState.value = ChefUiState.Loading
+            isResponseSaved = false
+
             try {
                 val resizedBitmap = resizeBitmap(originalBitmap, 1024)
                 val inputContent = content {
                     image(resizedBitmap)
                     text("You are an expert Fitness Chef, And an expert Nutritionist. "+
                             "Identify this food/ingredients. "+
+                            "Try to respond quickly. "+
                             "answer in Arabic language, Use correct Arabic terminology, use spaces between each Recipe if possible."+
-                            "Provide: 1. The Food Name. 2. Estimated Calories/Macros. 3. Five Healthy Recipe Ideas/Variations  4.Use emojis if possible not everytime.")
+                            "Provide: 1. The Food Name. 2. Estimated Calories/Macros. 3. Four Healthy Recipe Ideas/Variations  4.Use emojis if possible not everytime.")
                 }
                 val response = generativeModel.generateContent(inputContent)
+
                 response.text?.let { resultText ->
+                    // 1. Update UI
                     _uiState.value = ChefUiState.Success(resultText)
+
+                    // 2. Persist Draft Automatically
+                    userStore.updateUserData { it.copy(chefDraft = resultText) }
+
                 } ?: run {
-                    _uiState.value = ChefUiState.Error("AI error.")
+                    _uiState.value = ChefUiState.Error("AI returned no text.")
                 }
             } catch (e: Exception) {
-                _uiState.value = ChefUiState.Error(e.localizedMessage ?: "Error")
+                _uiState.value = ChefUiState.Error(e.localizedMessage ?: "Connection Error")
             }
         }
     }
 
-    // --- DATABASE ACTIONS ---
+    // --- ACTIONS ---
+
     fun saveToArchive(content: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            val date = SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()).format(Date())
-            dao.insert(ChefArchiveEntity(content = content, dateSaved = date))
+            val currentList = dao.getAllArchives().first()
+            val alreadyExists = currentList.any { it.content == content }
+
+            if (!alreadyExists) {
+                val date = SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()).format(Date())
+                dao.insert(ChefArchiveEntity(content = content, dateSaved = date))
+                withContext(Dispatchers.Main) { isResponseSaved = true }
+            }
+        }
+    }
+
+    // NEW: Clear logic
+    fun clearResponse() {
+        viewModelScope.launch {
+            // 1. Clear UI
+            _uiState.value = ChefUiState.Initial
+            isResponseSaved = false
+
+            // 2. Clear Persistence
+            userStore.updateUserData { it.copy(chefDraft = "") }
         }
     }
 

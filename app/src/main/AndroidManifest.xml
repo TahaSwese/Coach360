@@ -3,6 +3,7 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="true"
@@ -89,6 +90,10 @@
             android:theme="@style/Theme.Coach360" />
         <activity
             android:name=".ui.about.AboutActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Coach360" />
+        <activity
+            android:name=".ui.settings.NotificationsActivity"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
         <activity

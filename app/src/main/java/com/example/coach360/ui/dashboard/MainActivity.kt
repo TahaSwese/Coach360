@@ -50,6 +50,7 @@ class MainActivity : ComponentActivity() {
 
                 MainDashboardScreen(
                     username = userState.username,
+                    profileImageUri = userState.profileImageUri,
                     gender = userState.gender,
                     currentCalories = userState.consumedCalories,
                     targetCalories = targets.calories,
@@ -112,6 +113,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MainDashboardScreen(
     username: String,
+    profileImageUri: String?,
     gender: String,
     currentCalories: Int,
     targetCalories: Int,
@@ -137,12 +139,12 @@ fun MainDashboardScreen(
     val calorieProgress = if (targetCalories > 0)
         (currentCalories.toFloat() / targetCalories.toFloat()) * 100f else 0f
 
-    // USE SCAFFOLD (Standardized Layout Structure)
     Scaffold(
         containerColor = Color(0xFFF8F9FA),
         topBar = {
             DashboardTopBar(
                 username = username,
+                profileImageUri = profileImageUri,
                 userIconRes = userIconRes,
                 onSettingsClick = onSettingsClick
             )
@@ -291,7 +293,7 @@ fun MainDashboardScreen(
 
                     ActionCard(
                         title = "My Gallery",
-                        subtitle = "Your Progress Photos",
+                        subtitle = "Photos • Your Progress • Compare ",
                         iconRes = R.drawable.ic_gallery,
                         backgroundRes = R.drawable.img_gallery,
                         iconColor = Color(0xFF2979FF),

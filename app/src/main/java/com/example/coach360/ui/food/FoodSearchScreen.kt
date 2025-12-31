@@ -58,16 +58,13 @@ class FoodSearchScreen : ComponentActivity() {
             val searchResults by viewModel.searchResults.collectAsState()
             val isLoading by viewModel.isLoading.collectAsState()
             val context = LocalContext.current
-            var showWelcomePopup by remember { mutableStateOf(false) } // State to control popup visibility
+            var showWelcomePopup by remember { mutableStateOf(false) }
 
             // LaunchedEffect to check the preference and show the popup once
             LaunchedEffect(Unit) {
-                // Read the preference value once
                 val hasShown = userStore.hasShownFoodWelcomePopup.first()
                 if (!hasShown) {
-                    showWelcomePopup = true // Set state to show the popup
-                    // Immediately mark as shown in DataStore to prevent showing again
-                    // even if the user closes the app before dismissing the dialog.
+                    showWelcomePopup = true
                     userStore.setHasShownFoodWelcomePopup(true)
                 }
             }
@@ -79,7 +76,7 @@ class FoodSearchScreen : ComponentActivity() {
                 onSearchTriggered = { query -> viewModel.searchFoods(query) },
                 onNavigateBack = { finish() },
                 onFavoriteClick = { food -> viewModel.toggleFavorite(food) },
-                onAddClick = { }, // No-op now, dialog handled in layout
+                onAddClick = { },
                 onOpenFavorites = {
                     val intent = Intent(context, FavoriteFoodsActivity::class.java)
                     context.startActivity(intent)
@@ -120,18 +117,15 @@ fun FoodSearchScreenLayout(
     onAddClick: (FoodEntity) -> Unit,
     onOpenFavorites: () -> Unit,
     onConfirmAdd: (FoodEntity, Double, Boolean) -> Unit,
-
-    // NEW CALLBACKS
     onSaveFood: (FoodEntity) -> Unit = {},
     onDeleteFood: (FoodEntity) -> Unit = {}
 ) {
+    val context = LocalContext.current
     var searchQuery by remember { mutableStateOf("") }
-
-    // States for Dialogs
     var selectedFood by remember { mutableStateOf<FoodEntity?>(null) }
     var showSmartDialog by remember { mutableStateOf(false) }
     var showEditDialog by remember { mutableStateOf(false) }
-    var foodToEdit by remember { mutableStateOf<FoodEntity?>(null) } // Null = Adding New, Set = Editing
+    var foodToEdit by remember { mutableStateOf<FoodEntity?>(null) }
 
     Scaffold(
         containerColor = Color(0xFFF5F5F5),
@@ -256,12 +250,16 @@ fun FoodSearchScreenLayout(
             food = selectedFood!!,
             onDismiss = { showSmartDialog = false },
             onConfirm = { amount, isUnit ->
+
                 onConfirmAdd(selectedFood!!, amount, isUnit)
                 showSmartDialog = false
-                onNavigateBack()
+
+                val unitLabel = if (isUnit) (selectedFood?.unitType ?: "Piece") else "g"
+                val toastMsg = "Consumed $amount $unitLabel of ${selectedFood?.name}"
+
+                android.widget.Toast.makeText(context, toastMsg, android.widget.Toast.LENGTH_SHORT).show()
             },
             onEditRequest = {
-                // Close Smart Dialog, Open Edit Dialog
                 foodToEdit = selectedFood
                 showSmartDialog = false
                 showEditDialog = true

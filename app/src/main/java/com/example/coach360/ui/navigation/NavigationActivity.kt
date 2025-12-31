@@ -95,7 +95,7 @@ fun NavigationScreen(onBack: () -> Unit) {
                 onClick = { NavigationManager.searchNearby(context, "vitamin and supplement store") }
             )
 
-            // 4. DIETITIANS OPTION (Bonus)
+            // 4. DIETITIANS OPTION
             NavigationOptionCard(
                 title = "Dietitians",
                 subtitle = "Nutritionists & clinics",
