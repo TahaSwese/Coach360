@@ -137,161 +137,169 @@ fun MainDashboardScreen(
     val calorieProgress = if (targetCalories > 0)
         (currentCalories.toFloat() / targetCalories.toFloat()) * 100f else 0f
 
-        // USE SCAFFOLD (Standardized Layout Structure)
-        Scaffold(
-            containerColor = Color(0xFFF8F9FA),
-            topBar = {
-                DashboardTopBar(
-                    username = username,
-                    userIconRes = userIconRes,
-                    onSettingsClick = onSettingsClick
-                )
-            },
-            bottomBar = {
-                CoachBottomBar(
-                    currentScreen = BottomNavScreen.HOME,
-                    onHomeClick = { },
-                    onReportsClick = onReportsClick,
-                    onChefClick = onChefClick,
-                    onAboutClick = onAboutClick
-                )
-            }
-        ) { paddingValues ->
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                contentPadding = PaddingValues(top = 16.dp, bottom = 20.dp)
-            ) {
+    // USE SCAFFOLD (Standardized Layout Structure)
+    Scaffold(
+        containerColor = Color(0xFFF8F9FA),
+        topBar = {
+            DashboardTopBar(
+                username = username,
+                userIconRes = userIconRes,
+                onSettingsClick = onSettingsClick
+            )
+        },
+        bottomBar = {
+            CoachBottomBar(
+                currentScreen = BottomNavScreen.HOME,
+                onHomeClick = { },
+                onReportsClick = onReportsClick,
+                onChefClick = onChefClick,
+                onAboutClick = onAboutClick
+            )
+        }
+    ) { paddingValues ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            contentPadding = PaddingValues(top = 16.dp, bottom = 20.dp)
+        ) {
 
-                // 1. GAUGE SECTION
-                item {
-                    Box(
-                        contentAlignment = Alignment.BottomCenter,
-                        modifier = Modifier.size(280.dp, 160.dp)
+            // 1. GAUGE SECTION
+            item {
+                Box(
+                    contentAlignment = Alignment.BottomCenter,
+                    modifier = Modifier.size(280.dp, 160.dp)
+                ) {
+                    SemiCircularProgressBar(
+                        percentage = calorieProgress.coerceIn(0f, 100f),
+                        radius = 144.dp,
+                        strokeWidth = 34.dp
+                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(bottom = 8.dp)
                     ) {
-                        SemiCircularProgressBar(
-                            percentage = calorieProgress.coerceIn(0f, 100f),
-                            radius = 144.dp,
-                            strokeWidth = 34.dp
-                        )
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(bottom = 8.dp)
-                        ) {
-                            Row(verticalAlignment = Alignment.Bottom) {
-                                Text(
-                                    "$currentCalories",
-                                    fontFamily = Poppins,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 32.sp,
-                                    color = Color.Black
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    "/ $targetCalories",
-                                    fontFamily = Quicksand,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp,
-                                    color = Color.Gray,
-                                    modifier = Modifier.padding(bottom = 5.dp)
-                                )
-                            }
+                        Row(verticalAlignment = Alignment.Bottom) {
                             Text(
-                                "Kcal",
+                                "$currentCalories",
+                                fontFamily = Poppins,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 32.sp,
+                                color = Color.Black
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                "/ $targetCalories",
                                 fontFamily = Quicksand,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 17.sp,
-                                color = Color(0xFFE65100)
+                                fontSize = 18.sp,
+                                color = Color.Gray,
+                                modifier = Modifier.padding(bottom = 5.dp)
                             )
                         }
+                        Text(
+                            "Kcal",
+                            fontFamily = Quicksand,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp,
+                            color = Color(0xFFE65100)
+                        )
                     }
-                    Spacer(modifier = Modifier.height(40.dp))
                 }
+                Spacer(modifier = Modifier.height(40.dp))
+            }
 
-                // 2. MACROS
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly
-                    ) {
-                        HorizontalProgressBar(
-                            label = "Protein",
-                            value = currentProtein,
-                            max = targetProtein,
-                            baseColor = Color(0xFF3498DB)
-                        )
-                        HorizontalProgressBar(
-                            label = "Carbs",
-                            value = currentCarbs,
-                            max = targetCarbs,
-                            baseColor = Color(0xFF2ECC71)
-                        )
-                        HorizontalProgressBar(
-                            label = "Fats",
-                            value = currentFats,
-                            max = targetFats,
-                            baseColor = Color(0xFFFFD600)
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(20.dp))
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        thickness = 2.dp,
-                        color = Color.Black.copy(alpha = 0.5f)
+            // 2. MACROS
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    HorizontalProgressBar(
+                        label = "Protein",
+                        value = currentProtein,
+                        max = targetProtein,
+                        baseColor = Color(0xFF3498DB)
+                    )
+                    HorizontalProgressBar(
+                        label = "Carbs",
+                        value = currentCarbs,
+                        max = targetCarbs,
+                        baseColor = Color(0xFF2ECC71)
+                    )
+                    HorizontalProgressBar(
+                        label = "Fats",
+                        value = currentFats,
+                        max = targetFats,
+                        baseColor = Color(0xFFFFD600)
                     )
                 }
+                Spacer(modifier = Modifier.height(20.dp))
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                    thickness = 2.dp,
+                    color = Color.Black.copy(alpha = 0.5f)
+                )
+            }
 
-                // 3. ACTION BUTTONS
-                item {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        Spacer(modifier = Modifier.height(13.dp))
-                        ActionCard(
-                            "FOOD",
-                            R.drawable.ic_food,
-                            Color(0xFFF4B79E),
-                            Color(0xFFFFF3E0),
-                            onFoodClick,
-                            Modifier.fillMaxWidth()
-                        )
-                        ActionCard(
-                            "WEIGHT",
-                            R.drawable.ic_scale,
-                            Color(0xFFF8BBD0),
-                            Color(0xFFFFEBEE),
-                            onWeightClick,
-                            Modifier.fillMaxWidth()
-                        )
-                        ActionCard(
-                            "BODY",
-                            R.drawable.ic_body,
-                            Color(0xFFA0D2F5),
-                            Color(0xFFE3F2FD),
-                            onBodyClick,
-                            Modifier.fillMaxWidth()
-                        )
-                        ActionCard(
-                            "NAVIGATION",
-                            R.drawable.ic_map,
-                            Color(0xFFB8DC9E),
-                            Color(0xFFE8F5E9),
-                            onNavClick,
-                            Modifier.fillMaxWidth()
-                        )
-                        ActionCard(
-                            "GALLERY",
-                            R.drawable.ic_gallery,
-                            Color(0xFFCE93D8),
-                            Color(0xFFD1C4E9),
-                            onGalleryClick,
-                            Modifier.fillMaxWidth()
-                        )
-                    }
+            // 3. ACTION BUTTONS
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                ) {
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    ActionCard(
+                        title = "Food Database",
+                        subtitle = "Track Calories • Macros",
+                        iconRes = R.drawable.ic_food,
+                        backgroundRes = R.drawable.img_food,
+                        iconColor = Color(0xFFFF6D00),
+                        onClick = onFoodClick
+                    )
+
+                    ActionCard(
+                        title = "Weight Log",
+                        subtitle = "Logs • Trends • Chart",
+                        iconRes = R.drawable.ic_scale,
+                        backgroundRes = R.drawable.img_scale,
+                        iconColor = Color(0xFF00BFA5),
+                        onClick = onWeightClick
+                    )
+
+                    ActionCard(
+                        title = "Body Exercise",
+                        subtitle = "Workouts • Full Body",
+                        iconRes = R.drawable.ic_body,
+                        backgroundRes = R.drawable.img_body,
+                        iconColor = Color(0xFF7E57C2),
+                        onClick = onBodyClick
+                    )
+
+                    ActionCard(
+                        title = "Navigation",
+                        subtitle = "Gyms • Restaurants • Stores",
+                        iconRes = R.drawable.ic_map,
+                        backgroundRes = R.drawable.img_map,
+                        iconColor = Color(0xFF43A047),
+                        onClick = onNavClick
+                    )
+
+                    ActionCard(
+                        title = "My Gallery",
+                        subtitle = "Your Progress Photos",
+                        iconRes = R.drawable.ic_gallery,
+                        backgroundRes = R.drawable.img_gallery,
+                        iconColor = Color(0xFF2979FF),
+                        onClick = onGalleryClick
+                    )
+                    Spacer(modifier = Modifier.height(5.dp))
                 }
             }
         }
     }
+}

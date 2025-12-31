@@ -156,7 +156,7 @@ fun AboutScreenContent(onBack: () -> Unit) {
             // 2. TEXT
             EntranceAnimation(delay = 100, name = "Title") {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Coach 360", fontFamily = Poppins, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, color = Color(0xFF1976D2))
+                    Text("Coach 360", fontFamily = Poppins, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, color = Color.Black)
 
                     val version = remember { getAppVersionSafe(context) }
                     Surface(

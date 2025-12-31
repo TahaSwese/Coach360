@@ -17,7 +17,7 @@
 
         <activity
             android:name=".ui.dashboard.MainActivity"
-            android:exported="false"
+            android:exported="true"
             android:theme="@style/Theme.Coach360" />
         <activity
             android:name=".ui.welcome.WelcomeOne"

@@ -65,6 +65,7 @@ import java.io.File
 import java.io.FileOutputStream
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.PlatformTextStyle
 
 
@@ -274,52 +275,91 @@ fun SelectionCard(
 @Composable
 fun ActionCard(
     title: String,
+    subtitle: String,
     @DrawableRes iconRes: Int,
-    color: Color, // This is for the icon's colored circle
-    backgroundColor: Color, // This is for the card's background
+    @DrawableRes backgroundRes: Int,
+    iconColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    Card(
         onClick = onClick,
-        modifier = modifier.height(85.dp), // Set a fixed height for consistency
-        shape = RoundedCornerShape(30.dp),
-        color = backgroundColor, // Use the new soft background color
-        shadowElevation = 2.dp
+        modifier = modifier
+            .fillMaxWidth()
+            .height(160.dp),
+        shape = RoundedCornerShape(24.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            // Text on the left
-            Text(
-                text = title,
-                fontFamily = Poppins,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 1.5.sp,
-                fontSize = 21.sp,
-                color = Color.Black.copy(alpha = 0.8f)
+        Box(modifier = Modifier.fillMaxSize()) {
+            // 1. BACKGROUND IMAGE
+            Image(
+                painter = painterResource(id = backgroundRes),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
             )
 
-            // Icon in a circle on the right
+            // 2. GRADIENT OVERLAY (Darker at bottom for text)
             Box(
                 modifier = Modifier
-                    .size(56.dp) //  size for the circle
-                    .background(color, CircleShape), // Use the strong color here
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Black.copy(alpha = 0.1f),
+                                Color.Black.copy(alpha = 0.6f),
+                                Color.Black.copy(alpha = 0.9f)
+                            ),
+                            startY = 100f
+                        )
+                    )
+            )
+
+            // 3. ICON CONTAINER (Solid White to make the color pop)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(16.dp)
+                    .size(50.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.95f)), // <--- Almost solid white
                 contentAlignment = Alignment.Center
             ) {
-                Image(
+                Icon(
                     painter = painterResource(id = iconRes),
-                    contentDescription = title,
-                    modifier = Modifier.size(32.dp) // icon size
+                    contentDescription = null,
+                    tint = iconColor, // <--- 4. Apply the vibrant color here
+                    modifier = Modifier.size(28.dp) // Slightly bigger icon
+                )
+            }
+
+            // 4. TEXT CONTENT
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(20.dp)
+            ) {
+                Text(
+                    text = title.uppercase(),
+                    fontFamily = Poppins,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 24.sp,
+                    color = Color.White,
+                    letterSpacing = 1.sp
+                )
+                Text(
+                    text = subtitle,
+                    fontFamily = Poppins,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp,
+                    color = Color.White.copy(alpha = 0.9f)
                 )
             }
         }
     }
 }
+
 @Composable
 fun ActionTile(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp, modifier = modifier.height(80.dp)) {
@@ -532,13 +572,6 @@ fun DashboardTopBar(
             val isArabic = username.any { it in '\u0600'..'\u06FF' }
             Column {
                 Text(
-                    text = "Welcome",
-                    fontFamily = Poppins,
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 18.sp,
-                    color = Color.Black,
-                )
-                Text(
                     text = username.ifEmpty { "User" },
                     fontFamily = if (isArabic) NotoSansArabic else Poppins,
                     fontWeight = FontWeight.Bold,
@@ -548,7 +581,6 @@ fun DashboardTopBar(
                     style = LocalTextStyle.current.copy(platformStyle = PlatformTextStyle(includeFontPadding = false))
                 )
             }
-
             Spacer(modifier = Modifier.weight(1f))
 
             // Settings Icon
@@ -579,12 +611,12 @@ fun BottomNavIcon(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    // 1. Define Colors
-    val activeColor = Color(0xFFFF9800)
+    // 1. Colors
+    val activeColor = Color(0xFFFF5722)
     val inactiveColor = Color.Black
 
     val circleBackgroundColor = if (isSelected) {
-        activeColor.copy(alpha = 0.20f) // opacity
+        activeColor.copy(alpha = 0.15f)
     } else {
         Color.Transparent
     }
@@ -593,21 +625,25 @@ fun BottomNavIcon(
     val fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold
 
     Column(
+        modifier = Modifier.requiredHeight(56.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = Modifier
-            .clickable(
-                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                indication = null
-            ) { onClick() }
-            .padding(4.dp)
+        verticalArrangement = Arrangement.Center
     ) {
-        // 3. THE CIRCULAR BOX WRAPPER
+        Box(
+            modifier = Modifier
+                .width(40.dp)
+                .height(3.dp)
+                .clip(RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp))
+                .background(if (isSelected) activeColor else Color.Transparent)
+        )
+
+
+        // 3. ICON
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .height(34.dp)  // Height of the circle
-                .width(50.dp)   // Width (Oval/Pill shape) - Change to 34.dp if you want a perfect circle
+                .height(34.dp)
+                .width(54.dp)
                 .clip(CircleShape)
                 .background(circleBackgroundColor)
         ) {
@@ -615,20 +651,30 @@ fun BottomNavIcon(
                 painter = painterResource(id = iconRes),
                 contentDescription = label,
                 tint = contentColor,
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(26.dp)
             )
         }
-        // 4. Label
+
+        Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = label,
             fontFamily = Poppins,
             fontSize = 11.sp,
+            lineHeight = 11.sp,
             fontWeight = fontWeight,
             color = contentColor,
-            letterSpacing = 0.5.sp
+            maxLines = 1,
+            letterSpacing = 0.5.sp,
+            textAlign = TextAlign.Center,
+            style = LocalTextStyle.current.copy(
+                platformStyle = PlatformTextStyle(
+                    includeFontPadding = false
+                )
+            )
         )
     }
 }
+
 @Composable
 fun CoachBottomBar(
     currentScreen: BottomNavScreen,
@@ -640,42 +686,43 @@ fun CoachBottomBar(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .height(75.dp),
+            .height(82.dp),
         color = Color.White,
         shadowElevation = 16.dp
     ) {
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            BottomNavIcon(
-                iconRes = R.drawable.ic_home,
-                label = "Home",
-                isSelected = currentScreen == BottomNavScreen.HOME,
-                onClick = onHomeClick
+        Column(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(Color(0xFFE2E2E2))
             )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // HOME
+                Box(modifier = Modifier.weight(1f).fillMaxHeight().clickable { onHomeClick() }, contentAlignment = Alignment.Center) {
+                    BottomNavIcon(R.drawable.ic_home, "Home", currentScreen == BottomNavScreen.HOME, onClick = {})
+                }
 
-            BottomNavIcon(
-                iconRes = R.drawable.ic_reports,
-                label = "Reports",
-                isSelected = currentScreen == BottomNavScreen.REPORTS,
-                onClick = onReportsClick
-            )
+                // REPORTS
+                Box(modifier = Modifier.weight(1f).fillMaxHeight().clickable { onReportsClick() }, contentAlignment = Alignment.Center) {
+                    BottomNavIcon(R.drawable.ic_reports, "Reports", currentScreen == BottomNavScreen.REPORTS, onClick = {})
+                }
 
-            BottomNavIcon(
-                iconRes = R.drawable.ic_chef,
-                label = "AI Chef",
-                isSelected = currentScreen == BottomNavScreen.CHEF,
-                onClick = onChefClick
-            )
+                // CHEF
+                Box(modifier = Modifier.weight(1f).fillMaxHeight().clickable { onChefClick() }, contentAlignment = Alignment.Center) {
+                    BottomNavIcon(R.drawable.ic_chef, "AI Chef", currentScreen == BottomNavScreen.CHEF, onClick = {})
+                }
 
-            BottomNavIcon(
-                iconRes = R.drawable.ic_about,
-                label = "About",
-                isSelected = currentScreen == BottomNavScreen.ABOUT,
-                onClick = onAboutClick
-            )
+                // ABOUT
+                Box(modifier = Modifier.weight(1f).fillMaxHeight().clickable { onAboutClick() }, contentAlignment = Alignment.Center) {
+                    BottomNavIcon(R.drawable.ic_about, "About", currentScreen == BottomNavScreen.ABOUT, onClick = {})
+                }
+            }
         }
     }
 }
