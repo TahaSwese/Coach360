@@ -56,7 +56,7 @@ fun HorizontalProgressBar(
     )
 
     LaunchedEffect(Unit) {
-        delay(100)
+        delay(300)
         isVisible = true
     }
 

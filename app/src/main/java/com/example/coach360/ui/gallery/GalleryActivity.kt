@@ -7,6 +7,7 @@ import androidx.exifinterface.media.ExifInterface
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -53,6 +54,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.rememberAsyncImagePainter
+import com.example.coach360.R
 import com.example.coach360.data.gallery.ProgressPhotoEntity
 import com.example.coach360.ui.components.BluePrimary
 import com.example.coach360.ui.components.LightGrayBg
@@ -68,8 +70,15 @@ import java.util.Locale
 class GalleryActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        onBackPressedDispatcher.addCallback(this) {
+            finish()
+            @Suppress("DEPRECATION")
+            overridePendingTransition(com.example.coach360.R.anim.fade_in, R.anim.fade_out)
+        }
+
         setContent {
-            GalleryScreen(onBack = { finish() })
+            GalleryScreen(onBack = { onBackPressedDispatcher.onBackPressed() })
         }
     }
 }

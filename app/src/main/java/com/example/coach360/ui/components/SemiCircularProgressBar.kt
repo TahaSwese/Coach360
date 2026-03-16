@@ -15,7 +15,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -29,38 +28,48 @@ fun SemiCircularProgressBar(
     strokeWidth: Dp = 45.dp,
     flowSpeedDuration: Int = 1500
 ) {
-    // STATE: Control when animations actually start
-    var animationPlayed by remember { mutableStateOf(false) }
+    // STATE: "isReady" acts as a gate.
+    // We keep it false initially so the View renders simply (static gray arc).
+    var isReady by remember { mutableStateOf(false) }
 
-    // 1. Percentage Animation (Growth)
-    // We only animate to 'percentage' if animationPlayed is true, otherwise 0f
+    // OPTIMIZATION 1: Animation Control
+    // We only trigger the float animation logic once 'isReady' is true.
+    // This stops the internal animators from stealing CPU cycles during the Activity Entry.
     val currentPercentage by animateFloatAsState(
-        targetValue = if (animationPlayed) percentage else 0f,
+        targetValue = if (isReady) percentage else 0f,
         animationSpec = tween(
             durationMillis = 1000,
-            delayMillis = 0, // No extra delay here, the LaunchEffect handles it
+            // We removed delayMillis here because we handle the master delay below
             easing = FastOutSlowInEasing
         ),
         label = "fillAnim"
     )
 
-    // 2. The Flow Animation (Infinite "Water" Effect)
+    // OPTIMIZATION 2: Lazy Infinite Transition
+    // Infinite animations are heavy. We only start the engine when 'isReady' is true.
     val infiniteTransition = rememberInfiniteTransition(label = "waterFlow")
-    val offsetProgress by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = flowSpeedDuration, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "gradientOffset"
-    )
 
-    // STARTUP DELAY: This fixes the lag.
-    // We wait 300ms (screen entry time) before triggering any heavy graphics.
+    val offsetProgress by if (isReady) {
+        infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = flowSpeedDuration, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "gradientOffset"
+        )
+    } else {
+        // Return a static 0f state while waiting, saving calculation power
+        remember { mutableFloatStateOf(0f) }
+    }
+
+    // OPTIMIZATION 3: Startup Delay
+    // We wait 350ms (typical Activity slide-in time is 300ms).
+    // This ensures the screen transition finishes COMPLETELY before we start drawing heavy gradients.
     LaunchedEffect(Unit) {
-        delay(100)
-        animationPlayed = true
+        delay(300)
+        isReady = true
     }
 
     // Calculate dynamic canvas height to prevent clipping
@@ -89,6 +98,7 @@ fun SemiCircularProgressBar(
             )
 
             // A. Draw the Static Background (Light Gray Track)
+            // This is cheap to draw, so we can do it immediately upon creation.
             drawArc(
                 color = Color.LightGray.copy(alpha = 0.5f),
                 startAngle = 180f,
@@ -99,8 +109,10 @@ fun SemiCircularProgressBar(
                 topLeft = topLeft
             )
 
-            // Only draw the expensive gradient if we have progress to show
-            if (currentPercentage > 0f) {
+            // OPTIMIZATION 4: Render Guard
+            // Only creating the heavy Gradient Brush if we actually have visible progress (>0)
+            if (currentPercentage > 0.01f) {
+
                 // B. Prepare the "Flowing" Gradient Brush
                 val gradientColors = listOf(
                     Color(0xFFFFA000), // Orange (Start)
@@ -109,8 +121,12 @@ fun SemiCircularProgressBar(
                 )
 
                 val gradientWidth = size.width
+
+                // Optimized math calculation
                 val currentOffset = gradientWidth * offsetProgress
 
+                // Creating a Brush is an expensive operation in Compose canvas.
+                // We minimize it by strictly bounding when this block runs.
                 val brush = Brush.linearGradient(
                     colors = gradientColors,
                     start = Offset(x = currentOffset, y = 0f),
@@ -133,10 +149,4 @@ fun SemiCircularProgressBar(
             }
         }
     }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun PreviewSemiCircularProgressBar() {
-    SemiCircularProgressBar(percentage = 75f)
 }

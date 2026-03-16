@@ -53,7 +53,7 @@ class NotificationsActivity : ComponentActivity() {
                 userStore = userStore,
                 onBack = {
                     finish()
-                    overridePendingTransition(R.anim.slide_in_bottom, R.anim.slide_out_top)
+                    overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                 }
             )
         }

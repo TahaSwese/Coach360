@@ -3,6 +3,7 @@ package com.example.coach360.ui.food
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -49,6 +50,12 @@ class FoodSearchScreen : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        onBackPressedDispatcher.addCallback(this) {
+            finish()
+            @Suppress("DEPRECATION")
+            overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+        }
+
         val database = AppDatabase.getDatabase(this)
         val userStore = UserStore(this)
         val factory = FoodViewModelFactory(database.foodDao(), userStore)
@@ -74,7 +81,7 @@ class FoodSearchScreen : ComponentActivity() {
                 foodList = searchResults,
                 isLoading = isLoading,
                 onSearchTriggered = { query -> viewModel.searchFoods(query) },
-                onNavigateBack = { finish() },
+                onNavigateBack = { onBackPressedDispatcher.onBackPressed() },
                 onFavoriteClick = { food -> viewModel.toggleFavorite(food) },
                 onAddClick = { },
                 onOpenFavorites = {

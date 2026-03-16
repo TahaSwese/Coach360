@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.coach360.R
@@ -31,6 +32,10 @@ import com.example.coach360.utils.CalorieEngine
 import com.example.coach360.utils.DayCycleManager
 import com.example.coach360.utils.UserData
 import com.example.coach360.utils.UserStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -40,11 +45,14 @@ class MainActivity : ComponentActivity() {
         val database = AppDatabase.getDatabase(this)
         DayCycleManager.checkAutomaticNewDay(this, userStore, database.dailyLogDao())
 
+        //Remove the annoying deprecation message
+        @Suppress("DEPRECATION")
+
         setContent {
             MaterialTheme {
                 val userState by userStore.userFlow.collectAsState(initial = UserData())
-                val targets = remember(userState) {
-                    CalorieEngine.calculateTargets(userState)
+                val targets by remember {
+                    derivedStateOf { CalorieEngine.calculateTargets(userState) }
                 }
                 val context = LocalContext.current
 
@@ -62,12 +70,15 @@ class MainActivity : ComponentActivity() {
                     targetFats = targets.fats,
 
                     onFoodClick = {
-                        context.startActivity(Intent(context, FoodSearchScreen::class.java))
-                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+                        CoroutineScope(Dispatchers.Main).launch {
+                            delay(50)
+                            context.startActivity(Intent(context, FoodSearchScreen::class.java))
+                            (context as? android.app.Activity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+                        }
                     },
                     onWeightClick = {
                         context.startActivity(Intent(context, WeightActivity::class.java))
-                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+                        (context as? android.app.Activity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                     },
                     onSettingsClick = {
                         context.startActivity(Intent(context, SettingsActivity::class.java))
@@ -91,11 +102,11 @@ class MainActivity : ComponentActivity() {
                     },
                     onNavClick = {
                         context.startActivity(Intent(context, NavigationActivity::class.java))
-                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+                        (context as? android.app.Activity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                     },
                     onGalleryClick = {
                         context.startActivity(Intent(context, GalleryActivity::class.java))
-                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+                        (context as? android.app.Activity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                     },
                     onAboutClick = {
                         val intent = Intent(context, AboutActivity::class.java)
@@ -142,12 +153,12 @@ fun MainDashboardScreen(
     Scaffold(
         containerColor = Color(0xFFF8F9FA),
         topBar = {
-            DashboardTopBar(
-                username = username,
-                profileImageUri = profileImageUri,
-                userIconRes = userIconRes,
-                onSettingsClick = onSettingsClick
-            )
+                DashboardTopBar(
+                    username = username,
+                    profileImageUri = profileImageUri,
+                    userIconRes = userIconRes,
+                    onSettingsClick = onSettingsClick
+                )
         },
         bottomBar = {
             CoachBottomBar(
@@ -215,7 +226,9 @@ fun MainDashboardScreen(
             // 2. MACROS
             item {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     HorizontalProgressBar(
@@ -303,5 +316,34 @@ fun MainDashboardScreen(
                 }
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun DashboardPreview() {
+    MaterialTheme{
+        MainDashboardScreen(
+            username = "User",
+            profileImageUri = null,
+            gender = "Male",
+            currentCalories = 1200,
+            targetCalories = 2500,
+            currentProtein = 70,
+            targetProtein = 150,
+            currentCarbs = 100,
+            targetCarbs = 200,
+            currentFats = 30,
+            targetFats = 60,
+            onFoodClick = {},
+            onAboutClick = {},
+            onWeightClick = {},
+            onSettingsClick = {},
+            onReportsClick = {},
+            onChefClick = {},
+            onBodyClick = {},
+            onNavClick = {},
+            onGalleryClick = {}
+        )
     }
 }

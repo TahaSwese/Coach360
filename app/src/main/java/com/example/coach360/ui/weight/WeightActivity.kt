@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -53,10 +54,17 @@ import nl.dionsegijn.konfetti.core.emitter.Emitter
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
+import com.example.coach360.R
 
 class WeightActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        onBackPressedDispatcher.addCallback(this) {
+            finish()
+            @Suppress("DEPRECATION")
+            overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+        }
 
         // 1. Dependencies
         val db = AppDatabase.getDatabase(this)
@@ -102,13 +110,10 @@ class WeightActivity : ComponentActivity() {
                 confettiParties = confettiState,
                 showDialog = showCelebrationDialog,
                 onDismissDialog = { showCelebrationDialog = false },
-                onBack = { finish() },
+                onBack = { onBackPressedDispatcher.onBackPressed() },
                 onSetGoal = { weightViewModel.setGoalWeight(it) },
                 onWeighIn = { weightViewModel.updateCurrentWeight(it) },
-                // NEW: End Day Handler
-                onEndDay = {
-                    DayCycleManager.manualEndDay(context, userStore, db.dailyLogDao())
-                }
+                onEndDay = { DayCycleManager.manualEndDay(context, userStore, db.dailyLogDao()) }
             )
         }
     }
@@ -139,7 +144,7 @@ fun WeightScreenContent(
     onBack: () -> Unit,
     onSetGoal: (Double) -> Unit,
     onWeighIn: (Double) -> Unit,
-    onEndDay: () -> Unit // NEW CALLBACK
+    onEndDay: () -> Unit
 ) {
     var showGoalInput by remember { mutableStateOf(false) }
     var showWeighInput by remember { mutableStateOf(false) }

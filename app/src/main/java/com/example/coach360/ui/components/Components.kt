@@ -67,6 +67,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import coil.compose.rememberAsyncImagePainter
 
 
@@ -541,34 +542,34 @@ fun ExerciseCard(
 @Composable
 fun DashboardTopBar(
     username: String,
-    profileImageUri: String?, // <--- New Parameter
+    profileImageUri: String?,
     @DrawableRes userIconRes: Int,
     onSettingsClick: () -> Unit
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(84.dp),
         color = Color.White,
-        shape = RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp),
-        shadowElevation = 10.dp
+        shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
+        shadowElevation = 8.dp
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(top = 8.dp, bottom = 10.dp, start = 24.dp, end = 24.dp),
+                .padding(horizontal = 20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Profile Image Logic
+            // --- Profile Image ---
             Box(
                 modifier = Modifier
-                    .size(58.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .border(1.dp, Color(0xFFEEEEEE), RoundedCornerShape(14.dp))
-                    .background(Color(0xFFF5F7FA)),
+                    .size(55.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .border(1.dp, Color(0xFFF0F0F0), RoundedCornerShape(12.dp))
+                    .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
                 if (!profileImageUri.isNullOrEmpty()) {
-                    // Load Custom Image
                     Image(
                         painter = rememberAsyncImagePainter(File(profileImageUri)),
                         contentDescription = "Profile",
@@ -576,53 +577,69 @@ fun DashboardTopBar(
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
-                    // Load Default Gender Icon
                     Image(
                         painter = painterResource(id = userIconRes),
                         contentDescription = "Profile",
-                        modifier = Modifier.size(52.dp)
+                        modifier = Modifier.size(38.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(18.dp))
 
-            // Username text
+            // --- Username ---
             val isArabic = username.any { it in '\u0600'..'\u06FF' }
-            Column {
+            Column(
+                modifier = Modifier.weight(1f),
+                // Force both texts to start at the top of the column
+                verticalArrangement = Arrangement.Top
+            ) {
+                Text(
+                    text = "Welcome",
+                    fontSize = 12.sp,
+                    fontFamily = Poppins,
+                    color = Color.Black,
+                    fontWeight = FontWeight.Medium
+                )
                 Text(
                     text = username.ifEmpty { "User" },
                     fontFamily = if (isArabic) NotoSansArabic else Poppins,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
+                    fontSize = 18.sp, // Slightly smaller text for better fit
                     color = Color.Black,
-                    lineHeight = 1.sp,
-                    style = LocalTextStyle.current.copy(platformStyle = PlatformTextStyle(includeFontPadding = false))
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    lineHeight = 20.sp,
+                    modifier = Modifier
+                        // 2. This is the magic fix:
+                        // If it's Arabic, we pull the text UP by 4dp to close the gap.
+                        .offset(y = if (isArabic) (-4).dp else 0.dp),
+                    style = LocalTextStyle.current.copy(
+                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                    )
                 )
             }
-            Spacer(modifier = Modifier.weight(1f))
 
-            // Settings Icon
+            // --- Settings Icon ---
             Surface(
                 onClick = onSettingsClick,
                 shape = CircleShape,
-                color = Color.Transparent,
-                modifier = Modifier
-                    .size(60.dp)
-                    .border(1.dp, Color(0xFFE0E0E0), CircleShape)
+                color = Color(0xFFF5F7FA), // Light background to make the button distinct
+                modifier = Modifier.size(44.dp) // Matches the scale of the profile pic
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Image(
                         painter = painterResource(id = R.drawable.ic_settings),
                         contentDescription = "Settings",
-                        modifier = Modifier.size(42.dp),
-                        alpha = 0.7f
+                        modifier = Modifier.size(38.dp), // Industry standard icon size
+                        alpha = 0.8f
                     )
                 }
             }
         }
     }
 }
+
 @Composable
 fun BottomNavIcon(
     @DrawableRes iconRes: Int,

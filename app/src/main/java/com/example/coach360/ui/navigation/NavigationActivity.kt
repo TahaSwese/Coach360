@@ -2,6 +2,7 @@ package com.example.coach360.ui.navigation
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -27,8 +28,15 @@ import com.example.coach360.utils.NavigationManager // The logic we made in Step
 class NavigationActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        onBackPressedDispatcher.addCallback(this) {
+            finish()
+            @Suppress("DEPRECATION")
+            overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+        }
+
         setContent {
-            NavigationScreen(onBack = { finish() })
+            NavigationScreen(onBack = { onBackPressedDispatcher.onBackPressed() })
         }
     }
 }

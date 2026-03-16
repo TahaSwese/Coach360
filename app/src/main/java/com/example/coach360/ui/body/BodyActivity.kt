@@ -3,6 +3,7 @@ package com.example.coach360.ui.body
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -35,8 +36,13 @@ import com.example.coach360.ui.components.Poppins
 class BodyActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        onBackPressedDispatcher.addCallback(this) {
+            finish()
+            @Suppress("DEPRECATION")
+            overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+        }
         setContent {
-            BodyScreen(onBack = { finish() })
+            BodyScreen(onBack = { onBackPressedDispatcher.onBackPressed() })
         }
     }
 }

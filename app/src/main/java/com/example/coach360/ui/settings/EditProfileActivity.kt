@@ -87,7 +87,7 @@ class EditProfileActivity : ComponentActivity() {
                 userData = userState.value,
                 onBack = {
                     finish()
-                    overridePendingTransition(R.anim.slide_in_bottom, R.anim.slide_out_top)
+                    overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                 },
                 onUpdate = { updatedData ->
                     lifecycleScope.launch {
