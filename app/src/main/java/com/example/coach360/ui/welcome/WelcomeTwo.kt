@@ -11,6 +11,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -379,30 +384,85 @@ fun SimpleNumberPickerDialog(
     var selectedValue by remember { mutableIntStateOf(currentValue) }
 
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(16.dp), color = Color.White) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(16.dp)) {
-                Text(text = title, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = TextDark)
-                Spacer(modifier = Modifier.height(16.dp))
+        Surface(shape = RoundedCornerShape(20.dp), color = Color.White) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
+                Text(text = title, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = TextDark, fontFamily = Quicksand)
+                Spacer(modifier = Modifier.height(24.dp))
 
-                // Wrap Android View NumberPicker
-                AndroidView(
-                    modifier = Modifier.fillMaxWidth(),
-                    factory = { context ->
-                        NumberPicker(context).apply {
-                            minValue = range.first
-                            maxValue = range.last
-                            value = selectedValue
-                            wrapSelectorWheel = false
-                            setOnValueChangedListener { _, _, newVal -> selectedValue = newVal }
-                            descendantFocusability = NumberPicker.FOCUS_BLOCK_DESCENDANTS
+                // Custom Compose Scrolling Picker
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(150.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val listState = rememberLazyListState(initialFirstVisibleItemIndex = maxOf(0, currentValue - range.first))
+                    
+                    LaunchedEffect(listState) {
+                        snapshotFlow {
+                            val layoutInfo = listState.layoutInfo
+                            val center = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2
+                            layoutInfo.visibleItemsInfo.minByOrNull {
+                                kotlin.math.abs((it.offset + it.size / 2) - center)
+                            }?.index
+                        }.collect { index ->
+                            if (index != null) {
+                                val itemsList = (range.first..range.last).toList()
+                                if (index in itemsList.indices) {
+                                    selectedValue = itemsList[index]
+                                }
+                            }
                         }
-                    },
-                    update = { view ->
-                        // Force cleanups if needed
                     }
-                )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                    // The items
+                    LazyColumn(
+                        state = listState,
+                        flingBehavior = rememberSnapFlingBehavior(lazyListState = listState),
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        contentPadding = PaddingValues(vertical = 55.dp)
+                    ) {
+                        items((range.first..range.last).toList()) { item ->
+                            val isSelected = item == selectedValue
+                            
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .padding(vertical = 8.dp)
+                                    .clickable { selectedValue = item }
+                            ) {
+                                if (isSelected) {
+                                    Box(modifier = Modifier.width(30.dp).height(2.dp).background(BluePrimary, RoundedCornerShape(1.dp)))
+                                } else {
+                                    Box(modifier = Modifier.width(12.dp).height(2.dp).background(Color.Transparent))
+                                }
+                                Spacer(modifier = Modifier.width(16.dp))
+                                Text(
+                                    text = item.toString(),
+                                    fontSize = if (isSelected) 28.sp else 20.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (isSelected) BluePrimary else Color.Gray,
+                                    fontFamily = Poppins,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.widthIn(min = 50.dp)
+                                )
+                                Spacer(modifier = Modifier.width(16.dp))
+                                if (isSelected) {
+                                    Box(modifier = Modifier.width(30.dp).height(2.dp).background(BluePrimary, RoundedCornerShape(1.dp)))
+                                } else {
+                                    Box(modifier = Modifier.width(12.dp).height(2.dp).background(Color.Transparent))
+                                }
+                            }
+                        }
+                    }
+                    
+                    // Highlight bar overlays
+                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color.LightGray).align(Alignment.TopCenter).offset(y = 50.dp))
+                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color.LightGray).align(Alignment.BottomCenter).offset(y = (-50).dp))
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
                 PrimaryButton(text = "Confirm", onClick = { onConfirm(selectedValue) })
             }
         }
@@ -420,43 +480,143 @@ fun FeetInchesPickerDialog(
     var selectedInches by remember { mutableIntStateOf(inches) }
 
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(16.dp), color = Color.White) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(16.dp)) {
-                Text(text = "Height (Imperial)", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                Spacer(modifier = Modifier.height(16.dp))
+        Surface(shape = RoundedCornerShape(20.dp), color = Color.White) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
+                Text(text = "Height (Imperial)", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = TextDark, fontFamily = Quicksand)
+                Spacer(modifier = Modifier.height(24.dp))
 
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    // Feet Picker
-                    AndroidView(
-                        modifier = Modifier.weight(1f),
-                        factory = { context ->
-                            NumberPicker(context).apply {
-                                minValue = 3
-                                maxValue = 8
-                                value = selectedFeet
-                                setOnValueChangedListener { _, _, v -> selectedFeet = v }
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(150.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    
+                    // --- Feet Picker ---
+                    Box(modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                        val feetListState = rememberLazyListState(initialFirstVisibleItemIndex = maxOf(0, selectedFeet - 3))
+                        
+                        LaunchedEffect(feetListState) {
+                            snapshotFlow {
+                                val layoutInfo = feetListState.layoutInfo
+                                val center = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2
+                                layoutInfo.visibleItemsInfo.minByOrNull {
+                                    kotlin.math.abs((it.offset + it.size / 2) - center)
+                                }?.index
+                            }.collect { index ->
+                                if (index != null) {
+                                    val itemsList = (3..8).toList()
+                                    if (index in itemsList.indices) {
+                                        selectedFeet = itemsList[index]
+                                    }
+                                }
                             }
                         }
-                    )
-                    Text("Ft", modifier = Modifier.align(Alignment.CenterVertically))
-                    Spacer(modifier = Modifier.width(8.dp))
 
-                    // Inch Picker
-                    AndroidView(
-                        modifier = Modifier.weight(1f),
-                        factory = { context ->
-                            NumberPicker(context).apply {
-                                minValue = 0
-                                maxValue = 11
-                                value = selectedInches
-                                setOnValueChangedListener { _, _, v -> selectedInches = v }
+                        LazyColumn(
+                            state = feetListState, 
+                            flingBehavior = rememberSnapFlingBehavior(lazyListState = feetListState),
+                            horizontalAlignment = Alignment.CenterHorizontally, 
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(vertical = 55.dp)
+                        ) {
+                            items((3..8).toList()) { f ->
+                                val isSelected = f == selectedFeet
+                                
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(vertical = 8.dp).clickable { selectedFeet = f }
+                                ) {
+                                    if (isSelected) {
+                                        Box(modifier = Modifier.width(20.dp).height(2.dp).background(BluePrimary, RoundedCornerShape(1.dp)))
+                                    } else {
+                                        Box(modifier = Modifier.width(8.dp).height(2.dp).background(Color.Transparent))
+                                    }
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Text(
+                                        text = f.toString(),
+                                        fontSize = if (isSelected) 28.sp else 20.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                        color = if (isSelected) BluePrimary else Color.Gray,
+                                        fontFamily = Poppins,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.widthIn(min = 34.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    if (isSelected) {
+                                        Box(modifier = Modifier.width(20.dp).height(2.dp).background(BluePrimary, RoundedCornerShape(1.dp)))
+                                    } else {
+                                        Box(modifier = Modifier.width(8.dp).height(2.dp).background(Color.Transparent))
+                                    }
+                                }
                             }
                         }
-                    )
-                    Text("in", modifier = Modifier.align(Alignment.CenterVertically))
+                    }
+                    Text("ft", fontWeight = FontWeight.Bold, color = TextDark, modifier = Modifier.padding(end = 16.dp))
+                    
+                    // --- Inches Picker ---
+                    Box(modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                        val inchesListState = rememberLazyListState(initialFirstVisibleItemIndex = maxOf(0, selectedInches))
+                        
+                        LaunchedEffect(inchesListState) {
+                            snapshotFlow {
+                                val layoutInfo = inchesListState.layoutInfo
+                                val center = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2
+                                layoutInfo.visibleItemsInfo.minByOrNull {
+                                    kotlin.math.abs((it.offset + it.size / 2) - center)
+                                }?.index
+                            }.collect { index ->
+                                if (index != null) {
+                                    val itemsList = (0..11).toList()
+                                    if (index in itemsList.indices) {
+                                        selectedInches = itemsList[index]
+                                    }
+                                }
+                            }
+                        }
+
+                        LazyColumn(
+                            state = inchesListState, 
+                            flingBehavior = rememberSnapFlingBehavior(lazyListState = inchesListState),
+                            horizontalAlignment = Alignment.CenterHorizontally, 
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(vertical = 55.dp)
+                        ) {
+                            items((0..11).toList()) { i ->
+                                val isSelected = i == selectedInches
+                                
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(vertical = 8.dp).clickable { selectedInches = i }
+                                ) {
+                                    if (isSelected) {
+                                        Box(modifier = Modifier.width(20.dp).height(2.dp).background(BluePrimary, RoundedCornerShape(1.dp)))
+                                    } else {
+                                        Box(modifier = Modifier.width(8.dp).height(2.dp).background(Color.Transparent))
+                                    }
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Text(
+                                        text = i.toString(),
+                                        fontSize = if (isSelected) 28.sp else 20.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                        color = if (isSelected) BluePrimary else Color.Gray,
+                                        fontFamily = Poppins,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.widthIn(min = 34.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    if (isSelected) {
+                                        Box(modifier = Modifier.width(20.dp).height(2.dp).background(BluePrimary, RoundedCornerShape(1.dp)))
+                                    } else {
+                                        Box(modifier = Modifier.width(8.dp).height(2.dp).background(Color.Transparent))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Text("in", fontWeight = FontWeight.Bold, color = TextDark)
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(24.dp))
                 PrimaryButton(text = "Confirm", onClick = { onConfirm(selectedFeet, selectedInches) })
             }
         }

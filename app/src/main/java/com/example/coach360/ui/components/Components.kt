@@ -644,50 +644,56 @@ fun DashboardTopBar(
 fun BottomNavIcon(
     @DrawableRes iconRes: Int,
     label: String,
-    isSelected: Boolean,
-    onClick: () -> Unit
+    isSelected: Boolean
 ) {
     // 1. Colors
     val activeColor = Color(0xFFFF5722)
-    val inactiveColor = Color.Black
+    val inactiveColor = Color.Gray
 
-    val circleBackgroundColor = if (isSelected) {
-        activeColor.copy(alpha = 0.15f)
-    } else {
-        Color.Transparent
-    }
+    val circleBackgroundColor by androidx.compose.animation.animateColorAsState(
+        targetValue = if (isSelected) activeColor.copy(alpha = 0.15f) else Color.Transparent,
+        label = "circleBg"
+    )
 
-    val contentColor = if (isSelected) activeColor else inactiveColor
-    val fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold
+    val contentColor by androidx.compose.animation.animateColorAsState(
+        targetValue = if (isSelected) activeColor else inactiveColor,
+        label = "contentColor"
+    )
+    
+    val indicatorWidth by androidx.compose.animation.core.animateDpAsState(
+        targetValue = if (isSelected) 32.dp else 0.dp,
+        label = "indicator"
+    )
 
     Column(
-        modifier = Modifier.requiredHeight(56.dp),
+        modifier = Modifier.wrapContentHeight(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Box(
             modifier = Modifier
-                .width(40.dp)
+                .width(indicatorWidth)
                 .height(3.dp)
-                .clip(RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp))
-                .background(if (isSelected) activeColor else Color.Transparent)
+                .clip(RoundedCornerShape(50))
+                .background(activeColor)
         )
 
+        Spacer(modifier = Modifier.height(6.dp))
 
         // 3. ICON
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .height(34.dp)
+                .height(32.dp)
                 .width(54.dp)
-                .clip(CircleShape)
+                .clip(RoundedCornerShape(16.dp))
                 .background(circleBackgroundColor)
         ) {
             Icon(
                 painter = painterResource(id = iconRes),
                 contentDescription = label,
                 tint = contentColor,
-                modifier = Modifier.size(26.dp)
+                modifier = Modifier.size(24.dp)
             )
         }
 
@@ -697,10 +703,10 @@ fun BottomNavIcon(
             fontFamily = Poppins,
             fontSize = 11.sp,
             lineHeight = 11.sp,
-            fontWeight = fontWeight,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             color = contentColor,
             maxLines = 1,
-            letterSpacing = 0.5.sp,
+            letterSpacing = 0.sp,
             textAlign = TextAlign.Center,
             style = LocalTextStyle.current.copy(
                 platformStyle = PlatformTextStyle(
@@ -722,57 +728,67 @@ fun CoachBottomBar(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .height(82.dp),
+            .height(76.dp),
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         color = Color.White,
-        shadowElevation = 16.dp
+        shadowElevation = 24.dp
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(Color(0xFFE2E2E2))
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                verticalAlignment = Alignment.CenterVertically
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 // HOME
                 Box(modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .clickable { onHomeClick() }, contentAlignment = Alignment.Center) {
-                    BottomNavIcon(R.drawable.ic_home, "Home", currentScreen == BottomNavScreen.HOME, onClick = {})
+                    .clickable(
+                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                        indication = null,
+                        onClick = onHomeClick
+                    ), contentAlignment = Alignment.Center) {
+                    BottomNavIcon(R.drawable.ic_home, "Home", currentScreen == BottomNavScreen.HOME)
                 }
 
                 // REPORTS
                 Box(modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .clickable { onReportsClick() }, contentAlignment = Alignment.Center) {
-                    BottomNavIcon(R.drawable.ic_reports, "Reports", currentScreen == BottomNavScreen.REPORTS, onClick = {})
+                    .clickable(
+                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                        indication = null,
+                        onClick = onReportsClick
+                    ), contentAlignment = Alignment.Center) {
+                    BottomNavIcon(R.drawable.ic_reports, "Reports", currentScreen == BottomNavScreen.REPORTS)
                 }
 
                 // CHEF
                 Box(modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .clickable { onChefClick() }, contentAlignment = Alignment.Center) {
-                    BottomNavIcon(R.drawable.ic_chef, "AI Chef", currentScreen == BottomNavScreen.CHEF, onClick = {})
+                    .clickable(
+                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                        indication = null,
+                        onClick = onChefClick
+                    ), contentAlignment = Alignment.Center) {
+                    BottomNavIcon(R.drawable.ic_chef, "AI Chef", currentScreen == BottomNavScreen.CHEF)
                 }
 
                 // ABOUT
                 Box(modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .clickable { onAboutClick() }, contentAlignment = Alignment.Center) {
-                    BottomNavIcon(R.drawable.ic_about, "About", currentScreen == BottomNavScreen.ABOUT, onClick = {})
+                    .clickable(
+                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                        indication = null,
+                        onClick = onAboutClick
+                    ), contentAlignment = Alignment.Center) {
+                    BottomNavIcon(R.drawable.ic_about, "About", currentScreen == BottomNavScreen.ABOUT)
                 }
             }
         }
-    }
 }
 @Composable
 fun PaginationBar(
