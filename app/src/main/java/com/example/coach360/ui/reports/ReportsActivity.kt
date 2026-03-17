@@ -21,7 +21,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.*
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -107,6 +111,10 @@ class ReportsActivity : ComponentActivity() {
             BackHandler {
                 navToHome()
             }
+
+            // TABS STATE
+            var selectedTab by remember { mutableStateOf(0) }
+            val tabs = listOf("Calories", "Weight", "Macros")
 
             // Data State for DATABASE logs
             var dbDailyLogs by remember { mutableStateOf<List<DailyLogEntity>>(emptyList()) }
@@ -217,50 +225,130 @@ class ReportsActivity : ComponentActivity() {
                         .verticalScroll(rememberScrollState())
                 ) {
 
-                    TimeRangeSelector(selectedRange) { selectedRange = it }
+                    if (selectedTab != 2) {
+                        TimeRangeSelector(selectedRange) { selectedRange = it }
+                    }
+
+                    // Custom TabRow
+                    TabRow(
+                        selectedTabIndex = selectedTab,
+                        containerColor = Color.White,
+                        contentColor = Color(0xFF1976D2),
+                        indicator = { tabPositions ->
+                            TabRowDefaults.Indicator(
+                                modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
+                                color = Color(0xFF1976D2),
+                                height = 3.dp
+                            )
+                        }
+                    ) {
+                        tabs.forEachIndexed { index, title ->
+                            Tab(
+                                selected = selectedTab == index,
+                                onClick = { selectedTab = index },
+                                text = { Text(title, fontFamily = Poppins, fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Medium) },
+                                unselectedContentColor = Color.Gray,
+                                selectedContentColor = Color(0xFF1976D2)
+                            )
+                        }
+                    }
 
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(20.dp)
                     ) {
-                        // CALORIE CHART
-                        ChartCard(title = "Calorie Intake Log", subtitle = selectedRange.label) {
-                            if (displayedCharts.isEmpty()) {
-                                EmptyState("No logs available")
-                            } else {
-                                ModernCalorieBarChart(displayedCharts)
+                        when (selectedTab) {
+                            0 -> { // CALORIES TAB
+                                ChartCard(title = "Calorie Intake Log", subtitle = selectedRange.label) {
+                                    if (displayedCharts.isEmpty()) {
+                                        EmptyState("No logs available")
+                                    } else {
+                                        ModernCalorieBarChart(displayedCharts)
+                                    }
+                                }
+                                
+                                if (displayedCharts.isNotEmpty()) {
+                                    SummaryStatsCalories(displayedCharts)
+                                }
+
+                                Spacer(modifier = Modifier.height(10.dp))
+
+                                Text(
+                                    text = "Food History",
+                                    fontFamily = Poppins,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 18.sp,
+                                    color = Color.Black
+                                )
+
+                                if (displayedFoods.isEmpty()) {
+                                    EmptyState("No foods recorded for this period")
+                                } else {
+                                    FoodHistoryList(displayedFoods)
+                                }
                             }
-                        }
+                            1 -> { // WEIGHT TAB
+                                ChartCard(title = "Weight Log", subtitle = selectedRange.label) {
+                                    if (displayedCharts.isEmpty()) {
+                                        EmptyState("No weight data available")
+                                    } else {
+                                        ModernWeightLineChart(displayedCharts)
+                                    }
+                                }
 
-                        // WEIGHT CHART
-                        ChartCard(title = "Weight Log", subtitle = selectedRange.label) {
-                            if (displayedCharts.isEmpty()) {
-                                EmptyState("No weight data available")
-                            } else {
-                                ModernWeightLineChart(displayedCharts)
+                                if (displayedCharts.isNotEmpty()) {
+                                    SummaryStatsWeight(displayedCharts)
+                                }
                             }
-                        }
+                            2 -> { // MACROS TAB
+                                var macroSelectedDate by remember { mutableStateOf(LocalDate.now()) }
+                                val dateStr = when (macroSelectedDate) {
+                                    LocalDate.now() -> "Today"
+                                    LocalDate.now().minusDays(1) -> "Yesterday"
+                                    else -> macroSelectedDate.format(DateTimeFormatter.ofPattern("MMM dd, yyyy", Locale.getDefault()))
+                                }
+                                
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = Color.White,
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 8.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        IconButton(onClick = { macroSelectedDate = macroSelectedDate.minusDays(1) }) {
+                                            Icon(Icons.Default.KeyboardArrowLeft, contentDescription = "Previous Day", tint = Color.Gray)
+                                        }
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Text("Day View", color = Color.Gray, fontSize = 12.sp, fontFamily = Poppins)
+                                                Spacer(modifier = Modifier.width(4.dp))
+                                                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(14.dp))
+                                            }
+                                            Text(dateStr, fontWeight = FontWeight.Bold, fontSize = 16.sp, fontFamily = Poppins, color = Color.Black)
+                                        }
+                                        IconButton(
+                                            onClick = { macroSelectedDate = macroSelectedDate.plusDays(1) },
+                                            enabled = macroSelectedDate.isBefore(LocalDate.now())
+                                        ) {
+                                            Icon(
+                                                Icons.Default.KeyboardArrowRight, 
+                                                contentDescription = "Next Day", 
+                                                tint = if (macroSelectedDate.isBefore(LocalDate.now())) Color.Gray else Color.LightGray
+                                            )
+                                        }
+                                    }
+                                }
 
-                        // STATS
-                        if (displayedCharts.isNotEmpty()) {
-                            SummaryStats(displayedCharts)
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // FOOD LIST
-                        Text(
-                            text = "Food History",
-                            fontFamily = Poppins,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
-                            color = Color.Black
-                        )
-
-                        if (displayedFoods.isEmpty()) {
-                            EmptyState("No foods recorded for this period")
-                        } else {
-                            FoodHistoryList(displayedFoods)
+                                val logForDate = allDailyLogs.find { it.date == macroSelectedDate.toString() }
+                                if (logForDate != null && (logForDate.carbs > 0 || logForDate.protein > 0 || logForDate.fats > 0)) {
+                                    MacrosPieChartTab(logForDate)
+                                } else {
+                                    EmptyState("No macro data available for $dateStr")
+                                }
+                            }
                         }
 
                         Spacer(modifier = Modifier.height(30.dp))
@@ -566,13 +654,25 @@ fun ModernCalorieBarChart(logs: List<DailyLogEntity>) {
 
 @SuppressLint("DefaultLocale")
 @Composable
-fun SummaryStats(logs: List<DailyLogEntity>) {
-    val weightLogs = logs.filter { it.weight > 0.1 }.sortedBy { it.date }
+fun SummaryStatsCalories(logs: List<DailyLogEntity>) {
     val calorieLogs = logs.filter { it.calories > 0 }
-
     val totalCals = calorieLogs.sumOf { it.calories }
     val avgCals = if (calorieLogs.isNotEmpty()) totalCals / calorieLogs.size else 0
 
+    Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp) {
+        Row(modifier = Modifier.padding(20.dp).fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Avg Daily Cals", fontSize = 12.sp, color = Color.Gray, fontFamily = Poppins)
+                Text("$avgCals", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1976D2))
+            }
+        }
+    }
+}
+
+@SuppressLint("DefaultLocale")
+@Composable
+fun SummaryStatsWeight(logs: List<DailyLogEntity>) {
+    val weightLogs = logs.filter { it.weight > 0.1 }.sortedBy { it.date }
     val startW = weightLogs.firstOrNull()?.weight ?: 0.0
     val endW = weightLogs.lastOrNull()?.weight ?: 0.0
     val diff = if (weightLogs.isNotEmpty()) endW - startW else 0.0
@@ -581,12 +681,7 @@ fun SummaryStats(logs: List<DailyLogEntity>) {
     val diffColor = if (diff <= 0) Color(0xFF4CAF50) else Color(0xFFE53935)
 
     Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp) {
-        Row(modifier = Modifier.padding(20.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Avg Daily Cals", fontSize = 12.sp, color = Color.Gray, fontFamily = Poppins)
-                Text("$avgCals", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1976D2))
-            }
-            Box(Modifier.width(1.dp).height(40.dp).background(Color.LightGray))
+        Row(modifier = Modifier.padding(20.dp).fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Weight Change", fontSize = 12.sp, color = Color.Gray, fontFamily = Poppins)
                 if (weightLogs.isEmpty()) {
@@ -596,6 +691,136 @@ fun SummaryStats(logs: List<DailyLogEntity>) {
                 }
             }
         }
+    }
+}
+
+// ----------------------------------------
+// NEW MACROS PIE CHART TAB
+// ----------------------------------------
+@Composable
+fun MacrosPieChartTab(log: DailyLogEntity) {
+    val carbs = log.carbs
+    val fat = log.fats
+    val protein = log.protein
+    val total = carbs + fat + protein
+
+    // Safety check
+    if (total <= 0) {
+        EmptyState("Log meals to start calculating macros")
+        return
+    }
+
+    val carbsPct = (carbs / total).toFloat() * 100f
+    val fatPct = (fat / total).toFloat() * 100f
+    val proteinPct = (protein / total).toFloat() * 100f
+
+    val carbsColor = Color(0xFF4A7EAE) // Muted Blue from image
+    val fatColor = Color(0xFFE55D52)    // Muted Red from image
+    val proteinColor = Color(0xFFA1CA47) // Muted Green from image
+
+    Column(
+        modifier = Modifier.fillMaxWidth().background(Color.White).padding(vertical = 30.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // Pie Chart
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(200.dp)) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val startAngle = -90f // Start from top
+                var currentAngle = startAngle
+
+                // Carbs arc
+                val carbsSweep = (carbsPct / 100f) * 360f
+                drawArc(color = carbsColor, startAngle = currentAngle, sweepAngle = carbsSweep, useCenter = true)
+                currentAngle += carbsSweep
+
+                // Protein arc (In the image, protein comes after carbs clockwise)
+                val proteinSweep = (proteinPct / 100f) * 360f
+                drawArc(color = proteinColor, startAngle = currentAngle, sweepAngle = proteinSweep, useCenter = true)
+                currentAngle += proteinSweep
+
+                // Fat arc
+                val fatSweep = (fatPct / 100f) * 360f
+                drawArc(color = fatColor, startAngle = currentAngle, sweepAngle = fatSweep, useCenter = true)
+                
+                // Draw text labels on the pie chart
+                val radius = size.width / 4 // Middle of the arc
+                
+                fun drawTextLabel(percentage: Int, startAngle: Float, sweepAngle: Float) {
+                    if (percentage < 3) return // Don't draw if too small
+                    val angleInRadians = (startAngle + sweepAngle / 2) * (Math.PI / 180)
+                    val x = center.x + radius * Math.cos(angleInRadians).toFloat()
+                    val y = center.y + radius * Math.sin(angleInRadians).toFloat()
+                    
+                    val textPaint = Paint().apply {
+                        color = android.graphics.Color.WHITE
+                        textSize = 36f
+                        textAlign = Paint.Align.CENTER
+                        isFakeBoldText = true
+                    }
+                    drawContext.canvas.nativeCanvas.drawText("${percentage}%", x, y + 10f, textPaint)
+                }
+                
+                var labelAngle = startAngle
+                drawTextLabel(carbsPct.toInt(), labelAngle, carbsSweep)
+                labelAngle += carbsSweep
+                drawTextLabel(proteinPct.toInt(), labelAngle, proteinSweep)
+                labelAngle += proteinSweep
+                drawTextLabel(fatPct.toInt(), labelAngle, fatSweep)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(30.dp))
+
+        // Legend and List Rows
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            
+            // Header Row
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Spacer(modifier = Modifier.weight(1f))
+                Text("Total", fontSize = 12.sp, color = Color.Gray, modifier = Modifier.weight(0.3f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                Text("Goal", fontSize = 12.sp, color = Color.Gray, modifier = Modifier.weight(0.3f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            }
+            
+            Spacer(modifier = Modifier.height(10.dp))
+            HorizontalDivider(color = Color(0xFFF1F5F9))
+
+            // Carbs Row
+            MacroListRow("Carbohydrates", carbs, carbsPct.toInt(), "40%", carbsColor)
+            HorizontalDivider(color = Color(0xFFF1F5F9))
+
+            // Fat Row
+            MacroListRow("Fat", fat, fatPct.toInt(), "30%", fatColor)
+            HorizontalDivider(color = Color(0xFFF1F5F9))
+
+            // Protein Row
+            MacroListRow("Protein", protein, proteinPct.toInt(), "30%", proteinColor)
+            HorizontalDivider(color = Color(0xFFF1F5F9))
+        }
+    }
+}
+
+@Composable
+fun MacroListRow(name: String, amount: Double, actualPct: Int, goalPct: String, color: Color) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Color Square
+        Box(modifier = Modifier.size(14.dp).background(color))
+        Spacer(modifier = Modifier.width(12.dp))
+        
+        // Name & Grams
+        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            Text(name, fontSize = 14.sp, color = Color(0xFF333333))
+            Spacer(modifier = Modifier.width(4.dp))
+            Text("(${amount.toInt()}g)", fontSize = 12.sp, color = Color.Gray)
+        }
+        
+        // Total %
+        Text("$actualPct%", fontSize = 14.sp, color = Color.Gray, modifier = Modifier.weight(0.3f).padding(top=2.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+        
+        // Goal %
+        Text(goalPct, fontSize = 14.sp, color = Color(0xFF5CA3D3), modifier = Modifier.weight(0.3f).padding(top=2.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
     }
 }
 @Composable
