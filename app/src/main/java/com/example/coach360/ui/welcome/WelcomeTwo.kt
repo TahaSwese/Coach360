@@ -2,7 +2,6 @@ package com.example.coach360.ui.welcome
 
 import android.content.Intent
 import android.os.Bundle
-import android.widget.NumberPicker
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
@@ -20,8 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -31,7 +28,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.lifecycleScope
 import com.example.coach360.R
@@ -48,8 +44,8 @@ class WelcomeTwo : ComponentActivity() {
         setContent {
             MaterialTheme {
                 WelcomeTwoScreen(
-                    onNext = { name, age, weight, height ->
-                        saveAndContinue(name, age, weight, height)
+                    onNext = { age, weight, height ->
+                        saveAndContinue(age, weight, height)
                     },
                     onBack = {
                         val intent = Intent(this, WelcomeOne::class.java)
@@ -66,12 +62,11 @@ class WelcomeTwo : ComponentActivity() {
         }
     }
 
-    private fun saveAndContinue(name: String, age: Int, weight: Double, height: Double) {
+    private fun saveAndContinue(age: Int, weight: Double, height: Double) {
         val userStore = UserStore(this)
         lifecycleScope.launch {
             userStore.updateUserData { current ->
                 current.copy(
-                    username = name,
                     age = age,
                     weight = weight,
                     height = height
@@ -94,32 +89,35 @@ class WelcomeTwo : ComponentActivity() {
 
 @Composable
 fun WelcomeTwoScreen(
-    onNext: (String, Int, Double, Double) -> Unit,
+    onNext: (Int, Double, Double) -> Unit,
     onBack: () -> Unit
 ) {
     // 1. UI State
-    var username by remember { mutableStateOf("") }
-    var showUsernameDialog by remember { mutableStateOf(false) }
     var age by remember { mutableStateOf<Int?>(null) }
     var showAgeDialog by remember { mutableStateOf(false) }
+
     var weight by remember { mutableStateOf<Int?>(null) }
     var weightUnit by remember { mutableStateOf("Kg") }
     var showWeightDialog by remember { mutableStateOf(false) }
     var showWeightUnitDialog by remember { mutableStateOf(false) }
+
     var heightVal by remember { mutableIntStateOf(0) } // For CM
     var heightFeet by remember { mutableIntStateOf(5) } // For FT
     var heightInches by remember { mutableIntStateOf(7) } // For IN
     var heightUnit by remember { mutableStateOf("Cm") }
     var showHeightDialog by remember { mutableStateOf(false) }
     var showHeightUnitDialog by remember { mutableStateOf(false) }
+
     // 2. Animation Trigger
     var startAnim by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(100) // Small buffer
         startAnim = true
     }
+
     // 3. Validation
-    val isFormValid = username.isNotEmpty() && age != null && weight != null && (heightVal > 0 || (heightFeet > 0 && heightUnit == "Ft"))
+    val isFormValid = age != null && weight != null && (heightVal > 0 || (heightFeet > 0 && heightUnit == "Ft"))
+
     // 4. Main Layout
     Box(modifier = Modifier
         .fillMaxSize()
@@ -157,28 +155,18 @@ fun WelcomeTwoScreen(
 
             StaggeredEnterAnimation(visible = startAnim, index = 1) {
                 Text(
-                    text = "Welcome aboard!",
+                    text = "Let's get your physical stats!",
                     fontFamily = Quicksand,
                     fontWeight = FontWeight.Bold,
                     fontSize = 22.sp,
-                    color = TextDark
+                    color = TextDark,
+                    textAlign = TextAlign.Center
                 )
             }
 
             Spacer(modifier = Modifier.height(28.dp))
 
             StaggeredEnterAnimation(visible = startAnim, index = 2) {
-                SelectorField(
-                    // Show the username if it's not empty, otherwise show the placeholder
-                    text = username.ifEmpty { "Enter your name" },
-                    onClick = { showUsernameDialog = true }
-                )
-            }
-
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            StaggeredEnterAnimation(visible = startAnim, index = 3) {
                 SelectorField(
                     text = age?.toString() ?: "Select Age",
                     onClick = { showAgeDialog = true }
@@ -187,7 +175,7 @@ fun WelcomeTwoScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            StaggeredEnterAnimation(visible = startAnim, index = 4) {
+            StaggeredEnterAnimation(visible = startAnim, index = 3) {
                 Row(modifier = Modifier.fillMaxWidth()) {
                     SelectorField(
                         text = weight?.toString() ?: "Weight",
@@ -207,7 +195,7 @@ fun WelcomeTwoScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            StaggeredEnterAnimation(visible = startAnim, index = 5) {
+            StaggeredEnterAnimation(visible = startAnim, index = 4) {
                 Row(modifier = Modifier.fillMaxWidth()) {
                     val heightText = if (heightUnit == "Cm") {
                         if (heightVal > 0) "$heightVal" else "Height"
@@ -219,14 +207,14 @@ fun WelcomeTwoScreen(
                         text = heightText,
                         onClick = { showHeightDialog = true },
                         modifier = Modifier.weight(0.7f),
-                        textAlign = TextAlign.Center // Add this line
+                        textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     SelectorField(
                         text = heightUnit,
                         onClick = { showHeightUnitDialog = true },
                         modifier = Modifier.weight(0.3f),
-                        textAlign = TextAlign.Center // And add this line
+                        textAlign = TextAlign.Center
                     )
                 }
             }
@@ -234,7 +222,7 @@ fun WelcomeTwoScreen(
             Spacer(modifier = Modifier.height(32.dp))
 
             // Navigation Buttons
-            StaggeredEnterAnimation(visible = startAnim, index = 6) {
+            StaggeredEnterAnimation(visible = startAnim, index = 5) {
                 Column {
                     PrimaryButton(
                         text = "Next",
@@ -244,7 +232,7 @@ fun WelcomeTwoScreen(
                             val finalWeight = if (weightUnit == "Lbs") (weight ?: 0) * 0.453592 else (weight ?: 0).toDouble()
                             val finalHeight = if (heightUnit == "Ft") ((heightFeet * 30.48) + (heightInches * 2.54)) else heightVal.toDouble()
 
-                            onNext(username, age ?: 18, finalWeight, finalHeight)
+                            onNext(age ?: 18, finalWeight, finalHeight)
                         }
                     )
                     Spacer(modifier = Modifier.height(14.dp))
@@ -255,50 +243,6 @@ fun WelcomeTwoScreen(
     }
 
     // --- Dialogs ---
-// --- Dialogs ---
-
-// Add this new dialog
-    if (showUsernameDialog) {
-        var tempUsername by remember { mutableStateOf(username) }
-        Dialog(onDismissRequest = { showUsernameDialog = false }) {
-            Surface(shape = RoundedCornerShape(16.dp), color = Color.White) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(20.dp)
-                ) {
-                    Text(
-                        text = "Enter your username",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp,
-                        color = TextDark
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    StandardTextField(
-                        value = tempUsername,
-                        onValueChange = { tempUsername = it },
-                        label = "Username"
-                    )
-                    Spacer(modifier = Modifier.height(20.dp))
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        SecondaryButton(
-                            text = "Cancel",
-                            onClick = { showUsernameDialog = false },
-                            modifier = Modifier.weight(1f)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        PrimaryButton(
-                            text = "Confirm",
-                            onClick = {
-                                username = tempUsername
-                                showUsernameDialog = false
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
-        }
-    }
 
     if (showAgeDialog) {
         SimpleNumberPickerDialog(
@@ -328,10 +272,10 @@ fun WelcomeTwoScreen(
 
     // Height Picker logic (Switches between Single picker for CM and Dual for FT)
     if (showHeightDialog) {
-        if (heightUnit == "Cm") { // <--- CORRECTED
+        if (heightUnit == "Cm") {
             SimpleNumberPickerDialog(
                 title = "Height (Cm)",
-                range =100..250,
+                range = 100..250,
                 currentValue = if (heightVal > 0) heightVal else 170,
                 onDismiss = { showHeightDialog = false },
                 onConfirm = {
@@ -397,7 +341,7 @@ fun SimpleNumberPickerDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     val listState = rememberLazyListState(initialFirstVisibleItemIndex = maxOf(0, currentValue - range.first))
-                    
+
                     LaunchedEffect(listState) {
                         snapshotFlow {
                             val layoutInfo = listState.layoutInfo
@@ -425,7 +369,7 @@ fun SimpleNumberPickerDialog(
                     ) {
                         items((range.first..range.last).toList()) { item ->
                             val isSelected = item == selectedValue
-                            
+
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
@@ -456,7 +400,7 @@ fun SimpleNumberPickerDialog(
                             }
                         }
                     }
-                    
+
                     // Highlight bar overlays
                     Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color.LightGray).align(Alignment.TopCenter).offset(y = 50.dp))
                     Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color.LightGray).align(Alignment.BottomCenter).offset(y = (-50).dp))
@@ -490,11 +434,11 @@ fun FeetInchesPickerDialog(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    
+
                     // --- Feet Picker ---
                     Box(modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                         val feetListState = rememberLazyListState(initialFirstVisibleItemIndex = maxOf(0, selectedFeet - 3))
-                        
+
                         LaunchedEffect(feetListState) {
                             snapshotFlow {
                                 val layoutInfo = feetListState.layoutInfo
@@ -513,15 +457,15 @@ fun FeetInchesPickerDialog(
                         }
 
                         LazyColumn(
-                            state = feetListState, 
+                            state = feetListState,
                             flingBehavior = rememberSnapFlingBehavior(lazyListState = feetListState),
-                            horizontalAlignment = Alignment.CenterHorizontally, 
+                            horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(vertical = 55.dp)
                         ) {
                             items((3..8).toList()) { f ->
                                 val isSelected = f == selectedFeet
-                                
+
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier.padding(vertical = 8.dp).clickable { selectedFeet = f }
@@ -552,11 +496,11 @@ fun FeetInchesPickerDialog(
                         }
                     }
                     Text("ft", fontWeight = FontWeight.Bold, color = TextDark, modifier = Modifier.padding(end = 16.dp))
-                    
+
                     // --- Inches Picker ---
                     Box(modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                         val inchesListState = rememberLazyListState(initialFirstVisibleItemIndex = maxOf(0, selectedInches))
-                        
+
                         LaunchedEffect(inchesListState) {
                             snapshotFlow {
                                 val layoutInfo = inchesListState.layoutInfo
@@ -575,15 +519,15 @@ fun FeetInchesPickerDialog(
                         }
 
                         LazyColumn(
-                            state = inchesListState, 
+                            state = inchesListState,
                             flingBehavior = rememberSnapFlingBehavior(lazyListState = inchesListState),
-                            horizontalAlignment = Alignment.CenterHorizontally, 
+                            horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(vertical = 55.dp)
                         ) {
                             items((0..11).toList()) { i ->
                                 val isSelected = i == selectedInches
-                                
+
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier.padding(vertical = 8.dp).clickable { selectedInches = i }

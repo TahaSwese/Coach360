@@ -1,0 +1,149 @@
+package com.example.coach360.ui.auth
+
+import android.app.Activity
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.google.firebase.FirebaseException
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.PhoneAuthCredential
+import com.google.firebase.auth.PhoneAuthOptions
+import com.google.firebase.auth.PhoneAuthProvider
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import java.util.concurrent.TimeUnit
+
+sealed class AuthState {
+    object Idle : AuthState()
+    object Loading : AuthState()
+    object Authenticated : AuthState()
+    object NeedsProfileSetup : AuthState()
+    object OtpSent : AuthState() // NEW: Tells UI to show the 6-digit code input
+    data class Error(val message: String) : AuthState()
+}
+
+class AuthViewModel : ViewModel() {
+    private val auth = FirebaseAuth.getInstance()
+    private val firestore = FirebaseFirestore.getInstance()
+
+    private val _authState = MutableStateFlow<AuthState>(AuthState.Idle)
+    val authState = _authState.asStateFlow()
+
+    // Store the Verification ID needed to check the SMS code
+    var storedVerificationId: String = ""
+
+    fun checkCurrentUser() {
+        val currentUser = auth.currentUser
+        if (currentUser != null) {
+            viewModelScope.launch { checkIfProfileExists(currentUser.uid) }
+        } else {
+            _authState.value = AuthState.Idle
+        }
+    }
+
+    // --- EMAIL AUTHENTICATION ---
+    fun signWithEmail(email: String, pass: String, isLogin: Boolean) {
+        viewModelScope.launch {
+            _authState.value = AuthState.Loading
+            try {
+                if (isLogin) {
+                    val result = auth.signInWithEmailAndPassword(email, pass).await()
+                    checkIfProfileExists(result.user!!.uid)
+                } else {
+                    val result = auth.createUserWithEmailAndPassword(email, pass).await()
+                    _authState.value = AuthState.NeedsProfileSetup
+                }
+            } catch (e: Exception) {
+                _authState.value = AuthState.Error(e.localizedMessage ?: "Authentication Failed")
+            }
+        }
+    }
+
+    // --- PHONE (SMS) AUTHENTICATION ---
+    fun sendSmsCode(phoneNumber: String, activity: Activity) {
+        _authState.value = AuthState.Loading
+
+        val options = PhoneAuthOptions.newBuilder(auth)
+            .setPhoneNumber(phoneNumber) // Phone number to verify
+            .setTimeout(60L, TimeUnit.SECONDS) // Timeout duration
+            .setActivity(activity) // Activity (for callback binding)
+            .setCallbacks(object : PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
+
+                override fun onVerificationCompleted(credential: PhoneAuthCredential) {
+                    // This happens if Android auto-detects the SMS (Instant verification)
+                    signInWithPhoneAuthCredential(credential)
+                }
+
+                override fun onVerificationFailed(e: FirebaseException) {
+                    _authState.value = AuthState.Error(e.message ?: "Verification Failed")
+                }
+
+                override fun onCodeSent(
+                    verificationId: String,
+                    token: PhoneAuthProvider.ForceResendingToken
+                ) {
+                    // SMS sent successfully! Save the ID and update UI
+                    storedVerificationId = verificationId
+                    _authState.value = AuthState.OtpSent
+                }
+            }).build()
+
+        PhoneAuthProvider.verifyPhoneNumber(options)
+    }
+
+    fun verifySmsCode(code: String) {
+        _authState.value = AuthState.Loading
+        try {
+            val credential = PhoneAuthProvider.getCredential(storedVerificationId, code)
+            signInWithPhoneAuthCredential(credential)
+        } catch (e: Exception) {
+            _authState.value = AuthState.Error("Invalid Code Format")
+        }
+    }
+
+    private fun signInWithPhoneAuthCredential(credential: PhoneAuthCredential) {
+        viewModelScope.launch {
+            try {
+                val result = auth.signInWithCredential(credential).await()
+                checkIfProfileExists(result.user!!.uid)
+            } catch (e: Exception) {
+                _authState.value = AuthState.Error(e.localizedMessage ?: "Invalid Verification Code")
+            }
+        }
+    }
+
+    // --- PROFILE SAVING & CHECKING ---
+    private suspend fun checkIfProfileExists(uid: String) {
+        try {
+            val document = firestore.collection("Users").document(uid).get().await()
+            if (document.exists() && document.getString("role") != null) {
+                _authState.value = AuthState.Authenticated
+            } else {
+                _authState.value = AuthState.NeedsProfileSetup
+            }
+        } catch (e: Exception) {
+            _authState.value = AuthState.Error("Failed to verify profile.")
+        }
+    }
+
+    fun saveUserProfile(name: String, role: String, specialty: String, email: String, phone: String, experience: String, bio: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            _authState.value = AuthState.Loading
+            try {
+                val uid = auth.currentUser?.uid ?: throw Exception("User not logged in")
+                val userToSave = hashMapOf("uid" to uid, "name" to name, "role" to role, "email" to email, "phone" to phone, "specialty" to specialty, "experience" to experience, "bio" to bio, "profileImageUrl" to "", "isOnline" to true, "createdAt" to System.currentTimeMillis())
+                firestore.collection("Users").document(uid).set(userToSave).await()
+                _authState.value = AuthState.Authenticated
+                onSuccess()
+            } catch (e: Exception) {
+                _authState.value = AuthState.Error(e.localizedMessage ?: "Failed to save profile")
+            }
+        }
+    }
+
+    fun resetState() {
+        _authState.value = AuthState.Idle
+    }
+}

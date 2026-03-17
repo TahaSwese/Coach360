@@ -101,6 +101,14 @@
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
         <activity android:screenOrientation="portrait"
+            android:name=".ui.auth.AuthActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Coach360" />
+        <activity android:screenOrientation="portrait"
+            android:name=".ui.auth.RoleSetupActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Coach360" />
+        <activity android:screenOrientation="portrait"
             android:name=".ui.intro.Intro"
             android:exported="true">
             <intent-filter>

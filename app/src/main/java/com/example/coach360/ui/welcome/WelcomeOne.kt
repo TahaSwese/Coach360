@@ -28,7 +28,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.example.coach360.R
+import com.example.coach360.ui.auth.AuthActivity
 import com.example.coach360.ui.components.*
+import kotlin.jvm.java
 
 class WelcomeOne : ComponentActivity() {
 
@@ -130,7 +132,7 @@ class WelcomeOne : ComponentActivity() {
             PrimaryButton(
                 text = "Let's Get Started",
                 onClick = {
-                    val intent = Intent(this@WelcomeOne, WelcomeTwo::class.java)
+                    val intent = Intent(this@WelcomeOne, AuthActivity::class.java)
                     startActivity(intent)
                     overridePendingTransition(R.anim.slide_in_top, R.anim.slide_out_bottom)
                 }
