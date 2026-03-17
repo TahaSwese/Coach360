@@ -21,6 +21,7 @@ import com.example.coach360.database.AppDatabase
 import com.example.coach360.ui.about.AboutActivity
 import com.example.coach360.ui.ai.ChefActivity
 import com.example.coach360.ui.body.BodyActivity
+import com.example.coach360.ui.coaches.CoachesActivity
 import com.example.coach360.ui.components.*
 import com.example.coach360.ui.food.FoodSearchScreen
 import com.example.coach360.ui.gallery.GalleryActivity
@@ -96,6 +97,12 @@ class MainActivity : ComponentActivity() {
                         context.startActivity(intent)
                         overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                     },
+                    onCoachesClick = {
+                        val intent = Intent(context, CoachesActivity::class.java)
+                        intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                        context.startActivity(intent)
+                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+                    },
                     onBodyClick = {
                         context.startActivity(Intent(context, BodyActivity::class.java))
                         overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
@@ -140,6 +147,7 @@ fun MainDashboardScreen(
     onSettingsClick: () -> Unit,
     onReportsClick: () -> Unit,
     onChefClick: () -> Unit,
+    onCoachesClick: () -> Unit,
     onBodyClick: () -> Unit,
     onNavClick: () -> Unit,
     onGalleryClick: () -> Unit
@@ -166,6 +174,7 @@ fun MainDashboardScreen(
                 onHomeClick = { },
                 onReportsClick = onReportsClick,
                 onChefClick = onChefClick,
+                onCoachesClick = onCoachesClick,
                 onAboutClick = onAboutClick
             )
         }
@@ -343,7 +352,8 @@ fun DashboardPreview() {
             onChefClick = {},
             onBodyClick = {},
             onNavClick = {},
-            onGalleryClick = {}
+            onGalleryClick = {},
+            onCoachesClick = {}
         )
     }
 }

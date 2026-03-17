@@ -44,6 +44,7 @@ import com.example.coach360.data.weightlog.DailyLogEntity
 import com.example.coach360.database.AppDatabase
 import com.example.coach360.ui.about.AboutActivity
 import com.example.coach360.ui.ai.ChefActivity
+import com.example.coach360.ui.coaches.CoachesActivity
 import com.example.coach360.ui.components.BottomNavScreen
 import com.example.coach360.ui.components.CoachBottomBar
 import com.example.coach360.ui.components.Poppins
@@ -93,6 +94,12 @@ class ReportsActivity : ComponentActivity() {
                 intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 context.startActivity(intent)
                 (context as? ComponentActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+            }
+            fun navToCoaches() {
+                val intent = Intent(context, CoachesActivity::class.java)
+                intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                startActivity(intent)
+                overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
             }
             fun navToReports() { /* Already Here */ }
 
@@ -185,7 +192,6 @@ class ReportsActivity : ComponentActivity() {
                     TopAppBar(
                         title = { Text("Reports", fontFamily = Poppins, fontWeight = FontWeight.Bold) },
                         navigationIcon = {
-                            // Updated to use navToHome() instead of finish()
                             IconButton(onClick = { navToHome() }) {
                                 Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
                             }
@@ -199,6 +205,7 @@ class ReportsActivity : ComponentActivity() {
                         onHomeClick = { navToHome() },
                         onReportsClick = { navToReports() },
                         onChefClick = { navToChef() },
+                        onCoachesClick = { navToCoaches() },
                         onAboutClick = { navToAbout() }
                     )
                 }

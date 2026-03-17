@@ -58,6 +58,7 @@ class AboutActivity : ComponentActivity() {
                 val intent = Intent(this, MainActivity::class.java)
                 intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 startActivity(intent)
+                overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                 finish()
             })
         }
@@ -113,6 +114,14 @@ fun AboutScreenContent(onBack: () -> Unit) {
                 onChefClick = {
                     safeNav("Chef") {
                         val intent = Intent(context, ChefActivity::class.java)
+                        intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                        context.startActivity(intent)
+                        (context as? ComponentActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+                    }
+                },
+                onCoachesClick = {
+                    safeNav("Coaches") {
+                        val intent = Intent(context, com.example.coach360.ui.coaches.CoachesActivity::class.java)
                         intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                         context.startActivity(intent)
                         (context as? ComponentActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
@@ -223,6 +232,7 @@ fun AboutScreenContent(onBack: () -> Unit) {
         }
     }
 }
+
 
 // ------------------------------------
 // COMPONENTS (Simpler Logic = Less Bugs)

@@ -125,7 +125,6 @@ fun ChefScreenContent(onBack: () -> Unit) {
         intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         context.startActivity(intent)
         (context as? ComponentActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
-
     }
     fun navToReports() {
         val intent = Intent(context, ReportsActivity::class.java)
@@ -142,6 +141,10 @@ fun ChefScreenContent(onBack: () -> Unit) {
         (context as? ComponentActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
     }
 
+    BackHandler {
+        navToHome()
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -154,14 +157,7 @@ fun ChefScreenContent(onBack: () -> Unit) {
                     )
                 },
                 navigationIcon = {
-                    IconButton(
-                        onClick = {
-                            if (showArchive) showArchive = false else onBack()
-                        },
-                        modifier = Modifier
-                            .padding(start = 8.dp)
-                            .background(Color.White, CircleShape)
-                            .shadow(2.dp, CircleShape)
+                    IconButton(onClick = { if (showArchive) showArchive = false else navToHome() },
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
                     }
@@ -192,6 +188,12 @@ fun ChefScreenContent(onBack: () -> Unit) {
                 onHomeClick = { navToHome() },
                 onReportsClick = { navToReports() },
                 onChefClick = { navToChef() },
+                onCoachesClick = {
+                    val intent = Intent(context, com.example.coach360.ui.coaches.CoachesActivity::class.java)
+                    intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    context.startActivity(intent)
+                    (context as? android.app.Activity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+                },
                 onAboutClick = { navToAbout() }
             )
         }

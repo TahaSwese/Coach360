@@ -69,6 +69,10 @@
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
         <activity
+            android:name=".ui.coaches.CoachesActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Coach360" />
+        <activity
             android:name=".ui.body.BodyActivity"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
