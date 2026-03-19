@@ -31,7 +31,10 @@ import com.example.coach360.R
 import com.example.coach360.ui.components.*
 import com.example.coach360.ui.dashboard.MainActivity
 import com.example.coach360.utils.UserStore
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class WelcomeFive : ComponentActivity() {
@@ -42,7 +45,7 @@ class WelcomeFive : ComponentActivity() {
             MaterialTheme {
                 WelcomeFiveScreen(
                     onNext = { selectedActivity ->
-                        saveAndFinish(selectedActivity)
+                        saveAndFinish(selectedActivity) // This now properly points to the function below
                     },
                     onBack = {
                         val intent = Intent(this, WelcomeFour::class.java)
@@ -55,15 +58,37 @@ class WelcomeFive : ComponentActivity() {
         }
     }
 
+    // This function must be inside the class, but outside onCreate!
     private fun saveAndFinish(activityLevel: String) {
         val userStore = UserStore(this)
         lifecycleScope.launch {
+            // 1. Save the final piece of data locally
             userStore.updateUserData { currentUser ->
                 currentUser.copy(
                     activityLevel = activityLevel,
                     isSetupCompleted = true
                 )
             }
+
+            // 2. Fetch the fully completed local data
+            val finalData = userStore.userFlow.first()
+
+            // 3. Push it ALL to Firestore!
+            val uid = FirebaseAuth.getInstance().currentUser?.uid
+            if (uid != null) {
+                val updates = mapOf(
+                    "age" to finalData.age,
+                    "weight" to finalData.weight,
+                    "height" to finalData.height,
+                    "gender" to finalData.gender,
+                    "goal" to finalData.goal,
+                    "activityLevel" to finalData.activityLevel
+                )
+                FirebaseFirestore.getInstance()
+                    .collection("Users").document(uid).update(updates)
+            }
+
+            // 4. Go to Dashboard
             val intent = Intent(this@WelcomeFive, MainActivity::class.java)
             startActivity(intent)
             overridePendingTransition(R.anim.slide_in_top, R.anim.slide_out_bottom)
@@ -215,11 +240,11 @@ fun ModernActivityCard(
 
     Surface(
         color = backgroundColor,
-        shape = RoundedCornerShape(16.dp), // More modern rounded corners
+        shape = RoundedCornerShape(16.dp),
         border = BorderStroke(2.dp, borderColor),
         modifier = Modifier
             .fillMaxWidth()
-            .height(85.dp) // Fixed height for consistency
+            .height(85.dp)
             .clip(RoundedCornerShape(16.dp))
             .clickable { onClick() }
     ) {

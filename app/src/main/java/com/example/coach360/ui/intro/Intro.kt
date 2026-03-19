@@ -18,6 +18,7 @@ import com.example.coach360.R
 import com.example.coach360.ui.dashboard.MainActivity
 import com.example.coach360.ui.welcome.WelcomeOne
 import com.example.coach360.utils.UserStore
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -33,10 +34,14 @@ class Intro : ComponentActivity() {
             IntroScreen(onAnimationFinished = {
                 lifecycleScope.launch {
                     val userData = userStore.userFlow.first()
-                    if (userData.isSetupCompleted) {
+                    val currentUser = FirebaseAuth.getInstance().currentUser
+
+                    // Smart Check: Are they logged into Firebase AND is their physical setup done?
+                    if (currentUser != null && userData.isSetupCompleted) {
                         startActivity(Intent(this@Intro, MainActivity::class.java))
                         overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                     } else {
+                        // If not logged in, or if they closed the app halfway through setup
                         startActivity(Intent(this@Intro, WelcomeOne::class.java))
                         overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                     }
@@ -48,15 +53,13 @@ class Intro : ComponentActivity() {
 }
 
 @Composable
-fun IntroScreen(
-    onAnimationFinished: () -> Unit
-) {
+fun IntroScreen(onAnimationFinished: () -> Unit) {
     val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.intro_animation))
     val progress by animateLottieCompositionAsState(
         composition,
         isPlaying = true,
-        speed = 2.5f,
-        iterations = 1 // Play once
+        speed = 2.8f,
+        iterations = 1
     )
 
     LaunchedEffect(progress) {
@@ -65,10 +68,7 @@ fun IntroScreen(
         }
     }
 
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         LottieAnimation(
             composition = composition,
             progress = { progress },

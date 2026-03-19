@@ -1,8 +1,10 @@
 package com.example.coach360.ui.auth
 
 import android.app.Activity
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.coach360.utils.UserStore
 import com.google.firebase.FirebaseException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.PhoneAuthCredential
@@ -20,18 +22,20 @@ sealed class AuthState {
     object Loading : AuthState()
     object Authenticated : AuthState()
     object NeedsProfileSetup : AuthState()
-    object OtpSent : AuthState() // NEW: Tells UI to show the 6-digit code input
+    object OtpSent : AuthState()
     data class Error(val message: String) : AuthState()
 }
 
-class AuthViewModel : ViewModel() {
+// Notice how we use AndroidViewModel here so we can access the application context for UserStore!
+class AuthViewModel(application: Application) : AndroidViewModel(application) {
+
     private val auth = FirebaseAuth.getInstance()
     private val firestore = FirebaseFirestore.getInstance()
+    private val userStore = UserStore(application) // Local memory access
 
     private val _authState = MutableStateFlow<AuthState>(AuthState.Idle)
     val authState = _authState.asStateFlow()
 
-    // Store the Verification ID needed to check the SMS code
     var storedVerificationId: String = ""
 
     fun checkCurrentUser() {
@@ -66,25 +70,17 @@ class AuthViewModel : ViewModel() {
         _authState.value = AuthState.Loading
 
         val options = PhoneAuthOptions.newBuilder(auth)
-            .setPhoneNumber(phoneNumber) // Phone number to verify
-            .setTimeout(60L, TimeUnit.SECONDS) // Timeout duration
-            .setActivity(activity) // Activity (for callback binding)
+            .setPhoneNumber(phoneNumber)
+            .setTimeout(60L, TimeUnit.SECONDS)
+            .setActivity(activity)
             .setCallbacks(object : PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
-
                 override fun onVerificationCompleted(credential: PhoneAuthCredential) {
-                    // This happens if Android auto-detects the SMS (Instant verification)
                     signInWithPhoneAuthCredential(credential)
                 }
-
                 override fun onVerificationFailed(e: FirebaseException) {
                     _authState.value = AuthState.Error(e.message ?: "Verification Failed")
                 }
-
-                override fun onCodeSent(
-                    verificationId: String,
-                    token: PhoneAuthProvider.ForceResendingToken
-                ) {
-                    // SMS sent successfully! Save the ID and update UI
+                override fun onCodeSent(verificationId: String, token: PhoneAuthProvider.ForceResendingToken) {
                     storedVerificationId = verificationId
                     _authState.value = AuthState.OtpSent
                 }
@@ -118,13 +114,43 @@ class AuthViewModel : ViewModel() {
     private suspend fun checkIfProfileExists(uid: String) {
         try {
             val document = firestore.collection("Users").document(uid).get().await()
+
             if (document.exists() && document.getString("role") != null) {
+
+                // 1. DOWNLOAD EVERYTHING FROM CLOUD
+                val fetchedName = document.getString("name") ?: "User"
+                val fetchedAge = document.getLong("age")?.toInt() ?: 0
+                val fetchedWeight = document.getDouble("weight") ?: 0.0
+                val fetchedHeight = document.getDouble("height") ?: 0.0
+                val fetchedGender = document.getString("gender") ?: ""
+                val fetchedGoal = document.getString("goal") ?: ""
+                val fetchedActivity = document.getString("activityLevel") ?: "Sedentary"
+                val fetchedImageUrl = document.getString("profileImageUrl") ?: ""
+
+                // 2. SAVE TO LOCAL MEMORY
+                userStore.updateUserData { current ->
+                    current.copy(
+                        username = fetchedName,
+                        age = fetchedAge,
+                        weight = fetchedWeight,
+                        height = fetchedHeight,
+                        gender = fetchedGender,
+                        goal = fetchedGoal,
+                        activityLevel = fetchedActivity,
+                        profileImageUri = fetchedImageUrl,
+                        isSetupCompleted = true
+                    )
+                }
+
+                // 3. Set them to Online!
+                firestore.collection("Users").document(uid).update("isOnline", true)
+
                 _authState.value = AuthState.Authenticated
             } else {
                 _authState.value = AuthState.NeedsProfileSetup
             }
         } catch (e: Exception) {
-            _authState.value = AuthState.Error("Failed to verify profile.")
+            _authState.value = AuthState.Error("Failed to verify profile: ${e.message}")
         }
     }
 
@@ -133,7 +159,12 @@ class AuthViewModel : ViewModel() {
             _authState.value = AuthState.Loading
             try {
                 val uid = auth.currentUser?.uid ?: throw Exception("User not logged in")
-                val userToSave = hashMapOf("uid" to uid, "name" to name, "role" to role, "email" to email, "phone" to phone, "specialty" to specialty, "experience" to experience, "bio" to bio, "profileImageUrl" to "", "isOnline" to true, "createdAt" to System.currentTimeMillis())
+                val userToSave = hashMapOf(
+                    "uid" to uid, "name" to name, "role" to role, "email" to email,
+                    "phone" to phone, "specialty" to specialty, "experience" to experience,
+                    "bio" to bio, "profileImageUrl" to "", "isOnline" to true,
+                    "createdAt" to System.currentTimeMillis()
+                )
                 firestore.collection("Users").document(uid).set(userToSave).await()
                 _authState.value = AuthState.Authenticated
                 onSuccess()
