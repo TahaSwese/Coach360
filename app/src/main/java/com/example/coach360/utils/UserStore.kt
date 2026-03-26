@@ -15,6 +15,7 @@ val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "us
 
 data class UserData(
     val username: String = "",
+    val role: String = "user",
     val age: Int = 0,
     val weight: Double = 0.0,
     val height: Double = 0.0,

@@ -57,6 +57,10 @@ class MainActivity : ComponentActivity() {
                 }
                 val context = LocalContext.current
 
+                LaunchedEffect(Unit) {
+                    com.example.coach360.utils.CloudSyncManager.syncAll(context, userStore)
+                }
+
                 MainDashboardScreen(
                     username = userState.username,
                     profileImageUri = userState.profileImageUri,

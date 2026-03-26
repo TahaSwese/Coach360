@@ -26,6 +26,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.coach360.data.models.UserModel
 import com.example.coach360.ui.components.*
+import androidx.compose.foundation.clickable
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import androidx.compose.runtime.*
+import kotlinx.coroutines.tasks.await
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,6 +39,25 @@ fun CoachProfileScreen(
     onCloseClick: () -> Unit,
     onMessageClick: () -> Unit // NEW: Callback to open the chat
 ) {
+    val currentUserUid = FirebaseAuth.getInstance().currentUser?.uid
+    var myRating by remember { mutableStateOf(0) }
+    val firestore = FirebaseFirestore.getInstance()
+
+    // Fetch my past rating if any
+    LaunchedEffect(coach.uid) {
+        if (currentUserUid != null) {
+            try {
+                val doc = firestore.collection("Users").document(coach.uid)
+                    .collection("Reviews").document(currentUserUid).get().await()
+                if (doc.exists()) {
+                    myRating = doc.getLong("rating")?.toInt() ?: 0
+                }
+            } catch (e: Exception) {
+                // Ignore failure
+            }
+        }
+    }
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = V0Surface
@@ -94,8 +118,9 @@ fun CoachProfileScreen(
                 Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Star, contentDescription = "Rating", tint = Color(0xFFFACC15), modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("5.0", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = V0TextDark)
-                    Text(" rating", fontSize = 14.sp, color = V0TextGray)
+                    val formatRating = if (coach.reviewCount > 0) String.format(java.util.Locale.US, "%.1f", coach.rating) else "0.0"
+                    Text(formatRating, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = V0TextDark)
+                    Text(" (${coach.reviewCount} reviews)", fontSize = 14.sp, color = V0TextGray)
                     Spacer(modifier = Modifier.width(24.dp))
                     Icon(Icons.Default.Schedule, contentDescription = "Experience", tint = V0TextGray, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
@@ -106,6 +131,50 @@ fun CoachProfileScreen(
             Spacer(modifier = Modifier.height(32.dp))
             HorizontalDivider(color = Color(0xFFE2E8F0), thickness = 1.dp)
             Spacer(modifier = Modifier.height(24.dp))
+            
+            // RATING SECTION
+            if (currentUserUid != null) {
+                Text("Rate this Coach", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = V0TextDark)
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    for (i in 1..5) {
+                        val tint = if (i <= myRating) Color(0xFFFACC15) else Color.LightGray
+                        Icon(
+                            Icons.Default.Star,
+                            contentDescription = "Star $i",
+                            tint = tint,
+                            modifier = Modifier.size(36.dp).clickable {
+                                myRating = i
+                                // Save to Firestore and recalculate average
+                                firestore.runTransaction { transaction ->
+                                    val coachRef = firestore.collection("Users").document(coach.uid)
+                                    val reviewRef = coachRef.collection("Reviews").document(currentUserUid)
+                                    
+                                    val coachSnapshot = transaction.get(coachRef)
+                                    val reviewSnapshot = transaction.get(reviewRef)
+                                    
+                                    val oldMyRating = if (reviewSnapshot.exists()) reviewSnapshot.getLong("rating")?.toInt() ?: 0 else 0
+                                    val currentTotalRating = coachSnapshot.getDouble("rating") ?: 0.0
+                                    val currentReviewCount = coachSnapshot.getLong("reviewCount")?.toInt() ?: 0
+                                    
+                                    val newReviewCount = if (oldMyRating == 0) currentReviewCount + 1 else currentReviewCount
+                                    
+                                    val totalPoints = (currentTotalRating * currentReviewCount) - oldMyRating + i
+                                    val newAverage = totalPoints / newReviewCount.toDouble()
+                                    
+                                    transaction.set(reviewRef, mapOf("rating" to i, "timestamp" to System.currentTimeMillis()))
+                                    transaction.update(coachRef, "rating", newAverage, "reviewCount", newReviewCount)
+                                    null
+                                }
+                            }
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                    }
+                }
+                Spacer(modifier = Modifier.height(24.dp))
+                HorizontalDivider(color = Color(0xFFE2E8F0), thickness = 1.dp)
+                Spacer(modifier = Modifier.height(24.dp))
+            }
 
             // About Section
             Row(verticalAlignment = Alignment.CenterVertically) {

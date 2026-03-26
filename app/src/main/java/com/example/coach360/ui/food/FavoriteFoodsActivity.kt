@@ -41,20 +41,21 @@ class FavoriteFoodsActivity : ComponentActivity() {
 
             FoodSearchScreenLayout(
                 screenTitle = "Favorites",
-                foodList = displayedList, // Pass the Filtered List
+                foodList = displayedList,
                 isLoading = false,
-                // 4. Update the local query when user types
-                onSearchTriggered = { query ->
-                    localSearchQuery = query
-                },
+                onSearchTriggered = { query -> localSearchQuery = query },
                 onNavigateBack = { finish() },
                 onFavoriteClick = { food -> viewModel.toggleFavorite(food) },
-                onAddClick = {},
-                onOpenFavorites = { /* Already here */ },
+                onAddClick = { _ -> }, // Added `_ ->` to clearly mark it expects a parameter
+                onOpenFavorites = { },
                 onConfirmAdd = { food, amount, isUnit ->
                     viewModel.addFoodToLog(food, amount, isUnit)
                     finish()
-                }
+                },
+                // Explicitly adding the empty default parameters so the compiler doesn't get confused!
+                onSaveFood = { _ -> },
+                onDeleteFood = { _ -> },
+                onRestoreDefaults = { }
             )
         }
     }

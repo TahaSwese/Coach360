@@ -2,6 +2,7 @@ package com.example.coach360.ui.food
 
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
@@ -46,6 +47,9 @@ import com.example.coach360.utils.UserStore
 import androidx.compose.ui.res.painterResource
 import com.example.coach360.R
 import kotlinx.coroutines.flow.first
+import androidx.compose.material.icons.filled.Restore
+import androidx.compose.ui.text.style.TextDecoration
+
 class FoodSearchScreen : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -92,14 +96,15 @@ class FoodSearchScreen : ComponentActivity() {
                     viewModel.addFoodToLog(food, amount, isUnit)
                 },
                 onSaveFood = { food -> viewModel.saveOrUpdateFood(food) },
-                onDeleteFood = { food -> viewModel.deleteFood(food) }
+                onDeleteFood = { food -> viewModel.deleteFood(food) },
+                onRestoreDefaults = { viewModel.restoreDefaultDatabase(context) }
             )
             // The one-time welcome popup
             if (showWelcomePopup) {
                 AlertDialog(
                     onDismissRequest = { showWelcomePopup = false }, // Allows dismissing by clicking outside
-                    title = { Text("Welcome to Food Search!") },
-                    text = { Text("You can use the  🍗  icon at the top right to create your own custom food.") },
+                    title = { Text("قاعدة بيانات الطعام") },
+                    text = { Text("يمكنك الظعط على 🍗 لاضافة وجبتك الخاصة") },
                     confirmButton = {
                         TextButton(onClick = { showWelcomePopup = false }) {
                             Text("OK")
@@ -125,7 +130,8 @@ fun FoodSearchScreenLayout(
     onOpenFavorites: () -> Unit,
     onConfirmAdd: (FoodEntity, Double, Boolean) -> Unit,
     onSaveFood: (FoodEntity) -> Unit = {},
-    onDeleteFood: (FoodEntity) -> Unit = {}
+    onDeleteFood: (FoodEntity) -> Unit = {},
+    onRestoreDefaults: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var searchQuery by remember { mutableStateOf("") }
@@ -162,6 +168,26 @@ fun FoodSearchScreenLayout(
                 )
 
                 if (screenTitle != "Favorites") {
+                    Box(
+                        modifier = Modifier
+                            .padding(end = 8.dp)
+                            .size(40.dp)
+                            .border(width = 2.dp, color = Color.Black, shape = RoundedCornerShape(8.dp))
+                            .background(Color(0xFFE3F2FD), shape = RoundedCornerShape(8.dp))
+                            .clickable {
+                                // Trigger Restore
+                                Toast.makeText(context, "Restoring Defaults...", Toast.LENGTH_SHORT).show()
+                                onRestoreDefaults()
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Restore,
+                            contentDescription = "Restore Default DB",
+                            tint = Color(0xFF1976D2),
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
                     // 1. Add Custom Food Icon
                     Box(
                         modifier = Modifier
@@ -264,7 +290,7 @@ fun FoodSearchScreenLayout(
                 val unitLabel = if (isUnit) (selectedFood?.unitType ?: "Piece") else "g"
                 val toastMsg = "Consumed $amount $unitLabel of ${selectedFood?.name}"
 
-                android.widget.Toast.makeText(context, toastMsg, android.widget.Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, toastMsg, Toast.LENGTH_SHORT).show()
             },
             onEditRequest = {
                 foodToEdit = selectedFood
@@ -500,7 +526,7 @@ fun SmartFoodDialog(
                     text = "Edit or Delete this item",
                     color = Color.Gray,
                     fontSize = 13.sp,
-                    textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+                    textDecoration = TextDecoration.Underline,
                     modifier = Modifier
                         .clickable { onEditRequest() }
                         .padding(4.dp)
@@ -665,9 +691,10 @@ fun SmartFoodDialog(
 // ===       PREVIEW         ===
 // =============================
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun FoodSearchScreenPreview() {
+    // Create dummy data for the preview
     val sampleFoods = listOf(
         FoodEntity(
             id = 1,
@@ -676,55 +703,41 @@ fun FoodSearchScreenPreview() {
             protein = 31.0,
             carbs = 0.0,
             fat = 3.6,
-            isFavorite = true,
-            unitWeight = null, // No unit weight for this
-            unitType = null
+            isFavorite = true
         ),
         FoodEntity(
             id = 2,
-            name = "Brown Rice",
-            calories = 111.0,
-            protein = 2.6,
-            carbs = 23.0,
-            fat = 0.9,
-            isFavorite = false,
-            unitWeight = 180.0, // Example unit weight
-            unitType = "cup"
+            name = "Greek Yogurt",
+            calories = 59.0,
+            protein = 10.0,
+            carbs = 3.6,
+            fat = 0.4,
+            unitWeight = 170.0,
+            unitType = "container"
         ),
         FoodEntity(
             id = 3,
-            name = "Avocado",
-            calories = 160.0,
-            protein = 2.0,
-            carbs = 9.0,
-            fat = 15.0,
-            isFavorite = true,
-            unitWeight = 200.0, // Example unit weight
-            unitType = "fruit"
-        ),
-        FoodEntity(
-            id = 4,
-            name = "Broccoli",
-            calories = 55.0,
-            protein = 3.7,
-            carbs = 11.2,
-            fat = 0.6,
-            isFavorite = false,
-            unitWeight = null,
-            unitType = null
+            name = "Almonds",
+            calories = 579.0,
+            protein = 21.0,
+            carbs = 22.0,
+            fat = 49.0
         )
     )
 
+    // Call the layout with empty lambdas for callbacks
     FoodSearchScreenLayout(
         screenTitle = "Add Food",
         foodList = sampleFoods,
-        isLoading = false, // Set to false to show food list
-        onSearchTriggered = {}, // Empty lambda for preview
-        onNavigateBack = {},    // Empty lambda for preview
-        onFavoriteClick = {},   // Empty lambda for preview
-        onAddClick = {},        // Empty lambda for preview
-        onOpenFavorites = {},   // Empty lambda for preview
-        onConfirmAdd = { _, _, _ -> } // Empty lambda for preview
-        // onSaveFood and onDeleteFood are optional with default values, no need to specify for preview
+        isLoading = false,
+        onSearchTriggered = {},
+        onNavigateBack = {},
+        onFavoriteClick = {},
+        onAddClick = {},
+        onOpenFavorites = {},
+        onRestoreDefaults = {},
+        onConfirmAdd = { _, _, _ -> },
+        onSaveFood = {},
+        onDeleteFood = {}
     )
 }

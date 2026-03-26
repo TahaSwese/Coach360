@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
         FavoriteExerciseEntity::class,
         ProgressPhotoEntity::class ],
 
-    version = 20, exportSchema = false
+    version = 22, exportSchema = false
 )
 
 abstract class AppDatabase : RoomDatabase() {

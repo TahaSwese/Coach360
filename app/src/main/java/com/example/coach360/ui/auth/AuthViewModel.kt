@@ -11,10 +11,13 @@ import com.google.firebase.auth.PhoneAuthCredential
 import com.google.firebase.auth.PhoneAuthOptions
 import com.google.firebase.auth.PhoneAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import java.io.FileOutputStream
 import java.util.concurrent.TimeUnit
 
 sealed class AuthState {
@@ -116,9 +119,8 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             val document = firestore.collection("Users").document(uid).get().await()
 
             if (document.exists() && document.getString("role") != null) {
-
-                // 1. DOWNLOAD EVERYTHING FROM CLOUD
                 val fetchedName = document.getString("name") ?: "User"
+                val fetchedRole = document.getString("role") ?: "user"
                 val fetchedAge = document.getLong("age")?.toInt() ?: 0
                 val fetchedWeight = document.getDouble("weight") ?: 0.0
                 val fetchedHeight = document.getDouble("height") ?: 0.0
@@ -127,24 +129,40 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 val fetchedActivity = document.getString("activityLevel") ?: "Sedentary"
                 val fetchedImageUrl = document.getString("profileImageUrl") ?: ""
 
-                // 2. SAVE TO LOCAL MEMORY
-                userStore.updateUserData { current ->
-                    current.copy(
+                // NEW: Decode the Base64 string back into a local Image File!
+                var localImagePath = ""
+                if (fetchedImageUrl.length > 500) { // If it's a long string, it's Base64
+                    try {
+                        val bytes = android.util.Base64.decode(fetchedImageUrl, android.util.Base64.NO_WRAP)
+                        val file = java.io.File(getApplication<Application>().filesDir, "profile_restored.jpg")
+                        withContext(Dispatchers.IO) {
+                            FileOutputStream(file)
+                        }.use { it.write(bytes) }
+                        localImagePath = file.absolutePath
+                    } catch (e: Exception) { e.printStackTrace() }
+                } else {
+                    localImagePath = fetchedImageUrl // Legacy fallback
+                }
+
+                // RESTORE ALL SYNCED DATA FOR THIS USER
+                com.example.coach360.utils.CloudSyncManager.restoreAll(getApplication(), userStore)
+
+                // SAVE TO LOCAL MEMORY
+                userStore.updateUserData { current -> current.copy(
                         username = fetchedName,
+                        role = fetchedRole,
                         age = fetchedAge,
                         weight = fetchedWeight,
                         height = fetchedHeight,
                         gender = fetchedGender,
                         goal = fetchedGoal,
                         activityLevel = fetchedActivity,
-                        profileImageUri = fetchedImageUrl,
+                        profileImageUri = localImagePath,
                         isSetupCompleted = true
                     )
                 }
 
-                // 3. Set them to Online!
                 firestore.collection("Users").document(uid).update("isOnline", true)
-
                 _authState.value = AuthState.Authenticated
             } else {
                 _authState.value = AuthState.NeedsProfileSetup

@@ -62,13 +62,15 @@ object DayCycleManager {
                     consumedProtein = 0.0,
                     consumedCarbs = 0.0,
                     consumedFats = 0.0,
-                    // Keep the lastLogDate as today
                     lastLogDate = today
                 )
             }
 
+            // 3. BACKUP TO CLOUD IMMEDIATELY
+            CloudSyncManager.syncAll(context, userStore)
+
             CoroutineScope(Dispatchers.Main).launch {
-                Toast.makeText(context, "Day Ended. History Saved!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Day Ended. History Saved & Synced!", Toast.LENGTH_SHORT).show()
             }
         }
     }

@@ -35,7 +35,6 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.SportsGymnastics
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -70,6 +69,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.File
 import java.io.FileOutputStream
+import androidx.core.graphics.scale
+import kotlin.math.roundToInt
 
 class EditProfileActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -90,17 +91,43 @@ class EditProfileActivity : ComponentActivity() {
                     overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                 },
                 onUpdate = { updatedData ->
-                    lifecycleScope.launch {
-                        // 1. Save to Local Memory
+                    lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+
+                        // 1. Compress & Convert Image to Base64
+                        var base64String = ""
+                        if (updatedData.profileImageUri.isNotEmpty()) {
+                            val file = File(updatedData.profileImageUri)
+                            if (file.exists()) {
+                                try {
+                                    val bitmap = android.graphics.BitmapFactory.decodeFile(file.absolutePath)
+                                    if (bitmap != null) {
+                                        // Scale it down so it fits nicely in Firestore
+                                        val max = 256
+                                        val ratio =
+                                            (max.toFloat() / bitmap.width).coerceAtMost(max.toFloat() / bitmap.height)
+                                        val width = (ratio * bitmap.width).roundToInt()
+                                        val height = (ratio * bitmap.height).roundToInt()
+                                        val scaled = bitmap.scale(width, height)
+
+                                        val baos = java.io.ByteArrayOutputStream()
+                                        scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 70, baos)
+                                        base64String = android.util.Base64.encodeToString(baos.toByteArray(), android.util.Base64.NO_WRAP)
+                                    }
+                                } catch (e: Exception) { e.printStackTrace() }
+                            }
+                        }
+
+                        // 2. Save to Local Memory
                         userStore.updateUserData { updatedData }
                         userState.value = updatedData
 
-                        // 2. Push ALL updates to Firestore!
+                        // 3. Push ALL updates to Firestore!
                         val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
                         if (uid != null) {
                             val updates = mapOf(
                                 "name" to updatedData.username,
-                                "profileImageUrl" to updatedData.profileImageUri,
+                                // Save the Base64 String instead of the local file path!
+                                "profileImageUrl" to base64String.ifEmpty { updatedData.profileImageUri },
                                 "age" to updatedData.age,
                                 "weight" to updatedData.weight,
                                 "height" to updatedData.height,
@@ -261,7 +288,8 @@ class EditProfileActivity : ComponentActivity() {
                             .border(4.dp, Color.White, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (profileImageUri.isNotEmpty()) {
+                        val hasValidImage = profileImageUri.isNotEmpty() && File(profileImageUri).exists()
+                        if (hasValidImage) {
                             Image(
                                 painter = rememberAsyncImagePainter(File(profileImageUri)),
                                 contentDescription = null,

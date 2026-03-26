@@ -40,68 +40,56 @@ class WeightViewModel(
     }
 
     // --- ACTIONS ---
-
     fun setGoalWeight(target: Double) {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             userStore.updateUserData { it.copy(goalWeight = target) }
+
+            // NEW: Push to Firestore!
+            val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+            if (uid != null) {
+                com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                    .collection("Users").document(uid).update("goalWeight", target)
+            }
             _uiEvent.send(WeightUiEvent.ShowToast("Weight Goal set"))
         }
     }
 
     fun updateCurrentWeight(newWeight: Double) {
         viewModelScope.launch(Dispatchers.IO) {
-            // A. Update Preferences (Updates UI immediately)
             userStore.updateUserData { it.copy(weight = newWeight) }
 
-            // B. Log in Database (Save/Update today's history)
+            // NEW: Push to Firestore!
+            val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+            if (uid != null) {
+                com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                    .collection("Users").document(uid).update("weight", newWeight)
+            }
+
             val todayDate = LocalDate.now().toString()
             val existingLog = dailyLogDao.getLogByDate(todayDate)
 
             if (existingLog != null) {
-                // If log exists, ONLY update weight. Keep existing calorie data untouched.
                 dailyLogDao.updateLog(existingLog.copy(weight = newWeight))
             } else {
-                // --- FIX: STOP DOUBLE COUNTING ---
-                // If creating a log purely for weight, set calories/macros to 0.
-                // DayCycleManager will handle the calorie summing when you click "End Day".
-                val newLog = DailyLogEntity(
-                    date = todayDate,
-                    weight = newWeight,
-                    calories = 0,    // Set to 0
-                    protein = 0.0,   // Set to 0
-                    carbs = 0.0,     // Set to 0
-                    fats = 0.0       // Set to 0
-                )
+                val newLog = DailyLogEntity(date = todayDate, weight = newWeight, calories = 0, protein = 0.0, carbs = 0.0, fats = 0.0)
                 dailyLogDao.insertLog(newLog)
             }
 
-            // --- C. CORRECTED CELEBRATION LOGIC (Issue 3 Fix included here) ---
             val user = _userState.value
             val targetWeight = user.goalWeight
             val goalType = user.goal
-
             var isGoalReached = false
 
-            // Ensure we have a valid target before checking
             if (targetWeight > 0.1 && newWeight > 0.1) {
                 if (goalType.contains("Lose", ignoreCase = true)) {
-                    // Success: Current is LESS than or EQUAL to Target
                     if (newWeight <= targetWeight) isGoalReached = true
                 } else if (goalType.contains("Bulk", ignoreCase = true)) {
-                    // Success: Current is GREATER than or EQUAL to Target
                     if (newWeight >= targetWeight) isGoalReached = true
                 } else {
-                    // Maintenance: Match within small margin (0.2kg)
-                    if (abs(newWeight - targetWeight) <= 0.2) {
-                        isGoalReached = true
-                    }
+                    if (kotlin.math.abs(newWeight - targetWeight) <= 0.2) isGoalReached = true
                 }
             }
-
-            if (isGoalReached) {
-                _uiEvent.send(WeightUiEvent.ShowCelebration)
-            }
-
+            if (isGoalReached) _uiEvent.send(WeightUiEvent.ShowCelebration)
             _uiEvent.send(WeightUiEvent.ShowToast("Weight updated"))
         }
     }

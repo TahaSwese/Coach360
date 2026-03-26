@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.example.coach360.R
 import com.example.coach360.ui.components.Poppins
-import com.example.coach360.ui.intro.Intro
 import com.example.coach360.utils.UserData
 import com.example.coach360.utils.UserStore
 import com.google.firebase.auth.FirebaseAuth
@@ -59,23 +58,47 @@ class SettingsActivity : ComponentActivity() {
                     val auth = FirebaseAuth.getInstance()
                     val uid = auth.currentUser?.uid
 
+                    val signOutAction = {
+                        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                            // 1. Force a final sync
+                            com.example.coach360.utils.CloudSyncManager.syncAll(this@SettingsActivity, userStore)
+
+                            // 2. Wipe ONLY personal tables, preserve the JSON Food Database!
+                            val db = com.example.coach360.database.AppDatabase.getDatabase(this@SettingsActivity)
+                            val sqliteDb = db.openHelper.writableDatabase
+                            sqliteDb.execSQL("DELETE FROM daily_logs")
+                            sqliteDb.execSQL("DELETE FROM food_logs")
+                            sqliteDb.execSQL("DELETE FROM favorite_exercises")
+                            sqliteDb.execSQL("DELETE FROM chef_archives")
+                            sqliteDb.execSQL("DELETE FROM progress_photos")
+                            sqliteDb.execSQL("UPDATE foods SET isFavorite = 0")
+                            sqliteDb.execSQL("DELETE FROM foods WHERE isCustom = 1")
+
+                            // 3. Wipe local DataStore
+                            userStore.updateUserData { UserData() }
+
+                            // 4. Sign out
+                            auth.signOut()
+
+                            launch(kotlinx.coroutines.Dispatchers.Main) {
+                                val intent = Intent(this@SettingsActivity, com.example.coach360.ui.auth.AuthActivity::class.java)
+                                intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                                startActivity(intent)
+                                overridePendingTransition(0, 0)
+                                finish()
+                            }
+                        }
+                    }
+
                     // 1. Set user to offline in Firestore
                     if (uid != null) {
                         FirebaseFirestore.getInstance().collection("Users").document(uid)
                             .update("isOnline", false)
-                    }
-
-                    // 2. Sign out of Firebase
-                    auth.signOut()
-
-                    // 3. Wipe local DataStore and jump to Intro
-                    lifecycleScope.launch {
-                        userStore.updateUserData { UserData() } // Reset to empty defaults
-                        val intent = Intent(this@SettingsActivity, Intro::class.java)
-                        // Clear the backstack so they can't hit "Back" to get into the app
-                        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                        startActivity(intent)
-                        finish()
+                            .addOnCompleteListener {
+                                signOutAction()
+                            }
+                    } else {
+                        signOutAction()
                     }
                 }
             )

@@ -95,13 +95,35 @@ class FoodViewModel(
 
     fun saveOrUpdateFood(food: FoodEntity) {
         viewModelScope.launch(Dispatchers.IO) {
-            if (food.id == 0) {
-                foodDao.insertFood(food)
+            val foodToSave = food.copy(isCustom = true) // ALWAYS true for user creations
+            if (foodToSave.id == 0) {
+                foodDao.insertFood(foodToSave)
             } else {
-                foodDao.updateFood(food)
+                foodDao.updateFood(foodToSave)
             }
-            // Reload the list
             refreshAfterChange()
+        }
+    }
+
+    fun restoreDefaultDatabase(context: android.content.Context) {
+        viewModelScope.launch(Dispatchers.IO) {
+            _isLoading.value = true
+            foodDao.deleteDefaultFoods() // Clear manipulated defaults
+
+            try {
+                val inputStream = context.assets.open("food_data.json")
+                val jsonString = inputStream.bufferedReader().use { it.readText() }
+                val listType = object : com.google.gson.reflect.TypeToken<List<FoodEntity>>() {}.type
+                val rawFoods: List<FoodEntity> = com.google.gson.Gson().fromJson(jsonString, listType)
+
+                // Safety defaults
+                val finalFoods = rawFoods.map { food ->
+                    food.copy(unitType = food.unitType ?: "piece", isFavorite = false, isCustom = false)
+                }
+                foodDao.insertAll(finalFoods)
+            } catch (_: Exception) {}
+
+            loadInitialFoods() // Refresh UI
         }
     }
 

@@ -15,5 +15,6 @@ data class FoodEntity(
     val servingUnit: String? = "100g",
     val unitWeight: Double? = null,
     val unitType: String? = "piece", // "Piece" is default
-    val isFavorite: Boolean = false
+    val isFavorite: Boolean = false,
+    val isCustom: Boolean = false
 )

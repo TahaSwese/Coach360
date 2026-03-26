@@ -17,5 +17,7 @@ data class UserModel(
     val height: Double = 0.0,
     val gender: String = "",
     val goal: String = "",
-    val activityLevel: String = ""
+    val activityLevel: String = "",
+    val rating: Double = 0.0,
+    val reviewCount: Int = 0
 )

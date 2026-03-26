@@ -2,7 +2,6 @@ package com.example.coach360.ui.auth
 
 import android.content.Intent
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedVisibility
@@ -42,14 +41,11 @@ class RoleSetupActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 RoleSetupScreen(
-                    onSetupComplete = { name ->
-                        // Save the name locally so the Dashboard has it instantly
+                    onSetupComplete = { name, selectedRole ->
                         lifecycleScope.launch {
-                            userStore.updateUserData { it.copy(username = name) }
+                            userStore.updateUserData { it.copy(username = name, role = selectedRole) }
                         }
-
-                        // Move to the next step: Physical Stats!
-                        val intent = Intent(this, WelcomeTwo::class.java)
+                        val intent = Intent(this@RoleSetupActivity, WelcomeTwo::class.java)
                         startActivity(intent)
                         overridePendingTransition(R.anim.slide_in_top, R.anim.slide_out_bottom)
                         finish()
@@ -62,14 +58,14 @@ class RoleSetupActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RoleSetupScreen(onSetupComplete: (String) -> Unit) {
+fun RoleSetupScreen(onSetupComplete: (String, String) -> Unit) {
     val viewModel: AuthViewModel = viewModel()
     val authState by viewModel.authState.collectAsState()
     val context = LocalContext.current
     val currentUser = FirebaseAuth.getInstance().currentUser
 
     // Form States
-    var role by remember { mutableStateOf("user") } // "user" or "coach"
+    var role by remember { mutableStateOf("user") }
     var name by remember { mutableStateOf("") }
 
     // Coach specific states
@@ -80,8 +76,8 @@ fun RoleSetupScreen(onSetupComplete: (String) -> Unit) {
     var bio by remember { mutableStateOf("") }
 
     // Validation
-    val isUserValid = name.isNotBlank()
-    val isCoachValid = name.isNotBlank() && specialty.isNotBlank() && email.isNotBlank() && phone.isNotBlank() && experience.isNotBlank()
+    val isUserValid = name.isNotBlank() && email.isNotBlank()
+    val isCoachValid = name.isNotBlank() && email.isNotBlank() && specialty.isNotBlank() && phone.isNotBlank() && experience.isNotBlank()
     val isValid = if (role == "coach") isCoachValid else isUserValid
 
     Column(
@@ -103,14 +99,14 @@ fun RoleSetupScreen(onSetupComplete: (String) -> Unit) {
         // Role Selection
         SelectionCard(
             title = "Community User",
-            icon = painterResource(id = R.drawable.ic_body), // Reuse an icon you have
+            icon = painterResource(id = R.drawable.coach),
             isSelected = role == "user",
             onSelect = { role = "user" }
         )
         Spacer(modifier = Modifier.height(16.dp))
         SelectionCard(
             title = "Private Coach",
-            icon = painterResource(id = R.drawable.ic_coaches), // Reuse an icon you have
+            icon = painterResource(id = R.drawable.user),
             isSelected = role == "coach",
             onSelect = { role = "coach" }
         )
@@ -126,6 +122,18 @@ fun RoleSetupScreen(onSetupComplete: (String) -> Unit) {
             shape = RoundedCornerShape(12.dp),
             singleLine = true
         )
+        
+        Spacer(modifier = Modifier.height(16.dp))
+        
+        // Common Field: Email
+        OutlinedTextField(
+            value = email,
+            onValueChange = { email = it },
+            label = { Text("Email Address", fontFamily = Poppins) },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            singleLine = true
+        )
 
         // Dynamic Coach Fields
         AnimatedVisibility(
@@ -136,9 +144,6 @@ fun RoleSetupScreen(onSetupComplete: (String) -> Unit) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Spacer(modifier = Modifier.height(16.dp))
                 OutlinedTextField(value = specialty, onValueChange = { specialty = it }, label = { Text("Specialty (e.g. Nutritionist)") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), singleLine = true)
-
-                Spacer(modifier = Modifier.height(16.dp))
-                OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Public Contact Email") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), singleLine = true)
 
                 Spacer(modifier = Modifier.height(16.dp))
                 OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("Public Phone Number") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), singleLine = true)
@@ -164,11 +169,11 @@ fun RoleSetupScreen(onSetupComplete: (String) -> Unit) {
                         name = name.trim(),
                         role = role,
                         specialty = if (role == "coach") specialty.trim() else "",
-                        email = if (role == "coach") email.trim() else "",
+                        email = email.trim(),
                         phone = if (role == "coach") phone.trim() else "",
                         experience = if (role == "coach") experience.trim() else "",
                         bio = if (role == "coach") bio.trim() else "",
-                        onSuccess = { onSetupComplete(name.trim()) }
+                        onSuccess = { onSetupComplete(name.trim(), role) }
                     )
                 }
             )

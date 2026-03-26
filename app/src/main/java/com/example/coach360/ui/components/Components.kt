@@ -10,12 +10,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Chat
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -172,35 +166,6 @@ fun SecondaryButton(
 // SECTION 3: TEXT FIELDS
 // ==========================
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun StandardTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    modifier: Modifier = Modifier
-) {
-    TextField(
-        value = value,
-        onValueChange = onValueChange,
-        textStyle = TextStyle(
-            fontFamily = Poppins,
-            fontWeight = FontWeight.Bold,
-            fontSize = 16.sp
-        ),
-        placeholder = { Text(text = label, color = Color.Gray) },
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = LightGrayBg,
-            unfocusedContainerColor = LightGrayBg,
-            disabledContainerColor = LightGrayBg,
-            focusedIndicatorColor = BluePrimary,
-            unfocusedIndicatorColor = Color.Transparent,
-        ),
-        shape = RoundedCornerShape(12.dp),
-        singleLine = true,
-        modifier = modifier.fillMaxWidth()
-    )
-}
 @Composable
 fun SelectorField(
     modifier: Modifier = Modifier,
@@ -583,7 +548,10 @@ fun DashboardTopBar(
                     .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
-                if (!profileImageUri.isNullOrEmpty()) {
+                // NEW: Actually check if the file exists!
+                val hasValidImage = !profileImageUri.isNullOrEmpty() && File(profileImageUri).exists()
+
+                if (hasValidImage) {
                     Image(
                         painter = rememberAsyncImagePainter(File(profileImageUri)),
                         contentDescription = "Profile",
@@ -591,6 +559,7 @@ fun DashboardTopBar(
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
+                    // Now the gender icon will properly load if the image is missing!
                     Image(
                         painter = painterResource(id = userIconRes),
                         contentDescription = "Profile",

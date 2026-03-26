@@ -22,6 +22,11 @@ interface FoodDao {
     fun getAllFoodsLimit(limit: Int): Flow<List<FoodEntity>>
     @Query("SELECT * FROM foods WHERE isFavorite = 1")
     fun getFavoriteFoods(): Flow<List<FoodEntity>>
+    @Query("SELECT * FROM foods WHERE isCustom = 1")
+    suspend fun getCustomFoods(): List<FoodEntity>
+
+    @Query("DELETE FROM foods")
+    suspend fun deleteDefaultFoods()
     @Query("UPDATE foods SET isFavorite = :isFav WHERE id = :id")
     suspend fun updateFavorite(id: Int, isFav: Boolean)
     @Query("SELECT COUNT(*) FROM foods")

@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -32,9 +33,6 @@ import com.example.coach360.data.models.ChatRoom
 import com.example.coach360.data.models.UserModel
 import com.example.coach360.ui.about.AboutActivity
 import com.example.coach360.ui.ai.ChefActivity
-import com.example.coach360.ui.chat.ChatViewModel
-import com.example.coach360.ui.components.BottomNavScreen
-import com.example.coach360.ui.components.CoachBottomBar
 import com.example.coach360.ui.components.*
 import com.example.coach360.ui.dashboard.MainActivity
 import com.example.coach360.ui.reports.ReportsActivity
@@ -52,23 +50,13 @@ class CoachesActivity : ComponentActivity() {
 
         setContent {
             MaterialTheme {
-                // Fetch current user's name from local store so we can pass it to the chat
                 var currentUserName by remember { mutableStateOf("User") }
                 var isCoach by remember { mutableStateOf(false) }
 
                 LaunchedEffect(Unit) {
                     val data = userStore.userFlow.first()
                     currentUserName = data.username
-
-                    // Check Firestore to see if logged-in user is a coach
-                    val uid = FirebaseAuth.getInstance().currentUser?.uid
-                    if (uid != null) {
-                        com.google.firebase.firestore.FirebaseFirestore.getInstance()
-                            .collection("Users").document(uid).get()
-                            .addOnSuccessListener { doc ->
-                                isCoach = doc.getString("role") == "coach"
-                            }
-                    }
+                    isCoach = data.role == "coach"
                 }
 
                 CoachesScreen(
@@ -89,6 +77,7 @@ class CoachesActivity : ComponentActivity() {
             }
         }
     }
+
     private fun <T> nav(clazz: Class<T>) {
         val intent = Intent(this, clazz)
         intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -97,6 +86,9 @@ class CoachesActivity : ComponentActivity() {
     }
 }
 
+// ==============================================
+// 2. MAIN SCREEN (INBOX & DIRECTORY)
+// ==============================================
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CoachesScreen(
@@ -111,35 +103,44 @@ fun CoachesScreen(
     val chatViewModel: ChatViewModel = viewModel()
     val inbox by chatViewModel.inbox.collectAsState()
     val availableCoaches by chatViewModel.availableCoaches.collectAsState()
+    val availableUsers by chatViewModel.availableUsers.collectAsState()
     val currentUid = FirebaseAuth.getInstance().currentUser?.uid ?: ""
 
     // UI States
-    var showFindCoaches by remember { mutableStateOf(false) } // Toggle for Users
+    var showFindCoaches by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
 
-    // Navigation States
+    // Dialog & Profile States
     var selectedCoachProfile by remember { mutableStateOf<UserModel?>(null) }
+    var showUserSearchDialog by remember { mutableStateOf(false) }
+    var selectedUserProfile by remember { mutableStateOf<UserModel?>(null) }
 
     // Active Chat State
     var activeChatRoomId by remember { mutableStateOf<String?>(null) }
     var activeChatOtherUserName by remember { mutableStateOf("") }
     var activeChatOtherUserUid by remember { mutableStateOf("") }
 
-    // Fetch coaches immediately if it's a regular user
+    // Fetch data immediately if it's a regular user
     LaunchedEffect(isCoach) {
         if (!isCoach) {
             chatViewModel.fetchAvailableCoaches()
+            chatViewModel.fetchAvailableUsers()
         }
     }
 
     // --- HANDLE BACK PRESS ---
     BackHandler {
         if (activeChatRoomId != null) {
-            activeChatRoomId = null // Close chat
+            chatViewModel.closeChat()
+            activeChatRoomId = null
         } else if (selectedCoachProfile != null) {
-            selectedCoachProfile = null // Close profile
+            selectedCoachProfile = null
+        } else if (selectedUserProfile != null) {
+            selectedUserProfile = null
+        } else if (showUserSearchDialog) {
+            showUserSearchDialog = false
         } else {
-            onBackClick() // Go to Dashboard
+            onBackClick()
         }
     }
 
@@ -179,6 +180,14 @@ fun CoachesScreen(
                     navigationIcon = {
                         IconButton(onClick = onBackClick) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = V0TextDark)
+                        }
+                    },
+                    actions = {
+                        // User Search Icon (Only for regular users)
+                        if (!isCoach) {
+                            IconButton(onClick = { showUserSearchDialog = true }) {
+                                Icon(Icons.Default.PersonSearch, contentDescription = "Find Users", tint = V0TextDark)
+                            }
                         }
                     }
                 )
@@ -246,13 +255,17 @@ fun CoachesScreen(
                             }
                         } else {
                             items(filteredInbox) { room ->
+                                val otherUid = room.participants.find { it != currentUid } ?: ""
+                                val isCoachContact = availableCoaches.any { it.uid == otherUid }
+
                                 InboxChatCard(
                                     room = room,
                                     currentUid = currentUid,
                                     currentUserName = currentUserName,
-                                    onClick = { otherUid, otherName ->
-                                        activeChatOtherUserUid = otherUid
-                                        activeChatOtherUserName = otherName
+                                    isCoachContact = isCoachContact,
+                                    onClick = { clickedUid, clickedName ->
+                                        activeChatOtherUserUid = clickedUid
+                                        activeChatOtherUserName = clickedName
                                         activeChatRoomId = room.chatId
                                     }
                                 )
@@ -264,7 +277,11 @@ fun CoachesScreen(
         }
     }
 
-    // --- PROFILE DIALOG OVERLAY ---
+    // ==============================================
+    // 3. DIALOGS & OVERLAYS
+    // ==============================================
+
+    // Coach Profile Overlay
     if (selectedCoachProfile != null) {
         androidx.compose.ui.window.Dialog(
             onDismissRequest = { selectedCoachProfile = null },
@@ -275,13 +292,45 @@ fun CoachesScreen(
                     coach = selectedCoachProfile!!,
                     onCloseClick = { selectedCoachProfile = null },
                     onMessageClick = {
-                        // Generate the unique Chat ID and open the Chat Screen
                         val chatId = chatViewModel.generateChatId(selectedCoachProfile!!.uid)
                         activeChatOtherUserUid = selectedCoachProfile!!.uid
                         activeChatOtherUserName = selectedCoachProfile!!.name
                         activeChatRoomId = chatId
+                        selectedCoachProfile = null
+                    }
+                )
+            }
+        }
+    }
 
-                        selectedCoachProfile = null // Close profile dialog
+    // User Search Dialog
+    if (showUserSearchDialog) {
+        UserSearchDialog(
+            users = availableUsers,
+            onDismiss = { showUserSearchDialog = false },
+            onUserClick = { clickedUser ->
+                selectedUserProfile = clickedUser
+                showUserSearchDialog = false
+            }
+        )
+    }
+
+    // User Profile Overlay
+    if (selectedUserProfile != null) {
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { selectedUserProfile = null },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Surface(modifier = Modifier.fillMaxWidth(0.92f).fillMaxHeight(0.6f), shape = RoundedCornerShape(16.dp)) {
+                UserProfileScreen(
+                    user = selectedUserProfile!!,
+                    onCloseClick = { selectedUserProfile = null },
+                    onMessageClick = {
+                        val chatId = chatViewModel.generateChatId(selectedUserProfile!!.uid)
+                        activeChatOtherUserUid = selectedUserProfile!!.uid
+                        activeChatOtherUserName = selectedUserProfile!!.name
+                        activeChatRoomId = chatId
+                        selectedUserProfile = null
                     }
                 )
             }
@@ -290,7 +339,7 @@ fun CoachesScreen(
 }
 
 // ==============================================
-// SUB-COMPONENTS FOR COACHES ACTIVITY
+// 4. INBOX & DIRECTORY CARDS
 // ==============================================
 
 @Composable
@@ -311,15 +360,24 @@ fun DirectoryCoachCard(coach: UserModel, onClick: () -> Unit) {
 }
 
 @Composable
-fun InboxChatCard(room: ChatRoom, currentUid: String, currentUserName: String, onClick: (String, String) -> Unit) {
-    // Figure out the other person's name and UID
+fun InboxChatCard(
+    room: ChatRoom,
+    currentUid: String,
+    currentUserName: String,
+    isCoachContact: Boolean,
+    onClick: (String, String) -> Unit
+) {
     val otherUid = room.participants.find { it != currentUid } ?: ""
     val otherName = room.participantNames.find { it != currentUserName } ?: "User"
 
-    // Format Timestamp
     val timeString = if (room.lastMessageTime > 0) {
         SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date(room.lastMessageTime))
     } else ""
+
+    val myUnreadCount = room.unreadCounts[currentUid] ?: 0
+
+    val badgeColor = if (isCoachContact) V0Emerald else Color(0xFF3B82F6)
+    val badgeText = if (isCoachContact) "Coach" else "User"
 
     Surface(color = V0Surface, modifier = Modifier.fillMaxWidth().clickable { onClick(otherUid, otherName) }) {
         Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -328,21 +386,36 @@ fun InboxChatCard(room: ChatRoom, currentUid: String, currentUserName: String, o
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(otherName, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = V0TextDark)
-                    Text(timeString, fontSize = 12.sp, color = V0TextGray)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(otherName, fontSize = 16.sp, fontWeight = if (myUnreadCount > 0) FontWeight.Bold else FontWeight.SemiBold, color = V0TextDark)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Surface(color = badgeColor.copy(alpha = 0.15f), shape = RoundedCornerShape(4.dp)) {
+                            Text(badgeText, color = badgeColor, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                        }
+                    }
+
+                    Text(timeString, fontSize = 12.sp, color = if (myUnreadCount > 0) V0Emerald else V0TextGray, fontWeight = if (myUnreadCount > 0) FontWeight.Bold else FontWeight.Normal)
                 }
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(room.lastMessage.ifEmpty { "Tap to chat" }, fontSize = 14.sp, color = V0TextGray, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(room.lastMessage.ifEmpty { "Tap to chat" }, fontSize = 14.sp, color = if (myUnreadCount > 0) V0TextDark else V0TextGray, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    if (myUnreadCount > 0) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Box(modifier = Modifier.size(20.dp).clip(CircleShape).background(V0Emerald), contentAlignment = Alignment.Center) {
+                            Text(myUnreadCount.toString(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        }
+                    }
+                }
             }
         }
     }
 }
 
 // ==============================================
-// THE REAL-TIME CHAT SCREEN
+// 5. THE REAL-TIME CHAT SCREEN
 // ==============================================
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LiveChatScreen(
@@ -358,11 +431,23 @@ fun LiveChatScreen(
     val currentUid = FirebaseAuth.getInstance().currentUser?.uid ?: ""
     val isOtherUserOnline by viewModel.otherUserStatus.collectAsState()
 
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
 
-    // Tell ViewModel to start listening to this specific room
     LaunchedEffect(chatId) {
         viewModel.listenToMessages(chatId)
         viewModel.listenToOtherUserOnlineStatus(otherUid)
+    }
+
+    LaunchedEffect(chatId, messages.size) {
+        viewModel.markMessagesAsRead(chatId, otherUid)
+        if (messages.isNotEmpty()) {
+            listState.animateScrollToItem(messages.size - 1)
+        }
+    }
+
+    val closeAndGoBack = {
+        viewModel.closeChat()
+        onBackClick()
     }
 
     Scaffold(
@@ -378,24 +463,16 @@ fun LiveChatScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(otherUserName, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = V0TextDark)
-
-                            // REAL TIME STATUS
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier.size(8.dp).clip(CircleShape)
-                                        .background(if (isOtherUserOnline) V0Emerald else Color.Gray)
-                                )
+                                Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(if (isOtherUserOnline) V0Emerald else Color.Gray))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = if (isOtherUserOnline) "Online" else "Offline",
-                                    fontSize = 12.sp, color = V0TextGray
-                                )
+                                Text(if (isOtherUserOnline) "Online" else "Offline", fontSize = 12.sp, color = V0TextGray)
                             }
                         }
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBackClick) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = V0TextDark) }
+                    IconButton(onClick = closeAndGoBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = V0TextDark) }
                 }
             )
         },
@@ -431,18 +508,19 @@ fun LiveChatScreen(
         }
     ) { padding ->
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            reverseLayout = false // You can change to true if you want bottom-to-top scrolling
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             items(messages) { msg ->
                 val isMe = msg.senderId == currentUid
                 val alignment = if (isMe) Alignment.CenterEnd else Alignment.CenterStart
                 val bubbleColor = if (isMe) V0Emerald else Color(0xFFE2E8F0)
                 val textColor = if (isMe) V0Surface else V0TextDark
-
                 val timeStr = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date(msg.timestamp))
+
+                val displayStatus = if (msg.status == 0 && isOtherUserOnline) 1 else msg.status
 
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = alignment) {
                     Row(
@@ -468,11 +546,160 @@ fun LiveChatScreen(
                                 Text(msg.text, color = textColor, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
                             }
                             Spacer(modifier = Modifier.height(4.dp))
-                            Text(timeStr, fontSize = 11.sp, color = V0TextGray, modifier = Modifier.padding(horizontal = 4.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(timeStr, fontSize = 11.sp, color = V0TextGray, modifier = Modifier.padding(horizontal = 4.dp))
+                                if (isMe) {
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    when (displayStatus) {
+                                        0 -> Icon(Icons.Default.Check, "Sent", modifier = Modifier.size(14.dp), tint = Color.Gray)
+                                        1 -> Icon(Icons.Default.DoneAll, "Delivered", modifier = Modifier.size(14.dp), tint = Color.Gray)
+                                        2 -> Icon(Icons.Default.DoneAll, "Read", modifier = Modifier.size(14.dp), tint = Color(0xFF2196F3))
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+// ==============================================
+// 6. NEW DIALOGS (User Search & Profiles)
+// ==============================================
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun UserSearchDialog(
+    users: List<UserModel>,
+    onDismiss: () -> Unit,
+    onUserClick: (UserModel) -> Unit
+) {
+    var query by remember { mutableStateOf("") }
+
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(0.8f),
+            shape = RoundedCornerShape(16.dp),
+            color = V0Surface
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                    Text("Find Community Users", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = V0TextDark)
+                    IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, null) }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text("Search by name...") },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val filtered = users.filter { it.name.contains(query, ignoreCase = true) }
+                    items(filtered) { user ->
+                        Surface(
+                            color = V0Background,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth().clickable { onUserClick(user) }
+                        ) {
+                            Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(modifier = Modifier.size(40.dp).clip(CircleShape).background(Color(0xFFE2E8F0)), contentAlignment = Alignment.Center) {
+                                    Text(user.name.firstOrNull()?.toString() ?: "?", fontWeight = FontWeight.Bold)
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column {
+                                    Text(user.name, fontWeight = FontWeight.Bold, color = V0TextDark)
+                                    Text("${if(user.age > 0) user.age else "--"} yrs • ${user.gender.ifEmpty { "Unspecified" }}", fontSize = 12.sp, color = V0TextGray)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun UserProfileScreen(
+    user: UserModel,
+    onCloseClick: () -> Unit,
+    onMessageClick: () -> Unit
+) {
+    Surface(modifier = Modifier.fillMaxSize(), color = V0Surface) {
+        Column(modifier = Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                IconButton(onClick = onCloseClick) { Icon(Icons.Default.Close, contentDescription = "Close") }
+            }
+
+            Box(modifier = Modifier.size(96.dp).clip(CircleShape).background(Color(0xFFE2E8F0)), contentAlignment = Alignment.Center) {
+                Text(text = user.name.firstOrNull()?.toString() ?: "?", fontSize = 36.sp, fontWeight = FontWeight.Bold, color = V0TextGray)
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(user.name, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = V0TextDark)
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFF3B82F6).copy(alpha = 0.1f)) {
+                Text(text = "Community User", modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), fontSize = 14.sp, color = Color(0xFF3B82F6), fontWeight = FontWeight.Medium)
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Age", color = V0TextGray, fontSize = 12.sp)
+                    Text("${if(user.age > 0) user.age else "--"}", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Gender", color = V0TextGray, fontSize = 12.sp)
+                    Text(user.gender.ifEmpty { "--" }, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Goal", color = V0TextGray, fontSize = 12.sp)
+                    Text(user.goal.ifEmpty { "--" }, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(40.dp))
+
+            Button(
+                onClick = onMessageClick,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Text("Message User", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            }
+        }
+    }
+}
+
+// ==============================================
+// 7. PREVIEWS
+// ==============================================
+@Preview(showBackground = true, name = "Inbox Item Preview")
+@Composable
+fun InboxChatCardPreview() {
+    MaterialTheme {
+        val mockRoom = ChatRoom(
+            chatId = "123",
+            participants = listOf("me", "other"),
+            participantNames = listOf("John Doe", "Coach Sarah"),
+            lastMessage = "Hello! Are we still training today?",
+            lastMessageTime = System.currentTimeMillis(),
+            unreadCounts = mapOf("me" to 2)
+        )
+
+        InboxChatCard(
+            room = mockRoom,
+            currentUid = "me",
+            currentUserName = "John Doe",
+            isCoachContact = true,
+            onClick = { _, _ -> }
+        )
     }
 }
