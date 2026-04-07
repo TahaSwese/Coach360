@@ -186,7 +186,7 @@ fun ChefScreenContent(onBack: () -> Unit) {
                 onReportsClick = { navToReports() },
                 onChefClick = { navToChef() },
                 onCoachesClick = {
-                    val intent = Intent(context, com.example.coach360.ui.coaches.CoachesActivity::class.java)
+                    val intent = Intent(context, com.example.coach360.ui.chat.ChatScreen::class.java)
                     intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                     context.startActivity(intent)
                     (context as? android.app.Activity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
@@ -642,7 +642,7 @@ class ChefAIViewModel(application: Application) : AndroidViewModel(application) 
     private val apiKey = "AIzaSyC1Fl8ki6-TdO9NhNREo5QZAZi4yWRJp98"
 
     private val generativeModel = GenerativeModel(
-        modelName = "gemini-3-flash-preview",
+        modelName = "gemini-2.5-flash",
         apiKey = apiKey
     )
 

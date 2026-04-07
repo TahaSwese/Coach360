@@ -121,7 +121,7 @@ fun AboutScreenContent(onBack: () -> Unit) {
                 },
                 onCoachesClick = {
                     safeNav("Coaches") {
-                        val intent = Intent(context, com.example.coach360.ui.coaches.CoachesActivity::class.java)
+                        val intent = Intent(context, com.example.coach360.ui.chat.ChatScreen::class.java)
                         intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                         context.startActivity(intent)
                         (context as? ComponentActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)

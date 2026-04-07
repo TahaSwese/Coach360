@@ -7,7 +7,8 @@ import androidx.room.PrimaryKey
 data class ProgressPhotoEntity(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val filePath: String, // Internal path to image
-    val dateAdded: String, // ISO Date "2023-12-01"
+    val dateAdded: String,
     val timestamp: Long,   // For sorting
-    val note: String = ""  // Optional: weight at that time
+    val note: String = "",  // Optional: weight at that time
+    val userId: String = ""
 )

@@ -21,7 +21,7 @@ import com.example.coach360.database.AppDatabase
 import com.example.coach360.ui.about.AboutActivity
 import com.example.coach360.ui.ai.ChefActivity
 import com.example.coach360.ui.body.BodyActivity
-import com.example.coach360.ui.coaches.CoachesActivity
+import com.example.coach360.ui.chat.ChatScreen
 import com.example.coach360.ui.components.*
 import com.example.coach360.ui.food.FoodSearchScreen
 import com.example.coach360.ui.gallery.GalleryActivity
@@ -42,6 +42,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        startService(Intent(this, com.example.coach360.utils.PresenceService::class.java))
         val userStore = UserStore(this)
         val database = AppDatabase.getDatabase(this)
         DayCycleManager.checkAutomaticNewDay(this, userStore, database.dailyLogDao())
@@ -102,7 +104,7 @@ class MainActivity : ComponentActivity() {
                         overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                     },
                     onCoachesClick = {
-                        val intent = Intent(context, CoachesActivity::class.java)
+                        val intent = Intent(context, ChatScreen::class.java)
                         intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                         context.startActivity(intent)
                         overridePendingTransition(R.anim.fade_in, R.anim.fade_out)

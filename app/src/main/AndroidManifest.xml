@@ -6,6 +6,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
+        android:name=".Coach360App"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -16,99 +17,99 @@
         android:theme="@style/Theme.Coach360">
 
 
-        <activity android:screenOrientation="portrait"
+        <activity
             android:name=".ui.dashboard.MainActivity"
             android:exported="true"
             android:theme="@style/Theme.Coach360" />
-        <activity android:screenOrientation="portrait"
+        <activity
             android:name=".ui.welcome.WelcomeOne"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
-        <activity android:screenOrientation="portrait"
+        <activity
             android:name=".ui.welcome.WelcomeTwo"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
-        <activity android:screenOrientation="portrait"
+        <activity
             android:name=".ui.welcome.WelcomeThree"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
-        <activity android:screenOrientation="portrait"
+        <activity
             android:name=".ui.welcome.WelcomeFour"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
-        <activity android:screenOrientation="portrait"
+        <activity
             android:name=".ui.food.FoodSearchScreen"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
-        <activity android:screenOrientation="portrait"
+        <activity
             android:name=".ui.weight.WeightActivity"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
-        <activity android:screenOrientation="portrait"
+        <activity
             android:name=".ui.welcome.WelcomeFive"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
-        <activity android:screenOrientation="portrait"
+        <activity
             android:name=".ui.food.FavoriteFoodsActivity"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
-        <activity android:screenOrientation="portrait"
+        <activity
             android:name=".ui.settings.SettingsActivity"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
-        <activity android:screenOrientation="portrait"
+        <activity
             android:name=".ui.settings.EditProfileActivity"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
-        <activity android:screenOrientation="portrait"
+        <activity
             android:name=".ui.reports.ReportsActivity"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
-        <activity android:screenOrientation="portrait"
+        <activity
             android:name=".ui.ai.ChefActivity"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
-        <activity android:screenOrientation="portrait"
-            android:name=".ui.coaches.CoachesActivity"
+        <activity
+            android:name=".ui.chat.ChatScreen"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
-        <activity android:screenOrientation="portrait"
+        <activity
             android:name=".ui.body.BodyActivity"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
-        <activity android:screenOrientation="portrait"
+        <activity
             android:name=".ui.body.MuscleDetailActivity"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
-        <activity android:screenOrientation="portrait"
+        <activity
             android:name=".ui.body.FavoritesActivity"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
-        <activity android:screenOrientation="portrait"
+        <activity
             android:name=".ui.navigation.NavigationActivity"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
-        <activity android:screenOrientation="portrait"
+        <activity
             android:name=".ui.gallery.GalleryActivity"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
-        <activity android:screenOrientation="portrait"
+        <activity
             android:name=".ui.about.AboutActivity"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
-        <activity android:screenOrientation="portrait"
+        <activity
             android:name=".ui.settings.NotificationsActivity"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
-        <activity android:screenOrientation="portrait"
+        <activity
             android:name=".ui.auth.AuthActivity"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
-        <activity android:screenOrientation="portrait"
+        <activity
             android:name=".ui.auth.RoleSetupActivity"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
-        <activity android:screenOrientation="portrait"
+        <activity
             android:name=".ui.intro.Intro"
             android:exported="true">
             <intent-filter>
@@ -126,6 +127,9 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+        <service android:name=".utils.PresenceService" android:exported="false" />
+
 
     </application>
 </manifest>

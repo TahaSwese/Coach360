@@ -30,7 +30,11 @@ fun HorizontalProgressBar(
     flowSpeedDuration: Int = 2200
 ) {
     // Logic: calculate intended percentage
-    val targetPercentage = (value / max.toFloat()).coerceIn(0f, 1f)
+    val targetPercentage = if (max > 0) {
+        (value / max.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
 
     // STATE: Delay animation trigger to prevent app launch lag
     var isVisible by remember { mutableStateOf(false) }

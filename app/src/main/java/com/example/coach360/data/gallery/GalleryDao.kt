@@ -14,6 +14,6 @@ interface GalleryDao {
     @Delete
     suspend fun deletePhoto(photo: ProgressPhotoEntity)
 
-    @Query("SELECT * FROM progress_photos ORDER BY timestamp DESC")
-    fun getAllPhotos(): Flow<List<ProgressPhotoEntity>>
+    @Query("SELECT * FROM progress_photos WHERE userId = :uid ORDER BY timestamp DESC")
+    fun getUserPhotos(uid: String): Flow<List<ProgressPhotoEntity>>
 }

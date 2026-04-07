@@ -92,21 +92,21 @@ fun RoleSetupScreen(onSetupComplete: (String, String) -> Unit) {
 
         Text("Complete Your Profile", fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = Color(0xFF1976D2))
         Spacer(modifier = Modifier.height(8.dp))
-        Text("How will you be using Coach 360?", fontFamily = Poppins, color = Color.Gray, fontSize = 14.sp)
+        Text("How will you be using Coach 360?", fontFamily = Poppins, color = Color.Black, fontSize = 14.sp)
 
         Spacer(modifier = Modifier.height(24.dp))
 
         // Role Selection
         SelectionCard(
-            title = "Community User",
-            icon = painterResource(id = R.drawable.coach),
+            title = "User",
+            icon = painterResource(id = R.drawable.user),
             isSelected = role == "user",
             onSelect = { role = "user" }
         )
         Spacer(modifier = Modifier.height(16.dp))
         SelectionCard(
             title = "Private Coach",
-            icon = painterResource(id = R.drawable.user),
+            icon = painterResource(id = R.drawable.coach),
             isSelected = role == "coach",
             onSelect = { role = "coach" }
         )

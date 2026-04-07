@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.lifecycleScope
 import com.example.coach360.R
+import com.example.coach360.ui.auth.RoleSetupActivity
 import com.example.coach360.ui.components.*
 import com.example.coach360.utils.UserStore
 import kotlinx.coroutines.delay
@@ -48,7 +49,7 @@ class WelcomeTwo : ComponentActivity() {
                         saveAndContinue(age, weight, height)
                     },
                     onBack = {
-                        val intent = Intent(this, WelcomeOne::class.java)
+                        val intent = Intent(this, RoleSetupActivity::class.java)
                         startActivity(intent)
                         overridePendingTransition(R.anim.slide_in_bottom, R.anim.slide_out_top)
                         finish()

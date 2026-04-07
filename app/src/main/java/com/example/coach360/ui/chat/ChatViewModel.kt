@@ -1,6 +1,7 @@
-package com.example.coach360.ui.coaches
+package com.example.coach360.ui.chat
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.coach360.data.models.ChatMessage
 import com.example.coach360.data.models.ChatRoom
 import com.example.coach360.data.models.UserModel
@@ -8,10 +9,12 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
-import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.*
+
+
 
 class ChatViewModel : ViewModel() {
     private val firestore = FirebaseFirestore.getInstance()
@@ -35,6 +38,10 @@ class ChatViewModel : ViewModel() {
 
     private var messagesListener: ListenerRegistration? = null
     private var statusListener: ListenerRegistration? = null
+    private var offlineCheckJob: kotlinx.coroutines.Job? = null
+    private var lastObservedActiveTime: Long = 0L
+    private var isObservedUserOnlineFlag = false
+
 
     init {
         if (currentUid.isNotEmpty()) {
@@ -111,9 +118,13 @@ class ChatViewModel : ViewModel() {
         val isTargetOnline = _otherUserStatus.value
         val status = if (isTargetOnline) 1 else 0
 
-        val newMessage = ChatMessage(
-            messageId = messageId, senderId = currentUid, text = text,
-            timestamp = timestamp, status = status
+        val newMessage = hashMapOf(
+            "messageId" to messageId,
+            "senderId" to currentUid,
+            "text" to text,
+            "timestamp" to timestamp,
+            "createdAt" to FieldValue.serverTimestamp(),
+            "status" to status
         )
 
         firestore.collection("Chats").document(chatId).collection("Messages").document(messageId).set(newMessage)
@@ -124,17 +135,22 @@ class ChatViewModel : ViewModel() {
             "participantNames" to listOf(myUserName, otherUserName),
             "lastMessage" to text,
             "lastMessageTime" to timestamp,
-            "unreadCounts.$otherUid" to FieldValue.increment(1)
+            "lastMessageSenderId" to currentUid
         )
+
         firestore.collection("Chats").document(chatId).set(chatRoomUpdate, SetOptions.merge())
+            .addOnSuccessListener {
+                firestore.collection("Chats").document(chatId)
+                    .update("unreadCounts.$otherUid", FieldValue.increment(1))
+            }
     }
 
     fun markMessagesAsRead(chatId: String, otherUid: String) {
         if (currentUid.isEmpty() || otherUid.isEmpty()) return
 
-        // FIX (Issue 2): Use update() with dot notation. SetOptions.merge() wiped the map out!
-        firestore.collection("Chats").document(chatId)
-            .update("unreadCounts.$currentUid", 0)
+        try {
+            firestore.collection("Chats").document(chatId).update("unreadCounts.$currentUid", 0)
+        } catch (_: Exception) {}
 
         val unreadMsgs = _messages.value.filter { it.senderId == otherUid && it.status < 2 }
         if (unreadMsgs.isNotEmpty()) {
@@ -157,11 +173,13 @@ class ChatViewModel : ViewModel() {
 
         messagesListener = firestore.collection("Chats").document(chatId)
             .collection("Messages")
-            .orderBy("timestamp", Query.Direction.ASCENDING)
+            // NO orderBy in query to prevent index crashes. We sort safely below.
             .addSnapshotListener { snapshot, error ->
                 if (error != null) return@addSnapshotListener
                 if (snapshot != null) {
                     val msgs = snapshot.documents.mapNotNull { it.toObject(ChatMessage::class.java) }
+                        // Sort by True Server Time. If it's still sending (null), fallback to local.
+                        .sortedBy { it.createdAt?.time ?: it.timestamp }
                     _messages.value = msgs
                 }
             }
@@ -169,19 +187,49 @@ class ChatViewModel : ViewModel() {
 
     fun listenToOtherUserOnlineStatus(otherUid: String) {
         statusListener?.remove()
+        offlineCheckJob?.cancel()
+
         if (otherUid.isEmpty()) return
+
+        // 1. Listen to the database for their heartbeat
         statusListener = firestore.collection("Users").document(otherUid)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) return@addSnapshotListener
                 if (snapshot != null && snapshot.exists()) {
-                    _otherUserStatus.value = snapshot.getBoolean("isOnline") ?: false
+                    isObservedUserOnlineFlag = snapshot.getBoolean("isOnline") ?: false
+                    lastObservedActiveTime = snapshot.getLong("lastActive") ?: 0L
+
+                    evaluateOnlineStatus()
                 }
             }
+        // 2. SMART LOCAL LOOP: Check every 2 seconds if their heartbeat has expired!
+        offlineCheckJob = viewModelScope.launch(Dispatchers.Default) {
+            while (isActive) {
+                evaluateOnlineStatus()
+                delay(2000) // Check locally every 2 seconds
+            }
+        }
+    }
+
+    private fun evaluateOnlineStatus() {
+        val now = System.currentTimeMillis()
+
+        // If they sent a heartbeat within the last 18 seconds, they are considered active.
+        // If 18 seconds pass, their app must have crashed or lost internet!
+        val hasRecentHeartbeat = (now - lastObservedActiveTime) < 18000
+
+        val isActuallyOnline = isObservedUserOnlineFlag && hasRecentHeartbeat
+
+        // Only update the UI if the state changed (saves performance)
+        if (_otherUserStatus.value != isActuallyOnline) {
+            _otherUserStatus.value = isActuallyOnline
+        }
     }
 
     fun closeChat() {
         messagesListener?.remove()
         statusListener?.remove()
+        offlineCheckJob?.cancel()
         _messages.value = emptyList()
     }
 }

@@ -1,4 +1,4 @@
-package com.example.coach360.ui.coaches
+package com.example.coach360.ui.chat
 
 import android.content.Intent
 import android.os.Bundle
@@ -15,12 +15,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,7 +47,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class CoachesActivity : ComponentActivity() {
+class ChatScreen : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val userStore = UserStore(this)
@@ -165,7 +169,10 @@ fun CoachesScreen(
                     title = {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.offset(x = (-4).dp)) {
                             Box(
-                                modifier = Modifier.size(50.dp).clip(CircleShape).background(V0Emerald.copy(alpha = 0.1f)),
+                                modifier = Modifier
+                                    .size(50.dp)
+                                    .clip(CircleShape)
+                                    .background(V0Emerald.copy(alpha = 0.1f)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(Icons.Default.Chat, contentDescription = "Messages", tint = V0Emerald)
@@ -173,7 +180,7 @@ fun CoachesScreen(
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
                                 Text("Messages", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = V0TextDark)
-                                Text(if (isCoach) "Coach Dashboard" else "Connect & Learn", fontSize = 14.sp, color = V0TextGray)
+                                Text(if (isCoach) "Coach Dashboard" else "User Dashboard", fontSize = 14.sp, color = V0TextGray)
                             }
                         }
                     },
@@ -186,7 +193,7 @@ fun CoachesScreen(
                         // User Search Icon (Only for regular users)
                         if (!isCoach) {
                             IconButton(onClick = { showUserSearchDialog = true }) {
-                                Icon(Icons.Default.PersonSearch, contentDescription = "Find Users", tint = V0TextDark)
+                                Icon(Icons.Default.PersonSearch, contentDescription = "Find Users", tint = BluePrimary, modifier = Modifier.scale(1.5f))
                             }
                         }
                     }
@@ -196,25 +203,34 @@ fun CoachesScreen(
                 CoachBottomBar(BottomNavScreen.COACHES, onNavigateHome, onNavigateReports, onNavigateChef, {}, onNavigateAbout)
             }
         ) { padding ->
-            Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            Column(modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)) {
 
                 // --- TOGGLE TABS (ONLY FOR COMMUNITY USERS) ---
                 if (!isCoach) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().background(V0Surface).padding(16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(V0Surface)
+                            .padding(16.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Button(
                             onClick = { showFindCoaches = false },
                             colors = ButtonDefaults.buttonColors(containerColor = if (!showFindCoaches) V0Emerald else Color(0xFFE2E8F0)),
-                            modifier = Modifier.weight(1f).height(45.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(45.dp),
                             shape = RoundedCornerShape(12.dp)
                         ) { Text("My Chats", color = if (!showFindCoaches) V0Surface else V0TextDark) }
 
                         Button(
                             onClick = { showFindCoaches = true },
                             colors = ButtonDefaults.buttonColors(containerColor = if (showFindCoaches) V0Emerald else Color(0xFFE2E8F0)),
-                            modifier = Modifier.weight(1f).height(45.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(45.dp),
                             shape = RoundedCornerShape(12.dp)
                         ) { Text("Find Coaches", color = if (showFindCoaches) V0Surface else V0TextDark) }
                     }
@@ -224,7 +240,10 @@ fun CoachesScreen(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(50.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .height(50.dp),
                     shape = RoundedCornerShape(12.dp),
                     placeholder = { Text("Search...", color = V0TextGray, fontSize = 14.sp) },
                     leadingIcon = { Icon(Icons.Default.Search, "Search", tint = V0TextGray) },
@@ -244,25 +263,35 @@ fun CoachesScreen(
                         }
                     } else {
                         // SHOW INBOX (My Chats)
-                        val filteredInbox = inbox.filter {
-                            val otherName = it.participantNames.find { name -> name != currentUserName } ?: "Unknown"
+
+                        // 1. Combine all users to get their LIVE profile names
+                        val allUsers = availableCoaches + availableUsers
+
+                        val filteredInbox = inbox.filter { room ->
+                            val otherUid = room.participants.find { it != currentUid } ?: ""
+                            val liveUser = allUsers.find { it.uid == otherUid }
+                            val otherName = liveUser?.name ?: room.participantNames.find { name -> name != currentUserName } ?: "Unknown"
                             otherName.contains(searchQuery, true)
                         }
 
                         if (filteredInbox.isEmpty()) {
                             item {
-                                Text("No messages yet.", color = Color.Gray, modifier = Modifier.padding(16.dp))
+                                Text("No messages yet", color = Color.Gray, modifier = Modifier.padding(16.dp))
                             }
                         } else {
                             items(filteredInbox) { room ->
                                 val otherUid = room.participants.find { it != currentUid } ?: ""
                                 val isCoachContact = availableCoaches.any { it.uid == otherUid }
 
+                                // 2. Grab the live updated name to pass into the card
+                                val liveUser = allUsers.find { it.uid == otherUid }
+                                val liveName = liveUser?.name ?: room.participantNames.find { it != currentUserName } ?: "User"
+
                                 InboxChatCard(
                                     room = room,
                                     currentUid = currentUid,
-                                    currentUserName = currentUserName,
                                     isCoachContact = isCoachContact,
+                                    liveName = liveName, // 3. Passing the Live Name
                                     onClick = { clickedUid, clickedName ->
                                         activeChatOtherUserUid = clickedUid
                                         activeChatOtherUserName = clickedName
@@ -287,7 +316,9 @@ fun CoachesScreen(
             onDismissRequest = { selectedCoachProfile = null },
             properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
         ) {
-            Surface(modifier = Modifier.fillMaxWidth(0.92f).fillMaxHeight(0.9f), shape = RoundedCornerShape(16.dp)) {
+            Surface(modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .fillMaxHeight(0.9f), shape = RoundedCornerShape(16.dp)) {
                 CoachProfileScreen(
                     coach = selectedCoachProfile!!,
                     onCloseClick = { selectedCoachProfile = null },
@@ -321,7 +352,9 @@ fun CoachesScreen(
             onDismissRequest = { selectedUserProfile = null },
             properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
         ) {
-            Surface(modifier = Modifier.fillMaxWidth(0.92f).fillMaxHeight(0.6f), shape = RoundedCornerShape(16.dp)) {
+            Surface(modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .fillMaxHeight(0.6f), shape = RoundedCornerShape(16.dp)) {
                 UserProfileScreen(
                     user = selectedUserProfile!!,
                     onCloseClick = { selectedUserProfile = null },
@@ -344,9 +377,14 @@ fun CoachesScreen(
 
 @Composable
 fun DirectoryCoachCard(coach: UserModel, onClick: () -> Unit) {
-    Surface(color = V0Surface, shape = RoundedCornerShape(16.dp), shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth().clickable { onClick() }) {
+    Surface(color = V0Surface, shape = RoundedCornerShape(16.dp), shadowElevation = 2.dp, modifier = Modifier
+        .fillMaxWidth()
+        .clickable { onClick() }) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.size(52.dp).clip(CircleShape).background(Color(0xFFE2E8F0)), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier
+                .size(52.dp)
+                .clip(CircleShape)
+                .background(Color(0xFFE2E8F0)), contentAlignment = Alignment.Center) {
                 Text(coach.name.firstOrNull()?.toString() ?: "?", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = V0TextGray)
             }
             Spacer(modifier = Modifier.width(16.dp))
@@ -363,35 +401,53 @@ fun DirectoryCoachCard(coach: UserModel, onClick: () -> Unit) {
 fun InboxChatCard(
     room: ChatRoom,
     currentUid: String,
-    currentUserName: String,
     isCoachContact: Boolean,
+    liveName: String,
     onClick: (String, String) -> Unit
 ) {
     val otherUid = room.participants.find { it != currentUid } ?: ""
-    val otherName = room.participantNames.find { it != currentUserName } ?: "User"
 
     val timeString = if (room.lastMessageTime > 0) {
         SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date(room.lastMessageTime))
     } else ""
 
     val myUnreadCount = room.unreadCounts[currentUid] ?: 0
+    val displayUnreadCount = if (myUnreadCount > 99) "99+" else myUnreadCount.toString()
 
     val badgeColor = if (isCoachContact) V0Emerald else Color(0xFF3B82F6)
     val badgeText = if (isCoachContact) "Coach" else "User"
 
-    Surface(color = V0Surface, modifier = Modifier.fillMaxWidth().clickable { onClick(otherUid, otherName) }) {
+    val displayMessage = when {
+        room.lastMessage.isEmpty() -> "Tap to chat"
+        room.lastMessageSenderId == currentUid -> "You: ${room.lastMessage}"
+        room.lastMessageSenderId.isNotEmpty() -> {
+            // Use the liveName here!
+            val firstName = liveName.split(" ").firstOrNull() ?: liveName
+            "$firstName: ${room.lastMessage}"
+        }
+        else -> room.lastMessage
+    }
+
+    Surface(color = V0Surface, modifier = Modifier
+        .fillMaxWidth()
+        .clickable { onClick(otherUid, liveName) }) { // Pass liveName to the click handler
         Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.size(52.dp).clip(CircleShape).background(Color(0xFFE2E8F0)), contentAlignment = Alignment.Center) {
-                Text(otherName.firstOrNull()?.toString() ?: "?", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = V0TextGray)
+            Box(modifier = Modifier
+                .size(52.dp)
+                .clip(CircleShape)
+                .background(Color(0xFFE2E8F0)), contentAlignment = Alignment.Center) {
+                // Use liveName for the avatar initial
+                Text(liveName.firstOrNull()?.toString() ?: "?", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = V0TextGray)
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(otherName, fontSize = 16.sp, fontWeight = if (myUnreadCount > 0) FontWeight.Bold else FontWeight.SemiBold, color = V0TextDark)
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Surface(color = badgeColor.copy(alpha = 0.15f), shape = RoundedCornerShape(4.dp)) {
+                        // Use liveName for the main text
+                        Text(liveName, fontSize = 16.sp, fontWeight = if (myUnreadCount > 0) FontWeight.Bold else FontWeight.SemiBold, color = V0TextDark)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Surface(color = badgeColor.copy(alpha = 0.08f), shape = RoundedCornerShape(8.dp)) {
                             Text(badgeText, color = badgeColor, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                         }
                     }
@@ -400,11 +456,31 @@ fun InboxChatCard(
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(room.lastMessage.ifEmpty { "Tap to chat" }, fontSize = 14.sp, color = if (myUnreadCount > 0) V0TextDark else V0TextGray, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+
+                    Text(
+                        text = displayMessage,
+                        fontSize = 14.sp,
+                        color = if (myUnreadCount > 0) V0TextDark else V0TextDark,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+
                     if (myUnreadCount > 0) {
                         Spacer(modifier = Modifier.width(8.dp))
-                        Box(modifier = Modifier.size(20.dp).clip(CircleShape).background(V0Emerald), contentAlignment = Alignment.Center) {
-                            Text(myUnreadCount.toString(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(CircleShape)
+                                .background(V0Emerald),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = displayUnreadCount,
+                                fontSize = if (myUnreadCount > 99) 11.sp else 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
                         }
                     }
                 }
@@ -430,18 +506,18 @@ fun LiveChatScreen(
     val messages by viewModel.messages.collectAsState()
     val currentUid = FirebaseAuth.getInstance().currentUser?.uid ?: ""
     val isOtherUserOnline by viewModel.otherUserStatus.collectAsState()
-
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
 
     LaunchedEffect(chatId) {
         viewModel.listenToMessages(chatId)
         viewModel.listenToOtherUserOnlineStatus(otherUid)
+        viewModel.markMessagesAsRead(chatId, otherUid)
     }
 
-    LaunchedEffect(chatId, messages.size) {
-        viewModel.markMessagesAsRead(chatId, otherUid)
-        if (messages.isNotEmpty()) {
-            listState.animateScrollToItem(messages.size - 1)
+    LaunchedEffect(messages) {
+        val hasUnread = messages.any { it.senderId == otherUid && it.status < 2 }
+        if (hasUnread) {
+            viewModel.markMessagesAsRead(chatId, otherUid)
         }
     }
 
@@ -457,14 +533,20 @@ fun LiveChatScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = V0Surface),
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(modifier = Modifier.size(36.dp).clip(CircleShape).background(Color(0xFFE2E8F0)), contentAlignment = Alignment.Center) {
+                        Box(modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFE2E8F0)), contentAlignment = Alignment.Center) {
                             Text(otherUserName.firstOrNull()?.toString() ?: "?", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = V0TextGray)
                         }
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(otherUserName, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = V0TextDark)
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(if (isOtherUserOnline) V0Emerald else Color.Gray))
+                                Box(modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isOtherUserOnline) V0Emerald else Color.Gray))
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(if (isOtherUserOnline) "Online" else "Offline", fontSize = 12.sp, color = V0TextGray)
                             }
@@ -478,13 +560,17 @@ fun LiveChatScreen(
         },
         bottomBar = {
             Surface(color = V0Surface, shadowElevation = 8.dp) {
-                Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = messageText,
                         onValueChange = { messageText = it },
-                        modifier = Modifier.weight(1f).height(50.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(50.dp),
                         shape = RoundedCornerShape(25.dp),
-                        placeholder = { Text("Type a message...", color = V0TextGray, fontSize = 14.sp) },
+                        placeholder = { Text("Message", color = V0TextGray, fontSize = 13.sp) },
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = V0Surface, unfocusedContainerColor = V0Surface,
                             focusedBorderColor = V0Emerald, unfocusedBorderColor = Color(0xFFE2E8F0)
@@ -492,16 +578,27 @@ fun LiveChatScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Box(
-                        modifier = Modifier.size(46.dp).clip(CircleShape).background(V0Emerald.copy(alpha = 0.8f))
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(CircleShape)
+                            .background(V0Emerald.copy(alpha = 0.8f))
                             .clickable {
                                 if (messageText.isNotBlank()) {
-                                    viewModel.sendMessage(chatId, messageText.trim(), otherUid, otherUserName, myUserName)
+                                    viewModel.sendMessage(
+                                        chatId,
+                                        messageText.trim(),
+                                        otherUid,
+                                        otherUserName,
+                                        myUserName
+                                    )
                                     messageText = ""
                                 }
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Default.Send, "Send", tint = V0Surface, modifier = Modifier.size(20.dp).padding(start = 2.dp, bottom = 2.dp))
+                        Icon(Icons.AutoMirrored.Filled.Send, "Send", tint = V0Surface, modifier = Modifier
+                            .size(20.dp)
+                            .padding(start = 2.dp, bottom = 2.dp))
                     }
                 }
             }
@@ -509,18 +606,20 @@ fun LiveChatScreen(
     ) { padding ->
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize().padding(padding),
+            reverseLayout = true,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            items(messages) { msg ->
+            items(messages.reversed()) { msg ->
                 val isMe = msg.senderId == currentUid
                 val alignment = if (isMe) Alignment.CenterEnd else Alignment.CenterStart
                 val bubbleColor = if (isMe) V0Emerald else Color(0xFFE2E8F0)
                 val textColor = if (isMe) V0Surface else V0TextDark
-                val timeStr = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date(msg.timestamp))
-
-                val displayStatus = if (msg.status == 0 && isOtherUserOnline) 1 else msg.status
+                val trueTime = msg.createdAt?.time ?: msg.timestamp
+                val timeStr = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date(trueTime))
 
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = alignment) {
                     Row(
@@ -529,7 +628,10 @@ fun LiveChatScreen(
                         verticalAlignment = Alignment.Bottom
                     ) {
                         if (!isMe) {
-                            Box(modifier = Modifier.size(32.dp).clip(CircleShape).background(Color(0xFFCBD5E1)), contentAlignment = Alignment.Center) {
+                            Box(modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFCBD5E1)), contentAlignment = Alignment.Center) {
                                 Text(otherUserName.firstOrNull()?.toString() ?: "?", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = V0Surface)
                             }
                             Spacer(modifier = Modifier.width(8.dp))
@@ -550,10 +652,11 @@ fun LiveChatScreen(
                                 Text(timeStr, fontSize = 11.sp, color = V0TextGray, modifier = Modifier.padding(horizontal = 4.dp))
                                 if (isMe) {
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    when (displayStatus) {
-                                        0 -> Icon(Icons.Default.Check, "Sent", modifier = Modifier.size(14.dp), tint = Color.Gray)
-                                        1 -> Icon(Icons.Default.DoneAll, "Delivered", modifier = Modifier.size(14.dp), tint = Color.Gray)
-                                        2 -> Icon(Icons.Default.DoneAll, "Read", modifier = Modifier.size(14.dp), tint = Color(0xFF2196F3))
+                                    // Use the TRUE database status directly!
+                                    when (msg.status) {
+                                        0 -> Icon(Icons.Default.Check, "Sent", modifier = Modifier.size(16.dp), tint = Color.Gray)
+                                        1 -> Icon(Icons.Default.DoneAll, "Delivered", modifier = Modifier.size(16.dp), tint = Color.Gray)
+                                        2 -> Icon(Icons.Default.DoneAll, "Read", modifier = Modifier.size(16.dp), tint = Color(0xFF00B8D4))
                                     }
                                 }
                             }
@@ -566,7 +669,7 @@ fun LiveChatScreen(
 }
 
 // ==============================================
-// 6. NEW DIALOGS (User Search & Profiles)
+// 6. DIALOGS (User Search & Profiles)
 // ==============================================
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -580,13 +683,15 @@ fun UserSearchDialog(
 
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
         Surface(
-            modifier = Modifier.fillMaxWidth().fillMaxHeight(0.8f),
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.8f),
             shape = RoundedCornerShape(16.dp),
             color = V0Surface
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                    Text("Find Community Users", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = V0TextDark)
+                    Text("Find Users", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = V0TextDark)
                     IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, null) }
                 }
                 Spacer(modifier = Modifier.height(12.dp))
@@ -605,10 +710,15 @@ fun UserSearchDialog(
                         Surface(
                             color = V0Background,
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth().clickable { onUserClick(user) }
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onUserClick(user) }
                         ) {
                             Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Box(modifier = Modifier.size(40.dp).clip(CircleShape).background(Color(0xFFE2E8F0)), contentAlignment = Alignment.Center) {
+                                Box(modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFE2E8F0)), contentAlignment = Alignment.Center) {
                                     Text(user.name.firstOrNull()?.toString() ?: "?", fontWeight = FontWeight.Bold)
                                 }
                                 Spacer(modifier = Modifier.width(12.dp))
@@ -632,12 +742,17 @@ fun UserProfileScreen(
     onMessageClick: () -> Unit
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = V0Surface) {
-        Column(modifier = Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 IconButton(onClick = onCloseClick) { Icon(Icons.Default.Close, contentDescription = "Close") }
             }
 
-            Box(modifier = Modifier.size(96.dp).clip(CircleShape).background(Color(0xFFE2E8F0)), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier
+                .size(96.dp)
+                .clip(CircleShape)
+                .background(Color(0xFFE2E8F0)), contentAlignment = Alignment.Center) {
                 Text(text = user.name.firstOrNull()?.toString() ?: "?", fontSize = 36.sp, fontWeight = FontWeight.Bold, color = V0TextGray)
             }
             Spacer(modifier = Modifier.height(16.dp))
@@ -651,15 +766,15 @@ fun UserProfileScreen(
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Age", color = V0TextGray, fontSize = 12.sp)
-                    Text("${if(user.age > 0) user.age else "--"}", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("Age", color = V0TextGray, fontSize = 20.sp)
+                    Text("${if(user.age > 0) user.age else "--"}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Gender", color = V0TextGray, fontSize = 12.sp)
+                    Text("Gender", color = V0TextGray, fontSize = 20.sp)
                     Text(user.gender.ifEmpty { "--" }, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Goal", color = V0TextGray, fontSize = 12.sp)
+                    Text("Goal", color = V0TextGray, fontSize = 20.sp)
                     Text(user.goal.ifEmpty { "--" }, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
             }
@@ -668,7 +783,9 @@ fun UserProfileScreen(
 
             Button(
                 onClick = onMessageClick,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
                 shape = RoundedCornerShape(16.dp)
             ) {
@@ -688,17 +805,18 @@ fun InboxChatCardPreview() {
         val mockRoom = ChatRoom(
             chatId = "123",
             participants = listOf("me", "other"),
-            participantNames = listOf("John Doe", "Coach Sarah"),
+            participantNames = listOf("John Doe", "Coach Fathi"),
             lastMessage = "Hello! Are we still training today?",
             lastMessageTime = System.currentTimeMillis(),
-            unreadCounts = mapOf("me" to 2)
+            lastMessageSenderId = "other",
+            unreadCounts = mapOf("me" to 121)
         )
 
         InboxChatCard(
             room = mockRoom,
             currentUid = "me",
-            currentUserName = "John Doe",
             isCoachContact = true,
+            liveName = "Coach Fathi",
             onClick = { _, _ -> }
         )
     }

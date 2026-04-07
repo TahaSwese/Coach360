@@ -1,4 +1,4 @@
-package com.example.coach360.ui.coaches
+package com.example.coach360.ui.chat
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

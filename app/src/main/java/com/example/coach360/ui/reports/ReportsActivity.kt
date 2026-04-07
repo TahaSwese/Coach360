@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
@@ -48,7 +49,7 @@ import com.example.coach360.data.weightlog.DailyLogEntity
 import com.example.coach360.database.AppDatabase
 import com.example.coach360.ui.about.AboutActivity
 import com.example.coach360.ui.ai.ChefActivity
-import com.example.coach360.ui.coaches.CoachesActivity
+import com.example.coach360.ui.chat.ChatScreen
 import com.example.coach360.ui.components.BottomNavScreen
 import com.example.coach360.ui.components.CoachBottomBar
 import com.example.coach360.ui.components.Poppins
@@ -100,7 +101,7 @@ class ReportsActivity : ComponentActivity() {
                 (context as? ComponentActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
             }
             fun navToCoaches() {
-                val intent = Intent(context, CoachesActivity::class.java)
+                val intent = Intent(context, ChatScreen::class.java)
                 intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 startActivity(intent)
                 overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
@@ -301,13 +302,28 @@ class ReportsActivity : ComponentActivity() {
                                 }
                             }
                             2 -> { // MACROS TAB
-                                var macroSelectedDate by remember { mutableStateOf(LocalDate.now()) }
+                                // 1. Calculate Valid Dates (Today, Yesterday, and any day with food logged)
+                                val validDates = remember(allDailyLogs) {
+                                    val today = LocalDate.now()
+                                    val yesterday = today.minusDays(1)
+                                    val logsDates = allDailyLogs
+                                        .filter { it.carbs > 0 || it.protein > 0 || it.fats > 0 }
+                                        .mapNotNull {
+                                            try { LocalDate.parse(it.date) } catch(e: Exception) { null }
+                                        }
+
+                                    (logsDates + listOf(today, yesterday)).distinct().sortedDescending()
+                                }
+
+                                var currentDateIndex by remember { mutableIntStateOf(0) }
+                                val macroSelectedDate = validDates.getOrElse(currentDateIndex) { LocalDate.now() }
+
                                 val dateStr = when (macroSelectedDate) {
                                     LocalDate.now() -> "Today"
                                     LocalDate.now().minusDays(1) -> "Yesterday"
                                     else -> macroSelectedDate.format(DateTimeFormatter.ofPattern("MMM dd, yyyy", Locale.getDefault()))
                                 }
-                                
+
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
                                     color = Color.White,
@@ -318,9 +334,17 @@ class ReportsActivity : ComponentActivity() {
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        IconButton(onClick = { macroSelectedDate = macroSelectedDate.minusDays(1) }) {
-                                            Icon(Icons.Default.KeyboardArrowLeft, contentDescription = "Previous Day", tint = Color.Gray)
+                                        IconButton(
+                                            onClick = { currentDateIndex++ },
+                                            enabled = currentDateIndex < validDates.size - 1
+                                        ) {
+                                            Icon(
+                                                Icons.Default.KeyboardArrowLeft,
+                                                contentDescription = "Previous Day",
+                                                tint = if (currentDateIndex < validDates.size - 1) Color.Gray else Color.LightGray
+                                            )
                                         }
+
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                             Row(verticalAlignment = Alignment.CenterVertically) {
                                                 Text("Day View", color = Color.Gray, fontSize = 12.sp, fontFamily = Poppins)
@@ -329,14 +353,15 @@ class ReportsActivity : ComponentActivity() {
                                             }
                                             Text(dateStr, fontWeight = FontWeight.Bold, fontSize = 16.sp, fontFamily = Poppins, color = Color.Black)
                                         }
+
                                         IconButton(
-                                            onClick = { macroSelectedDate = macroSelectedDate.plusDays(1) },
-                                            enabled = macroSelectedDate.isBefore(LocalDate.now())
+                                            onClick = { currentDateIndex-- },
+                                            enabled = currentDateIndex > 0
                                         ) {
                                             Icon(
-                                                Icons.Default.KeyboardArrowRight, 
-                                                contentDescription = "Next Day", 
-                                                tint = if (macroSelectedDate.isBefore(LocalDate.now())) Color.Gray else Color.LightGray
+                                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                                contentDescription = "Next Day",
+                                                tint = if (currentDateIndex > 0) Color.Gray else Color.LightGray
                                             )
                                         }
                                     }

@@ -11,7 +11,7 @@ import com.google.gson.Gson
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "user_preferences")
+private val Context.dataStore by preferencesDataStore(name = "user_prefs")
 
 data class UserData(
     val username: String = "",

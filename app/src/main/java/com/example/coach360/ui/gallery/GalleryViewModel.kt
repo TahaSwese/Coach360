@@ -16,7 +16,8 @@ import java.util.Locale
 
 class GalleryViewModel(application: Application) : AndroidViewModel(application) {
     private val dao = AppDatabase.getDatabase(application).galleryDao()
-    val photos = dao.getAllPhotos()
+    private val currentUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid ?: ""
+    val photos = dao.getUserPhotos(currentUid)
     private val _selection = MutableStateFlow<List<ProgressPhotoEntity>>(emptyList())
     val selection = _selection.asStateFlow()
 
@@ -46,19 +47,19 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
             dao.insertPhoto(ProgressPhotoEntity(
                 filePath = file.absolutePath,
                 dateAdded = dateString,
-                timestamp = timestamp
+                timestamp = timestamp,
+                userId = currentUid
             ))
         }
     }
     fun registerPhotoInDb(file: File) {
         viewModelScope.launch(Dispatchers.IO) {
             val sdf = SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
-            val todayStr = sdf.format(Date())
-
             dao.insertPhoto(ProgressPhotoEntity(
                 filePath = file.absolutePath,
-                dateAdded = todayStr,
-                timestamp = System.currentTimeMillis()
+                dateAdded = sdf.format(Date()),
+                timestamp = System.currentTimeMillis(),
+                userId = currentUid
             ))
         }
     }
