@@ -387,9 +387,10 @@ fun copyUriToInternalStorageWithDate(
     onComplete: (File, Long) -> Unit
 ): File? {
     return try {
-        val inputStream: InputStream? = context.contentResolver.openInputStream(uri)
-        if (inputStream == null) return null
-        val timeStampForName = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+        val inputStream: InputStream = context.contentResolver.openInputStream(uri) ?: return null
+
+        // FIX: Use precise Milliseconds instead of rounded Seconds
+        val timeStampForName = System.currentTimeMillis().toString()
         val newFile = File(context.filesDir, "BODY_GAL_$timeStampForName.jpg")
 
         //Save File
@@ -404,7 +405,6 @@ fun copyUriToInternalStorageWithDate(
             ?: exif.getAttribute(ExifInterface.TAG_DATETIME)
 
         val finalDate: Long = if (dateTimeString != null) {
-            // Parse Exif Format: "yyyy:MM:dd HH:mm:ss"
             try {
                 val exifFormat = SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US)
                 exifFormat.parse(dateTimeString)?.time ?: System.currentTimeMillis()
@@ -412,7 +412,6 @@ fun copyUriToInternalStorageWithDate(
                 System.currentTimeMillis()
             }
         } else {
-            // Fallback: Last Modified
             System.currentTimeMillis()
         }
 
@@ -446,7 +445,8 @@ fun SourceOption(title: String, icon: androidx.compose.ui.graphics.vector.ImageV
 
 // Reuse other helpers
 fun createImageFile(context: Context): File {
-    val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+    // FIX: Use precise Milliseconds instead of rounded Seconds
+    val timeStamp = System.currentTimeMillis().toString()
     return File(context.filesDir, "BODY_$timeStamp.jpg")
 }
 

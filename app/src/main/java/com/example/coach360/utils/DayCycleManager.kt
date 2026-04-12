@@ -19,26 +19,45 @@ object DayCycleManager {
     fun checkAutomaticNewDay(context: Context, userStore: UserStore, dao: DailyLogDao) {
         CoroutineScope(Dispatchers.IO).launch {
             val userData = userStore.userFlow.first()
-            val today = LocalDate.now().toString()
+            val todayStr = LocalDate.now().toString()
+            val todayDate = LocalDate.now()
 
-            // If we have a log date, and it is NOT today (meaning it's yesterday or older)
-            if (userData.lastLogDate.isNotEmpty() && userData.lastLogDate != today) {
-                // 1. Archive the pending data to the Old Date
-                saveOrAccumulateStats(userData, dao, userData.lastLogDate)
+            if (userData.lastLogDate.isNotEmpty()) {
+                try {
+                    val savedCloudDate = LocalDate.parse(userData.lastLogDate)
 
-                // 2. Reset Counters for the new day
-                userStore.updateUserData { current ->
-                    current.copy(
-                        consumedCalories = 0,
-                        consumedProtein = 0.0,
-                        consumedCarbs = 0.0,
-                        consumedFats = 0.0,
-                        lastLogDate = today
-                    )
-                }
-            } else if (userData.lastLogDate.isEmpty()) {
+                    if (savedCloudDate.isBefore(todayDate)) {
+                        // GENUINE NEW DAY! (Your local time has officially surpassed the Cloud time)
+                        saveOrAccumulateStats(userData, dao, userData.lastLogDate)
+
+                        userStore.updateUserData { current ->
+                            current.copy(
+                                consumedCalories = 0,
+                                consumedProtein = 0.0,
+                                consumedCarbs = 0.0,
+                                consumedFats = 0.0,
+                                lastLogDate = todayStr
+                            )
+                        }
+                        syncDayResetToCloud(todayStr)
+
+                    } else if (savedCloudDate.isAfter(todayDate)) {
+                        // TIMEZONE DIFFERENCE! (e.g., Emulator is in the past, Phone/Cloud is in the future)
+                        // DO ABSOLUTELY NOTHING.
+                        // We trust the Cloud's future date over the emulator's past date.
+                    }
+                    // If savedCloudDate == todayDate, it also does nothing (Same day, keep eating!)
+
+                } catch (_: Exception) { }
+            } else {
                 // First run initialization
-                userStore.updateUserData { it.copy(lastLogDate = today) }
+                userStore.updateUserData { it.copy(lastLogDate = todayStr) }
+
+                val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+                if (uid != null) {
+                    com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                        .collection("Users").document(uid).update("lastLogDate", todayStr)
+                }
             }
         }
     }
@@ -67,7 +86,7 @@ object DayCycleManager {
             }
 
             // 3. BACKUP TO CLOUD IMMEDIATELY
-            CloudSyncManager.syncAll(context, userStore)
+            syncDayResetToCloud(today)
 
             CoroutineScope(Dispatchers.Main).launch {
                 Toast.makeText(context, "Day Ended. History Saved & Synced!", Toast.LENGTH_SHORT).show()
@@ -103,5 +122,32 @@ object DayCycleManager {
 
         // 3. Upsert
         dao.insertLog(mergedLog)
+
+        val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+        if (uid != null) {
+            com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                .collection("Users").document(uid).collection("DailyLogs").document(dateString)
+                .set(mergedLog, com.google.firebase.firestore.SetOptions.merge())
+        }
+    }
+    /**
+     * Saves Reset day to the cloud
+     */
+
+    private fun syncDayResetToCloud(today: String) {
+        val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+        if (uid != null) {
+            com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                .collection("Users").document(uid)
+                .update(
+                    mapOf(
+                        "consumedCalories" to 0,
+                        "consumedProtein" to 0.0,
+                        "consumedCarbs" to 0.0,
+                        "consumedFats" to 0.0,
+                        "lastLogDate" to today
+                    )
+                )
+        }
     }
 }

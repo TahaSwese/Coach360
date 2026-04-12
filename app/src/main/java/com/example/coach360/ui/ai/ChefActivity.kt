@@ -14,6 +14,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -94,6 +95,7 @@ import kotlinx.coroutines.withContext
 
 class ChefActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
             ChefScreenContent(onBack = { val intent = Intent(this, MainActivity::class.java)
@@ -178,25 +180,32 @@ fun ChefScreenContent(onBack: () -> Unit) {
             )
         },
         containerColor = Color(0xFFF8F9FB),
-        // --- ADDED BOTTOM BAR HERE ---
+        contentWindowInsets = WindowInsets.safeDrawing,
         bottomBar = {
-            CoachBottomBar(
-                currentScreen = BottomNavScreen.CHEF,
-                onHomeClick = { navToHome() },
-                onReportsClick = { navToReports() },
-                onChefClick = { navToChef() },
-                onCoachesClick = {
-                    val intent = Intent(context, com.example.coach360.ui.chat.ChatScreen::class.java)
-                    intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                    context.startActivity(intent)
-                    (context as? android.app.Activity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
-                },
-                onAboutClick = { navToAbout() }
-            )
+            Box(modifier = Modifier.navigationBarsPadding()) {
+                CoachBottomBar(
+                    currentScreen = BottomNavScreen.CHEF,
+                    onHomeClick = { navToHome() },
+                    onReportsClick = { navToReports() },
+                    onChefClick = { navToChef() },
+                    onCoachesClick = {
+                        val intent =
+                            Intent(context, com.example.coach360.ui.chat.ChatScreen::class.java)
+                        intent.flags =
+                            Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                        context.startActivity(intent)
+                        (context as? android.app.Activity)?.overridePendingTransition(
+                            R.anim.fade_in,
+                            R.anim.fade_out
+                        )
+                    },
+                    onAboutClick = { navToAbout() }
+                )
+            }
         }
-    ) { padding ->
+    ) { paddingValues ->
 
-        Box(modifier = Modifier.padding(padding)) {
+        Box(modifier = Modifier.padding(paddingValues)) {
             if (showArchive) {
                 // Show Archive Screen
                 SavedRecipesScreen(viewModel)
@@ -705,11 +714,17 @@ class ChefAIViewModel(application: Application) : AndroidViewModel(application) 
     fun saveToArchive(content: String) {
         viewModelScope.launch(Dispatchers.IO) {
             val currentList = dao.getAllArchives().first()
-            val alreadyExists = currentList.any { it.content == content }
-
-            if (!alreadyExists) {
+            if (!currentList.any { it.content == content }) {
                 val date = SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()).format(Date())
                 dao.insert(ChefArchiveEntity(content = content, dateSaved = date))
+
+                // NEW: Cloud Sync
+                val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+                if (uid != null) {
+                    val safeId = "archive_${System.currentTimeMillis()}"
+                    com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("Users").document(uid).collection("ChefArchives").document(safeId)
+                        .set(hashMapOf("content" to content, "dateSaved" to date), com.google.firebase.firestore.SetOptions.merge())
+                }
                 withContext(Dispatchers.Main) { isResponseSaved = true }
             }
         }
@@ -729,7 +744,24 @@ class ChefAIViewModel(application: Application) : AndroidViewModel(application) 
 
     fun deleteArchive(item: ChefArchiveEntity) {
         viewModelScope.launch(Dispatchers.IO) {
+            // 1. Delete from Local DB
             dao.delete(item)
+
+            // --- 2. REAL-TIME CLOUD DELETION ---
+            val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+            if (uid != null) {
+                // Find the recipe in the cloud that matches this text and delete it
+                com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                    .collection("Users").document(uid)
+                    .collection("ChefArchives")
+                    .whereEqualTo("content", item.content)
+                    .get()
+                    .addOnSuccessListener { snapshot ->
+                        for (doc in snapshot.documents) {
+                            doc.reference.delete()
+                        }
+                    }
+            }
         }
     }
 

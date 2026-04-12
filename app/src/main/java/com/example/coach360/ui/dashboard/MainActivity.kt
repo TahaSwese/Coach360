@@ -2,8 +2,10 @@ package com.example.coach360.ui.dashboard
 
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
@@ -16,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.lifecycleScope
 import com.example.coach360.R
 import com.example.coach360.database.AppDatabase
 import com.example.coach360.ui.about.AboutActivity
@@ -36,17 +39,82 @@ import com.example.coach360.utils.UserStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
         startService(Intent(this, com.example.coach360.utils.PresenceService::class.java))
         val userStore = UserStore(this)
         val database = AppDatabase.getDatabase(this)
-        DayCycleManager.checkAutomaticNewDay(this, userStore, database.dailyLogDao())
+        DayCycleManager.checkAutomaticNewDay( this, userStore, database.dailyLogDao())
+        val auth = com.google.firebase.auth.FirebaseAuth.getInstance()
+
+        // --- 1. USER LOGIN LISTENER---
+        auth.currentUser?.uid?.let { uid ->
+            var listenerRegistration: com.google.firebase.firestore.ListenerRegistration? = null
+
+            listenerRegistration = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                .collection("Users").document(uid)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) return@addSnapshotListener
+
+                    // SMART CHECK: Ignore local cache events.
+                    // This prevents the false "Same Device" kick-out bug during login!
+                    if (snapshot != null && snapshot.metadata.isFromCache) return@addSnapshotListener
+
+                    val cloudSessionId = snapshot?.getString("sessionId") ?: return@addSnapshotListener
+
+                    lifecycleScope.launch {
+                        // Always get the freshest local session ID
+                        val localSessionId = userStore.userFlow.first().sessionId
+
+                        // If local session is empty, we are intentionally logging out, ignore.
+                        if (localSessionId.isNotEmpty() && cloudSessionId != localSessionId) {
+
+                            // DIFFERENT DEVICE DETECTED! KICK OUT!
+                            listenerRegistration?.remove()
+                            auth.signOut()
+
+                            withContext(Dispatchers.IO) {
+                                userStore.updateUserData { UserData() } // Wipe local memory
+                            }
+
+                            Toast.makeText(this@MainActivity, "Another log in detected. You have been signed out.", Toast.LENGTH_LONG).show()
+                            val intent = Intent(this@MainActivity, com.example.coach360.ui.auth.AuthActivity::class.java)
+                            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                            startActivity(intent)
+                            finish()
+                        }
+                    }
+                }
+        }
+        // --- 2. GLOBAL DELIVERY LISTENER---
+        auth.currentUser?.uid?.let { uid ->
+            com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("Chats")
+                .whereArrayContains("participants", uid)
+                .addSnapshotListener { snapshot, _ ->
+                    snapshot?.documents?.forEach { roomDoc ->
+                        roomDoc.reference.collection("Messages")
+                            .whereEqualTo("status", 0) // Sent but not delivered
+                            .get()
+                            .addOnSuccessListener { msgSnap ->
+                                val batch = com.google.firebase.firestore.FirebaseFirestore.getInstance().batch()
+                                msgSnap.documents.forEach { msgDoc ->
+                                    if (msgDoc.getString("senderId") != uid) { // If I received it
+                                        batch.update(msgDoc.reference, "status", 1) // Mark Delivered!
+                                    }
+                                }
+                                batch.commit()
+                            }
+                    }
+                }
+        }
 
         //Remove the annoying deprecation message
         @Suppress("DEPRECATION")
@@ -58,10 +126,6 @@ class MainActivity : ComponentActivity() {
                     derivedStateOf { CalorieEngine.calculateTargets(userState) }
                 }
                 val context = LocalContext.current
-
-                LaunchedEffect(Unit) {
-                    com.example.coach360.utils.CloudSyncManager.syncAll(context, userStore)
-                }
 
                 MainDashboardScreen(
                     username = userState.username,
@@ -166,6 +230,7 @@ fun MainDashboardScreen(
 
     Scaffold(
         containerColor = Color(0xFFF8F9FA),
+        contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
                 DashboardTopBar(
                     username = username,
@@ -175,14 +240,16 @@ fun MainDashboardScreen(
                 )
         },
         bottomBar = {
-            CoachBottomBar(
-                currentScreen = BottomNavScreen.HOME,
-                onHomeClick = { },
-                onReportsClick = onReportsClick,
-                onChefClick = onChefClick,
-                onCoachesClick = onCoachesClick,
-                onAboutClick = onAboutClick
-            )
+            Box(modifier = Modifier.navigationBarsPadding()) {
+                CoachBottomBar(
+                    currentScreen = BottomNavScreen.HOME,
+                    onHomeClick = { },
+                    onReportsClick = onReportsClick,
+                    onChefClick = onChefClick,
+                    onCoachesClick = onCoachesClick,
+                    onAboutClick = onAboutClick
+                )
+            }
         }
     ) { paddingValues ->
         LazyColumn(

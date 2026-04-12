@@ -34,13 +34,16 @@ data class UserData(
     val chefDraft: String = "",
     val notificationsEnabled: Boolean = false,
     val weightReminderEnabled: Boolean = false,
-    val weightReminderFreq: Int = 3
+    val weightReminderFreq: Int = 3,
+    val sessionId: String = ""
 )
 
 class UserStore(private val context: Context) {
     companion object {
         val USER_DATA_KEY = stringPreferencesKey("user_data_json")
         val HAS_SHOWN_FOOD_WELCOME_POPUP = booleanPreferencesKey("has_shown_food_welcome_popup")
+        val HAS_SEEN_WELCOME = booleanPreferencesKey("has_seen_welcome")
+
     }
     private val gson = Gson()
     /**
@@ -81,6 +84,10 @@ class UserStore(private val context: Context) {
         .map { preferences ->
             preferences[HAS_SHOWN_FOOD_WELCOME_POPUP] ?: false // Default to false if not set
         }
+
+    val hasSeenWelcomeFlow: Flow<Boolean> = context.dataStore.data
+        .map { it[HAS_SEEN_WELCOME] ?: false }
+
     /**
      * Sets the state of the food search welcome popup flag in DataStore.
      */
@@ -88,5 +95,9 @@ class UserStore(private val context: Context) {
         context.dataStore.edit { preferences ->
             preferences[HAS_SHOWN_FOOD_WELCOME_POPUP] = hasShown
         }
+    }
+
+    suspend fun setHasSeenWelcome(hasSeen: Boolean) {
+        context.dataStore.edit { it[HAS_SEEN_WELCOME] = hasSeen }
     }
 }

@@ -21,6 +21,27 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
     private val _selection = MutableStateFlow<List<ProgressPhotoEntity>>(emptyList())
     val selection = _selection.asStateFlow()
 
+    private fun uploadPhotoToCloud(entity: ProgressPhotoEntity) {
+        val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid ?: return
+        try {
+            val file = File(entity.filePath)
+            if (file.exists()) {
+                val bitmap = android.graphics.BitmapFactory.decodeFile(file.absolutePath) ?: return
+                val baos = java.io.ByteArrayOutputStream()
+                bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 40, baos)
+                val base64Image = android.util.Base64.encodeToString(baos.toByteArray(), android.util.Base64.NO_WRAP)
+
+                val cloudPhotoData = hashMapOf(
+                    "dateAdded" to entity.dateAdded, "timestamp" to entity.timestamp,
+                    "note" to entity.note, "imageData" to base64Image
+                )
+                com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("Users").document(uid)
+                    .collection("ProgressPhotos").document("photo_${entity.timestamp}")
+                    .set(cloudPhotoData, com.google.firebase.firestore.SetOptions.merge())
+            }
+        } catch(_: Exception) {}
+    }
+
     /**
      * Toggles selection. If 2 are already selected, it removes the oldest one.
      */
@@ -50,6 +71,14 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
                 timestamp = timestamp,
                 userId = currentUid
             ))
+            uploadPhotoToCloud(ProgressPhotoEntity(
+                0,
+                file.absolutePath,
+                dateString,
+                System.currentTimeMillis(),
+                "",
+                currentUid
+            ))
         }
     }
     fun registerPhotoInDb(file: File) {
@@ -60,6 +89,14 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
                 dateAdded = sdf.format(Date()),
                 timestamp = System.currentTimeMillis(),
                 userId = currentUid
+            ))
+            uploadPhotoToCloud(ProgressPhotoEntity(
+                0,
+                file.absolutePath,
+                sdf.format(Date()),
+                System.currentTimeMillis(),
+                "",
+                currentUid
             ))
         }
     }
@@ -75,8 +112,17 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
                 toggleSelection(photo)
             }
 
-            // 3. Delete from DB
+            // 3. Delete from Local DB
             dao.deletePhoto(photo)
+
+            // --- 4. REAL-TIME CLOUD DELETION ---
+            val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+            if (uid != null) {
+                val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                // Delete using both the new ID format and old fallback format just to be safe
+                db.collection("Users").document(uid).collection("ProgressPhotos").document("photo_${photo.timestamp}").delete()
+                db.collection("Users").document(uid).collection("ProgressPhotos").document("photo_${photo.timestamp}_${photo.id}").delete()
+            }
         }
     }
 }

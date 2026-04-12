@@ -58,21 +58,32 @@ class WeightViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             userStore.updateUserData { it.copy(weight = newWeight) }
 
-            // NEW: Push to Firestore!
             val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+            val firestore = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+
             if (uid != null) {
-                com.google.firebase.firestore.FirebaseFirestore.getInstance()
-                    .collection("Users").document(uid).update("weight", newWeight)
+                // 1. Update Profile Weight
+                firestore.collection("Users").document(uid).update("weight", newWeight)
             }
 
             val todayDate = LocalDate.now().toString()
             val existingLog = dailyLogDao.getLogByDate(todayDate)
 
-            if (existingLog != null) {
-                dailyLogDao.updateLog(existingLog.copy(weight = newWeight))
+            // 2. Update Local DB for the Chart
+            val logToSave = if (existingLog != null) {
+                val updatedLog = existingLog.copy(weight = newWeight)
+                dailyLogDao.updateLog(updatedLog)
+                updatedLog
             } else {
                 val newLog = DailyLogEntity(date = todayDate, weight = newWeight, calories = 0, protein = 0.0, carbs = 0.0, fats = 0.0)
                 dailyLogDao.insertLog(newLog)
+                newLog
+            }
+
+            // --- 3. NEW: REAL-TIME CLOUD SYNC FOR THE WEIGHT CHART ---
+            if (uid != null) {
+                firestore.collection("Users").document(uid).collection("DailyLogs").document(todayDate)
+                    .set(logToSave, com.google.firebase.firestore.SetOptions.merge())
             }
 
             val user = _userState.value

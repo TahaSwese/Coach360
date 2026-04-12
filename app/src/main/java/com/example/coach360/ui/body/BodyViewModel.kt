@@ -22,15 +22,18 @@ class BodyViewModel(application: Application) : AndroidViewModel(application) {
     fun toggleFavorite(exercise: Exercise, isCurrentlyFavorite: Boolean) {
         viewModelScope.launch {
             val entity = FavoriteExerciseEntity(
-                name = exercise.name,
-                description = exercise.description,
-                imageRes = exercise.imageRes
+                name = exercise.name, description = exercise.description, imageRes = exercise.imageRes
             )
+            val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+            val firestore = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+            val safeId = exercise.name.replace("/", "_")
 
             if (isCurrentlyFavorite) {
                 dao.deleteFavorite(entity)
+                if (uid != null) firestore.collection("Users").document(uid).collection("FavoriteExercises").document(safeId).delete()
             } else {
                 dao.insertFavorite(entity)
+                if (uid != null) firestore.collection("Users").document(uid).collection("FavoriteExercises").document(safeId).set(entity, com.google.firebase.firestore.SetOptions.merge())
             }
         }
     }

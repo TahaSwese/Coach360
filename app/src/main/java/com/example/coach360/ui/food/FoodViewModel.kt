@@ -12,6 +12,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.FieldValue
 
 class FoodViewModel(
     private val foodDao: FoodDao,
@@ -83,12 +87,30 @@ class FoodViewModel(
             val newStatus = !food.isFavorite
             foodDao.updateFavorite(food.id, newStatus)
 
-            // Manual UI Update to turn heart red immediately
             val currentList = _searchResults.value.toMutableList()
             val index = currentList.indexOfFirst { it.id == food.id }
             if (index != -1) {
                 currentList[index] = currentList[index].copy(isFavorite = newStatus)
                 _searchResults.value = currentList
+            }
+
+            // NEW: Real-time Cloud Sync
+            val uid = FirebaseAuth.getInstance().currentUser?.uid
+            if (uid != null) {
+                val safeId = food.name.replace("/", "_")
+                val ref = FirebaseFirestore.getInstance().collection("Users").document(uid).collection("SavedFoods").document(safeId)
+                if (newStatus) {
+                    val cloudMap = hashMapOf(
+                        "name" to food.name, "calories" to food.calories, "protein" to food.protein,
+                        "carbs" to food.carbs, "fat" to food.fat, "servingUnit" to food.servingUnit,
+                        "unitWeight" to food.unitWeight, "unitType" to food.unitType,
+                        "isFavorite" to true, "isCustom" to food.isCustom
+                    )
+                    ref.set(cloudMap, SetOptions.merge())
+                } else {
+                    if (!food.isCustom) ref.delete()
+                    else ref.update("isFavorite", false)
+                }
             }
         }
     }
@@ -129,7 +151,7 @@ class FoodViewModel(
 
     fun deleteFood(food: FoodEntity) {
         viewModelScope.launch(Dispatchers.IO) {
-            // 1. Delete from DB
+            // 1. Delete from Local DB
             foodDao.deleteFood(food)
 
             // 2. Remove from screen immediately (Visual Speedup)
@@ -137,8 +159,17 @@ class FoodViewModel(
             currentList.removeAll { it.id == food.id }
             _searchResults.value = currentList
 
-            // 3. Ensure logic is synced
+            // 3. Ensure logic is synced locally
             refreshAfterChange()
+
+            // --- 4. REAL-TIME CLOUD DELETION ---
+            val uid = FirebaseAuth.getInstance().currentUser?.uid
+            if (uid != null) {
+                val safeId = food.name.replace("/", "_")
+                FirebaseFirestore.getInstance()
+                    .collection("Users").document(uid)
+                    .collection("SavedFoods").document(safeId).delete()
+            }
         }
     }
     private suspend fun refreshAfterChange() {
@@ -200,6 +231,24 @@ class FoodViewModel(
 
             // Save to database
             foodDao.insertFoodLog(historyEntry)
+
+            val uid = FirebaseAuth.getInstance().currentUser?.uid
+            if (uid != null) {
+                val firestore = FirebaseFirestore.getInstance()
+                // 1. Update Live User Macros instantly
+                firestore.collection("Users").document(uid).update(
+                    mapOf(
+                        "consumedCalories" to FieldValue.increment(addedCalories.toLong()),
+                        "consumedProtein" to FieldValue.increment(addedProtein),
+                        "consumedCarbs" to FieldValue.increment(addedCarbs),
+                        "consumedFats" to FieldValue.increment(addedFat)
+                    )
+                )
+                // 2. Save the Food Log History instantly
+                val safeId = "${todayDate}_${System.currentTimeMillis()}"
+                firestore.collection("Users").document(uid).collection("FoodLogs").document(safeId)
+                    .set(historyEntry, SetOptions.merge())
+            }
         }
     }
 }

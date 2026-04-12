@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.coach360.Coach360App
 import com.example.coach360.utils.UserStore
 import com.google.firebase.FirebaseException
 import com.google.firebase.auth.FirebaseAuth
@@ -119,51 +120,83 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             val document = firestore.collection("Users").document(uid).get().await()
 
             if (document.exists() && document.getString("role") != null) {
+
+                // 1. Grab basic info
                 val fetchedName = document.getString("name") ?: "User"
                 val fetchedRole = document.getString("role") ?: "user"
                 val fetchedAge = document.getLong("age")?.toInt() ?: 0
                 val fetchedWeight = document.getDouble("weight") ?: 0.0
+                val fetchedGoalWeight = document.getDouble("goalWeight") ?: 0.0
                 val fetchedHeight = document.getDouble("height") ?: 0.0
                 val fetchedGender = document.getString("gender") ?: ""
                 val fetchedGoal = document.getString("goal") ?: ""
                 val fetchedActivity = document.getString("activityLevel") ?: "Sedentary"
                 val fetchedImageUrl = document.getString("profileImageUrl") ?: ""
+                val fetchedLastLogDate = document.getString("lastLogDate") ?: ""
 
-                // NEW: Decode the Base64 string back into a local Image File!
+                // 2. Grab live macro progress
+                val fetchedCals = document.getLong("consumedCalories")?.toInt() ?: 0
+                val fetchedProt = document.getDouble("consumedProtein") ?: 0.0
+                val fetchedCarbs = document.getDouble("consumedCarbs") ?: 0.0
+                val fetchedFats = document.getDouble("consumedFats") ?: 0.0
+
+                // 3. Generate a new Session ID (To kick out other devices)
+                val newSessionId = java.util.UUID.randomUUID().toString()
+
+                // 4. Decode the Base64 profile image back into a local File
                 var localImagePath = ""
-                if (fetchedImageUrl.length > 500) { // If it's a long string, it's Base64
+                if (fetchedImageUrl.length > 500) {
                     try {
                         val bytes = android.util.Base64.decode(fetchedImageUrl, android.util.Base64.NO_WRAP)
                         val file = java.io.File(getApplication<Application>().filesDir, "profile_restored.jpg")
                         withContext(Dispatchers.IO) {
-                            FileOutputStream(file)
-                        }.use { it.write(bytes) }
+                            FileOutputStream(file).use { it.write(bytes) }
+                        }
                         localImagePath = file.absolutePath
                     } catch (e: Exception) { e.printStackTrace() }
                 } else {
                     localImagePath = fetchedImageUrl // Legacy fallback
                 }
 
-                // RESTORE ALL SYNCED DATA FOR THIS USER
-                com.example.coach360.utils.CloudSyncManager.restoreAll(getApplication(), userStore)
+            // 5. Update Firestore: set user online and assign new session
+                firestore.collection("Users").document(uid).update(
+                    mapOf(
+                        "isOnline" to true,
+                        "sessionId" to newSessionId
+                    )
+                ).await() // Wait for this to finish
 
-                // SAVE TO LOCAL MEMORY
-                userStore.updateUserData { current -> current.copy(
+            // 6. RESTORE HEAVY DATA FIRST (Block the UI with Loading state)
+                withContext(Dispatchers.IO) {
+                    com.example.coach360.utils.CloudSyncManager.restoreAll(getApplication(), userStore)
+                }
+
+            // 7. SAVE TO LOCAL MEMORY AFTER RESTORE IS DONE
+                userStore.updateUserData { current ->
+                    current.copy(
                         username = fetchedName,
                         role = fetchedRole,
                         age = fetchedAge,
                         weight = fetchedWeight,
+                        goalWeight = fetchedGoalWeight,
                         height = fetchedHeight,
                         gender = fetchedGender,
                         goal = fetchedGoal,
                         activityLevel = fetchedActivity,
                         profileImageUri = localImagePath,
-                        isSetupCompleted = true
+                        lastLogDate = fetchedLastLogDate,
+                        consumedCalories = fetchedCals,
+                        consumedProtein = fetchedProt,
+                        consumedCarbs = fetchedCarbs,
+                        consumedFats = fetchedFats,
+                        isSetupCompleted = true,
+                        sessionId = newSessionId
                     )
                 }
 
-                firestore.collection("Users").document(uid).update("isOnline", true)
+            // 8. NOW LET THE USER IN
                 _authState.value = AuthState.Authenticated
+
             } else {
                 _authState.value = AuthState.NeedsProfileSetup
             }
@@ -177,13 +210,23 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             _authState.value = AuthState.Loading
             try {
                 val uid = auth.currentUser?.uid ?: throw Exception("User not logged in")
+                val newSessionId = java.util.UUID.randomUUID().toString()
                 val userToSave = hashMapOf(
-                    "uid" to uid, "name" to name, "role" to role, "email" to email,
-                    "phone" to phone, "specialty" to specialty, "experience" to experience,
-                    "bio" to bio, "profileImageUrl" to "", "isOnline" to true,
+                    "uid" to uid,
+                    "name" to name,
+                    "role" to role,
+                    "email" to email,
+                    "phone" to phone,
+                    "specialty" to specialty,
+                    "experience" to experience,
+                    "bio" to bio,
+                    "profileImageUrl" to "",
+                    "isOnline" to true,
+                    "sessionId" to newSessionId,
                     "createdAt" to System.currentTimeMillis()
                 )
                 firestore.collection("Users").document(uid).set(userToSave).await()
+                userStore.updateUserData { it.copy(sessionId = newSessionId) }
                 _authState.value = AuthState.Authenticated
                 onSuccess()
             } catch (e: Exception) {

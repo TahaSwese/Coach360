@@ -55,7 +55,7 @@ class ChatViewModel : ViewModel() {
                 if (error != null) return@addSnapshotListener
                 if (snapshot != null) {
                     val coaches = snapshot.documents.mapNotNull { it.toObject(UserModel::class.java) }
-                    _availableCoaches.value = coaches
+                    _availableCoaches.value = coaches.filter { it.uid != currentUid }
                 }
             }
     }
@@ -66,7 +66,6 @@ class ChatViewModel : ViewModel() {
                 if (error != null) return@addSnapshotListener
                 if (snapshot != null) {
                     val users = snapshot.documents.mapNotNull { it.toObject(UserModel::class.java) }
-                    // Filter myself out of the list
                     _availableUsers.value = users.filter { it.uid != currentUid }
                 }
             }

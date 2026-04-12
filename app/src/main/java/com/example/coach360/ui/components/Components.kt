@@ -528,9 +528,9 @@ fun DashboardTopBar(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .height(84.dp),
+            .height(68.dp),
         color = Color.White,
-        shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
+        shape = RoundedCornerShape(bottomStart = 25.dp, bottomEnd = 25.dp),
         shadowElevation = 8.dp
     ) {
         Row(
@@ -661,7 +661,7 @@ fun BottomNavIcon(
                 .background(activeColor)
         )
 
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(3.dp))
 
         // 3. ICON
         Box(
@@ -680,7 +680,7 @@ fun BottomNavIcon(
             )
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = label,
             fontFamily = Poppins,
@@ -712,7 +712,7 @@ fun CoachBottomBar(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .height(76.dp),
+            .height(64.dp),
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         color = Color.White,
         shadowElevation = 24.dp

@@ -34,17 +34,18 @@ class Intro : ComponentActivity() {
             IntroScreen(onAnimationFinished = {
                 lifecycleScope.launch {
                     val userData = userStore.userFlow.first()
+                    val hasSeenWelcome = userStore.hasSeenWelcomeFlow.first()
                     val currentUser = FirebaseAuth.getInstance().currentUser
 
-                    // Smart Check: Are they logged into Firebase AND is their physical setup done?
                     if (currentUser != null && userData.isSetupCompleted) {
                         startActivity(Intent(this@Intro, MainActivity::class.java))
-                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+                    } else if (hasSeenWelcome) {
+                        // If they've seen the welcome screen but aren't logged in, go straight to Auth
+                        startActivity(Intent(this@Intro, com.example.coach360.ui.auth.AuthActivity::class.java))
                     } else {
-                        // If not logged in, or if they closed the app halfway through setup
                         startActivity(Intent(this@Intro, WelcomeOne::class.java))
-                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                     }
+                    overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                     finish()
                 }
             })

@@ -11,6 +11,7 @@ import android.widget.ImageView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -52,6 +53,7 @@ private const val TAG = "COACH_DEBUG"
 
 class AboutActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
             AboutScreenContent(onBack = {
@@ -92,49 +94,69 @@ fun AboutScreenContent(onBack: () -> Unit) {
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFF8F9FB))
             )
         },
+        contentWindowInsets = WindowInsets.safeDrawing,
         bottomBar = {
-            CoachBottomBar(
-                currentScreen = BottomNavScreen.ABOUT,
-                onHomeClick = {
-                    safeNav("Home") {
-                        val intent = Intent(context, MainActivity::class.java)
-                        intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                        context.startActivity(intent)
-                        (context as? ComponentActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
-                    }
-                },
-                onReportsClick = {
-                    safeNav("Reports") {
-                        val intent = Intent(context, ReportsActivity::class.java)
-                        intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                        context.startActivity(intent)
-                        (context as? ComponentActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
-                    }
-                },
-                onChefClick = {
-                    safeNav("Chef") {
-                        val intent = Intent(context, ChefActivity::class.java)
-                        intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                        context.startActivity(intent)
-                        (context as? ComponentActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
-                    }
-                },
-                onCoachesClick = {
-                    safeNav("Coaches") {
-                        val intent = Intent(context, com.example.coach360.ui.chat.ChatScreen::class.java)
-                        intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                        context.startActivity(intent)
-                        (context as? ComponentActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
-                    }
-                },
-                onAboutClick = { }
-            )
+            Box(modifier = Modifier.navigationBarsPadding()) {
+                CoachBottomBar(
+                    currentScreen = BottomNavScreen.ABOUT,
+                    onHomeClick = {
+                        safeNav("Home") {
+                            val intent = Intent(context, MainActivity::class.java)
+                            intent.flags =
+                                Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                            context.startActivity(intent)
+                            (context as? ComponentActivity)?.overridePendingTransition(
+                                R.anim.fade_in,
+                                R.anim.fade_out
+                            )
+                        }
+                    },
+                    onReportsClick = {
+                        safeNav("Reports") {
+                            val intent = Intent(context, ReportsActivity::class.java)
+                            intent.flags =
+                                Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                            context.startActivity(intent)
+                            (context as? ComponentActivity)?.overridePendingTransition(
+                                R.anim.fade_in,
+                                R.anim.fade_out
+                            )
+                        }
+                    },
+                    onChefClick = {
+                        safeNav("Chef") {
+                            val intent = Intent(context, ChefActivity::class.java)
+                            intent.flags =
+                                Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                            context.startActivity(intent)
+                            (context as? ComponentActivity)?.overridePendingTransition(
+                                R.anim.fade_in,
+                                R.anim.fade_out
+                            )
+                        }
+                    },
+                    onCoachesClick = {
+                        safeNav("Coaches") {
+                            val intent =
+                                Intent(context, com.example.coach360.ui.chat.ChatScreen::class.java)
+                            intent.flags =
+                                Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                            context.startActivity(intent)
+                            (context as? ComponentActivity)?.overridePendingTransition(
+                                R.anim.fade_in,
+                                R.anim.fade_out
+                            )
+                        }
+                    },
+                    onAboutClick = { }
+                )
+            }
         },
         containerColor = Color(0xFFF8F9FB)
-    ) { padding ->
+    ) { paddingValues ->
         Column(
             modifier = Modifier
-                .padding(padding)
+                .padding(paddingValues)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally

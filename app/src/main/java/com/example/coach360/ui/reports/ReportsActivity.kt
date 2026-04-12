@@ -5,8 +5,9 @@ import android.content.Intent
 import android.graphics.Paint
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler // Added this import
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -23,8 +24,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.*
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
@@ -68,9 +69,14 @@ enum class DateRange(val label: String, val daysBack: Int) {
     All("All Time", -1)
 }
 
+object ReportsUIState {
+    val collapsedDates = mutableSetOf<String>()
+}
+
 class ReportsActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val db = AppDatabase.getDatabase(this)
         val logDao = db.dailyLogDao()
@@ -208,20 +214,23 @@ class ReportsActivity : ComponentActivity() {
                         colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
                     )
                 },
+                contentWindowInsets = WindowInsets.safeDrawing,
                 bottomBar = {
-                    CoachBottomBar(
-                        currentScreen = BottomNavScreen.REPORTS,
-                        onHomeClick = { navToHome() },
-                        onReportsClick = { navToReports() },
-                        onChefClick = { navToChef() },
-                        onCoachesClick = { navToCoaches() },
-                        onAboutClick = { navToAbout() }
-                    )
+                    Box(modifier = Modifier.navigationBarsPadding()) {
+                        CoachBottomBar(
+                            currentScreen = BottomNavScreen.REPORTS,
+                            onHomeClick = { navToHome() },
+                            onReportsClick = { navToReports() },
+                            onChefClick = { navToChef() },
+                            onCoachesClick = { navToCoaches() },
+                            onAboutClick = { navToAbout() }
+                        )
+                    }
                 }
-            ) { padding ->
+            ) { paddingValues ->
                 Column(
                     modifier = Modifier
-                        .padding(padding)
+                        .padding(paddingValues)
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                 ) {
@@ -491,7 +500,7 @@ fun ModernWeightLineChart(logs: List<DailyLogEntity>) {
             val strokePath = Path().apply {
                 moveTo(points.first().x, points.first().y)
 
-                // Logic for Smooth Cubic Bezier Curves
+                // Logic for Smooth Cubic Bézier curves
                 for (i in 0 until points.size - 1) {
                     val p0 = points[i]
                     val p1 = points[i + 1]
@@ -851,8 +860,12 @@ fun MacroListRow(name: String, amount: Double, actualPct: Int, goalPct: String, 
 @Composable
 fun FoodHistoryList(foods: List<FoodLogEntry>) {
     val grouped = remember(foods) { foods.groupBy { it.date } }
+
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         grouped.forEach { (date, items) ->
+            // 1. STATE: Track if this specific date is expanded (defaults to true)
+            var isExpanded by remember { mutableStateOf(!ReportsUIState.collapsedDates.contains(date)) }
+
             val dateLabel = try {
                 when (val parsed = LocalDate.parse(date)) {
                     LocalDate.now() -> "Today"
@@ -863,24 +876,56 @@ fun FoodHistoryList(foods: List<FoodLogEntry>) {
 
             Surface(shape = RoundedCornerShape(12.dp), color = Color.White, shadowElevation = 1.dp) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text(dateLabel, color = Color(0xFF1976D2), fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    HorizontalDivider(Modifier.padding(vertical = 8.dp), color = Color(0xFFF0F0F0))
-                    items.forEachIndexed { _, item ->
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 6.dp)) {
-                            Box(modifier = Modifier.size(40.dp).clip(CircleShape).background(Color(0xFFE3F2FD)), contentAlignment = Alignment.Center) {
-                                val amountStr = if(item.amount % 1.0 == 0.0) item.amount.toInt().toString() else item.amount.toString()
-                                val unitLabel = if(item.unitType.length > 3) item.unitType.take(1).uppercase() else item.unitType
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(amountStr, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                    Text(unitLabel, fontSize = 8.sp, color = Color.Gray)
+
+                    // 2. HEADER: Clickable row to toggle expansion
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(
+                                // Removes the gray ripple block so it feels cleaner
+                                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                                indication = null,
+                                onClick = { isExpanded = !isExpanded
+                                    if (isExpanded) ReportsUIState.collapsedDates.remove(date)
+                                    else ReportsUIState.collapsedDates.add(date)
+                                }
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(dateLabel, color = Color(0xFF1976D2), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+
+                        // Arrow Icon that changes based on state
+                        Icon(
+                            imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                            contentDescription = if (isExpanded) "Collapse" else "Expand",
+                            tint = Color(0xFF1976D2)
+                        )
+                    }
+
+                    // 3. CONTENT: Animated Expand/Collapse
+                    androidx.compose.animation.AnimatedVisibility(visible = isExpanded) {
+                        Column {
+                            HorizontalDivider(Modifier.padding(top = 12.dp, bottom = 8.dp), color = Color(0xFFF0F0F0))
+
+                            items.forEachIndexed { _, item ->
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 6.dp)) {
+                                    Box(modifier = Modifier.size(40.dp).clip(CircleShape).background(Color(0xFFE3F2FD)), contentAlignment = Alignment.Center) {
+                                        val amountStr = if(item.amount % 1.0 == 0.0) item.amount.toInt().toString() else item.amount.toString()
+                                        val unitLabel = if(item.unitType.length > 3) item.unitType.take(1).uppercase() else item.unitType
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text(amountStr, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                            Text(unitLabel, fontSize = 8.sp, color = Color.Gray)
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(item.foodName, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+                                        Text("P:${item.protein.toInt()} C:${item.carbs.toInt()} F:${item.fat.toInt()}", color = Color.Gray, fontSize = 11.sp)
+                                    }
+                                    Text("${item.calories} kcal", fontWeight = FontWeight.Bold, color = Color(0xFF4CAF50))
                                 }
                             }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(item.foodName, fontWeight = FontWeight.Medium, fontSize = 15.sp)
-                                Text("P:${item.protein.toInt()} C:${item.carbs.toInt()} F:${item.fat.toInt()}", color = Color.Gray, fontSize = 11.sp)
-                            }
-                            Text("${item.calories} kcal", fontWeight = FontWeight.Bold, color = Color(0xFF4CAF50))
                         }
                     }
                 }

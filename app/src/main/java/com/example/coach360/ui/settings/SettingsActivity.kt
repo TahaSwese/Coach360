@@ -11,12 +11,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.FormatColorText
-import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.example.coach360.R
 import com.example.coach360.ui.components.Poppins
+import com.example.coach360.utils.CloudSyncManager
 import com.example.coach360.utils.UserData
 import com.example.coach360.utils.UserStore
 import com.google.firebase.auth.FirebaseAuth
@@ -39,6 +44,7 @@ class SettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val userStore = UserStore(this)
+        @Suppress("DEPRECATION")
 
         setContent {
             SettingsScreen(
@@ -60,10 +66,8 @@ class SettingsActivity : ComponentActivity() {
 
                     val signOutAction = {
                         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                            // 1. Force a final sync
-                            com.example.coach360.utils.CloudSyncManager.syncAll(this@SettingsActivity, userStore)
 
-                            // 2. Wipe ONLY personal tables, preserve the JSON Food Database!
+                            // Wipe local DB
                             val db = com.example.coach360.database.AppDatabase.getDatabase(this@SettingsActivity)
                             val sqliteDb = db.openHelper.writableDatabase
                             sqliteDb.execSQL("DELETE FROM daily_logs")
@@ -74,12 +78,10 @@ class SettingsActivity : ComponentActivity() {
                             sqliteDb.execSQL("UPDATE foods SET isFavorite = 0")
                             sqliteDb.execSQL("DELETE FROM foods WHERE isCustom = 1")
 
-                            // 3. Wipe local DataStore
-                            userStore.updateUserData { UserData() }
+                            userStore.updateUserData { UserData() } // Wipe local memory
+                            auth.signOut() // Sign out
 
-                            // 4. Sign out
-                            auth.signOut()
-
+                            // Navigate to Auth Screen
                             launch(kotlinx.coroutines.Dispatchers.Main) {
                                 val intent = Intent(this@SettingsActivity, com.example.coach360.ui.auth.AuthActivity::class.java)
                                 intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
@@ -90,7 +92,6 @@ class SettingsActivity : ComponentActivity() {
                         }
                     }
 
-                    // 1. Set user to offline in Firestore
                     if (uid != null) {
                         FirebaseFirestore.getInstance().collection("Users").document(uid)
                             .update("isOnline", false)
@@ -114,6 +115,9 @@ class SettingsActivity : ComponentActivity() {
         onSignOutClick: () -> Unit
     ) {
         val context = LocalContext.current
+        var showSignOutDialog by remember { mutableStateOf(false) }
+        var isSigningOut by remember { mutableStateOf(false) } // TRACKS LOADING STATE
+
         Scaffold(
             topBar = {
                 TopAppBar(
@@ -142,16 +146,48 @@ class SettingsActivity : ComponentActivity() {
 
                 // SIGN OUT BUTTON
                 Button(
-                    onClick = onSignOutClick,
+                    onClick = { showSignOutDialog = true },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFEBEE)),
                     modifier = Modifier.fillMaxWidth().height(60.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
-                    Icon(Icons.Default.Logout, contentDescription = "Sign Out", tint = Color(0xFFD32F2F))
+                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sign Out", tint = Color(0xFFD32F2F))
                     Spacer(modifier = Modifier.width(12.dp))
                     Text("Sign Out", color = Color(0xFFD32F2F), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = Poppins)
                 }
             }
+        }
+
+        // CONFIRMATION DIALOG WITH LOADING
+        if (showSignOutDialog) {
+            AlertDialog(
+                onDismissRequest = { if (!isSigningOut) showSignOutDialog = false },
+                title = { Text("Sign Out", fontFamily = Poppins, fontWeight = FontWeight.Bold) },
+                text = { Text("Are you sure you want to sign out?", fontFamily = Poppins) },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            isSigningOut = true // Triggers spinner
+                            onSignOutClick()    // Starts background process
+                        },
+                        enabled = !isSigningOut, // Prevents double-clicking!
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F))
+                    ) {
+                        if (isSigningOut) {
+                            CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        } else {
+                            Text("Yes", fontFamily = Poppins)
+                        }
+                    }
+                },
+                dismissButton = {
+                    if (!isSigningOut) {
+                        TextButton(onClick = { showSignOutDialog = false }) {
+                            Text("No", color = Color.Gray, fontFamily = Poppins)
+                        }
+                    }
+                }
+            )
         }
     }
 

@@ -5,11 +5,13 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -49,6 +51,7 @@ import java.util.Locale
 
 class ChatScreen : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val userStore = UserStore(this)
 
@@ -199,13 +202,23 @@ fun CoachesScreen(
                     }
                 )
             },
+            contentWindowInsets = WindowInsets.safeDrawing,
             bottomBar = {
-                CoachBottomBar(BottomNavScreen.COACHES, onNavigateHome, onNavigateReports, onNavigateChef, {}, onNavigateAbout)
+                Box(modifier = Modifier.navigationBarsPadding()) {
+                    CoachBottomBar(
+                        BottomNavScreen.COACHES,
+                        onNavigateHome,
+                        onNavigateReports,
+                        onNavigateChef,
+                        {},
+                        onNavigateAbout
+                    )
+                }
             }
-        ) { padding ->
+        ) { paddingValues ->
             Column(modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)) {
+                .padding(paddingValues)) {
 
                 // --- TOGGLE TABS (ONLY FOR COMMUNITY USERS) ---
                 if (!isCoach) {
@@ -558,6 +571,7 @@ fun LiveChatScreen(
                 }
             )
         },
+        contentWindowInsets = WindowInsets.safeDrawing,
         bottomBar = {
             Surface(color = V0Surface, shadowElevation = 8.dp) {
                 Row(modifier = Modifier
@@ -603,17 +617,19 @@ fun LiveChatScreen(
                 }
             }
         }
-    ) { padding ->
+    ) { paddingValues ->
+        val displayMessages = messages.reversed()
+
         LazyColumn(
             state = listState,
             reverseLayout = true,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(paddingValues),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            items(messages.reversed()) { msg ->
+            itemsIndexed(displayMessages) { index, msg ->
                 val isMe = msg.senderId == currentUid
                 val alignment = if (isMe) Alignment.CenterEnd else Alignment.CenterStart
                 val bubbleColor = if (isMe) V0Emerald else Color(0xFFE2E8F0)
@@ -621,42 +637,73 @@ fun LiveChatScreen(
                 val trueTime = msg.createdAt?.time ?: msg.timestamp
                 val timeStr = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date(trueTime))
 
-                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = alignment) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(0.85f),
-                        horizontalArrangement = if (isMe) Arrangement.End else Arrangement.Start,
-                        verticalAlignment = Alignment.Bottom
-                    ) {
-                        if (!isMe) {
-                            Box(modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFFCBD5E1)), contentAlignment = Alignment.Center) {
-                                Text(otherUserName.firstOrNull()?.toString() ?: "?", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = V0Surface)
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
+                // DATE HEADER LOGIC
+                val msgDate = java.time.Instant.ofEpochMilli(trueTime).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+
+                // Find the PREVIOUS chronological message (which is at index + 1 because displayMessages is reversed)
+                val previousChronologicalMsg = if (index < displayMessages.size - 1) displayMessages[index + 1] else null
+                val previousMsgDate = previousChronologicalMsg?.let {
+                    val pTime = it.createdAt?.time ?: it.timestamp
+                    java.time.Instant.ofEpochMilli(pTime).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                }
+
+                val showDateHeader = previousChronologicalMsg == null || msgDate != previousMsgDate
+
+                // WRAP BOTH IN A COLUMN (Fixes the reverse layout bug!)
+                Column(modifier = Modifier.fillMaxWidth()) {
+
+                    // 1. The Header
+                    if (showDateHeader) {
+                        val today = java.time.LocalDate.now()
+                        val dateLabel = when (msgDate) {
+                            today -> "Today"
+                            today.minusDays(1) -> "Yesterday"
+                            else -> msgDate.format(java.time.format.DateTimeFormatter.ofPattern("dd MMMM yyyy", Locale.getDefault()))
                         }
-                        Column(horizontalAlignment = if (isMe) Alignment.End else Alignment.Start) {
-                            Surface(
-                                shape = RoundedCornerShape(
-                                    topStart = 16.dp, topEnd = 16.dp,
-                                    bottomStart = if (isMe) 16.dp else 4.dp,
-                                    bottomEnd = if (isMe) 4.dp else 16.dp
-                                ),
-                                color = bubbleColor
-                            ) {
-                                Text(msg.text, color = textColor, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
+                        Box(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp, top = 8.dp), contentAlignment = Alignment.Center) {
+                            Surface(color = Color(0xFFE2E8F0).copy(alpha = 0.6f), shape = RoundedCornerShape(12.dp)) {
+                                Text(dateLabel, fontSize = 12.sp, color = V0TextGray, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
                             }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(timeStr, fontSize = 11.sp, color = V0TextGray, modifier = Modifier.padding(horizontal = 4.dp))
-                                if (isMe) {
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    // Use the TRUE database status directly!
-                                    when (msg.status) {
-                                        0 -> Icon(Icons.Default.Check, "Sent", modifier = Modifier.size(16.dp), tint = Color.Gray)
-                                        1 -> Icon(Icons.Default.DoneAll, "Delivered", modifier = Modifier.size(16.dp), tint = Color.Gray)
-                                        2 -> Icon(Icons.Default.DoneAll, "Read", modifier = Modifier.size(16.dp), tint = Color(0xFF00B8D4))
+                        }
+                    }
+
+                    // 2. The Message Bubble
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = alignment) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(0.85f),
+                            horizontalArrangement = if (isMe) Arrangement.End else Arrangement.Start,
+                            verticalAlignment = Alignment.Bottom
+                        ) {
+                            if (!isMe) {
+                                Box(modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFCBD5E1)), contentAlignment = Alignment.Center) {
+                                    Text(otherUserName.firstOrNull()?.toString() ?: "?", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = V0Surface)
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                            }
+                            Column(horizontalAlignment = if (isMe) Alignment.End else Alignment.Start) {
+                                Surface(
+                                    shape = RoundedCornerShape(
+                                        topStart = 16.dp, topEnd = 16.dp,
+                                        bottomStart = if (isMe) 16.dp else 4.dp,
+                                        bottomEnd = if (isMe) 4.dp else 16.dp
+                                    ),
+                                    color = bubbleColor
+                                ) {
+                                    Text(msg.text, color = textColor, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
+                                }
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(timeStr, fontSize = 11.sp, color = V0TextGray, modifier = Modifier.padding(horizontal = 4.dp))
+                                    if (isMe) {
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        when (msg.status) {
+                                            0 -> Icon(Icons.Default.Check, "Sent", modifier = Modifier.size(16.dp), tint = Color.Gray)
+                                            1 -> Icon(Icons.Default.DoneAll, "Delivered", modifier = Modifier.size(16.dp), tint = Color.Gray)
+                                            2 -> Icon(Icons.Default.DoneAll, "Read", modifier = Modifier.size(16.dp), tint = Color(0xFF00B8D4))
+                                        }
                                     }
                                 }
                             }
@@ -665,7 +712,7 @@ fun LiveChatScreen(
                 }
             }
         }
-    }
+        }
 }
 
 // ==============================================
