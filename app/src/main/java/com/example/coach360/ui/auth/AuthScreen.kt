@@ -41,7 +41,7 @@ class AuthActivity : ComponentActivity() {
 
         //Catch the Kickout Intent and show Toast
         if (intent.getBooleanExtra("KICKED_OUT", false)) {
-            Toast.makeText(this, "Another log in has been detected. You have been signed out.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Another log in has been detected\nYou have Been Signed out.", Toast.LENGTH_LONG).show()
         }
 
         setContent {

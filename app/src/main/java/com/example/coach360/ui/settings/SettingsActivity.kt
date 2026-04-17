@@ -1,6 +1,9 @@
 package com.example.coach360.ui.settings
 
+import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -33,12 +36,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.example.coach360.R
 import com.example.coach360.ui.components.Poppins
-import com.example.coach360.utils.CloudSyncManager
 import com.example.coach360.utils.UserData
 import com.example.coach360.utils.UserStore
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await // <-- THIS FIXES THE AWAIT() ERROR
 
 class SettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -60,41 +62,59 @@ class SettingsActivity : ComponentActivity() {
                     startActivity(Intent(this, NotificationsActivity::class.java))
                     overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                 },
-                onSignOutClick = {
+                onSignOutClick = { onFailure -> // <-- WE PASS AN ON-FAILURE CALLBACK NOW!
                     val auth = FirebaseAuth.getInstance()
                     val uid = auth.currentUser?.uid
 
                     val signOutAction = {
                         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                            try {
+                                // 1. THE ULTIMATE SAFETY NET: Wait up to 10s for offline cache to upload
+                                kotlinx.coroutines.withTimeout(10000) {
+                                    com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                                        .waitForPendingWrites()
+                                        .await() // Now works perfectly because of the new import!
+                                }
 
-                            // Wipe local DB
-                            val db = com.example.coach360.database.AppDatabase.getDatabase(this@SettingsActivity)
-                            val sqliteDb = db.openHelper.writableDatabase
-                            sqliteDb.execSQL("DELETE FROM daily_logs")
-                            sqliteDb.execSQL("DELETE FROM food_logs")
-                            sqliteDb.execSQL("DELETE FROM favorite_exercises")
-                            sqliteDb.execSQL("DELETE FROM chef_archives")
-                            sqliteDb.execSQL("DELETE FROM progress_photos")
-                            sqliteDb.execSQL("UPDATE foods SET isFavorite = 0")
-                            sqliteDb.execSQL("DELETE FROM foods WHERE isCustom = 1")
+                                // 2. Safe to wipe local DB
+                                val db = com.example.coach360.database.AppDatabase.getDatabase(this@SettingsActivity)
+                                val sqliteDb = db.openHelper.writableDatabase
+                                sqliteDb.execSQL("DELETE FROM daily_logs")
+                                sqliteDb.execSQL("DELETE FROM food_logs")
+                                sqliteDb.execSQL("DELETE FROM favorite_exercises")
+                                sqliteDb.execSQL("DELETE FROM chef_archives")
+                                sqliteDb.execSQL("DELETE FROM progress_photos")
+                                sqliteDb.execSQL("UPDATE foods SET isFavorite = 0")
+                                sqliteDb.execSQL("DELETE FROM foods WHERE isCustom = 1")
 
-                            userStore.updateUserData { UserData() } // Wipe local memory
-                            auth.signOut() // Sign out
+                                userStore.updateUserData { UserData() } // Wipe local memory
+                                auth.signOut() // Sign out
 
-                            // Navigate to Auth Screen
-                            launch(kotlinx.coroutines.Dispatchers.Main) {
-                                val intent = Intent(this@SettingsActivity, com.example.coach360.ui.auth.AuthActivity::class.java)
-                                intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                                startActivity(intent)
-                                overridePendingTransition(0, 0)
-                                finish()
+                                // 3. Navigate to Auth Screen
+                                launch(kotlinx.coroutines.Dispatchers.Main) {
+                                    val intent = Intent(this@SettingsActivity, com.example.coach360.ui.auth.AuthActivity::class.java)
+                                    intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                                    startActivity(intent)
+                                    overridePendingTransition(0, 0)
+                                    finish()
+                                }
+                            } catch (e: Exception) {
+                                // IF THE UPLOAD FAILS/TIMEOUTS: Abort Sign Out to protect data!
+                                launch(kotlinx.coroutines.Dispatchers.Main) {
+                                    onFailure() // This reaches back into the UI and resets the spinner!
+                                    Toast.makeText(
+                                        this@SettingsActivity,
+                                        "Sync incomplete! Connection lost. Please try again.",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
                             }
                         }
                     }
-
                     if (uid != null) {
-                        FirebaseFirestore.getInstance().collection("Users").document(uid)
-                            .update("isOnline", false)
+                        // WE TELL RTDB WE ARE OFFLINE WHEN WE LOG OUT
+                        com.google.firebase.database.FirebaseDatabase.getInstance().getReference("status/$uid")
+                            .setValue(false)
                             .addOnCompleteListener {
                                 signOutAction()
                             }
@@ -112,11 +132,12 @@ class SettingsActivity : ComponentActivity() {
         onBack: () -> Unit,
         onProfileClick: () -> Unit,
         onNotificationClick: () -> Unit,
-        onSignOutClick: () -> Unit
+        onSignOutClick: (onFailure: () -> Unit) -> Unit // Update parameter to accept callback
     ) {
         val context = LocalContext.current
         var showSignOutDialog by remember { mutableStateOf(false) }
-        var isSigningOut by remember { mutableStateOf(false) } // TRACKS LOADING STATE
+        var showNoInternetDialog by remember { mutableStateOf(false) }
+        var isSigningOut by remember { mutableStateOf(false) }
 
         Scaffold(
             topBar = {
@@ -167,10 +188,21 @@ class SettingsActivity : ComponentActivity() {
                 confirmButton = {
                     Button(
                         onClick = {
-                            isSigningOut = true // Triggers spinner
-                            onSignOutClick()    // Starts background process
+                            if (!isInternetAvailable(context)) {
+                                // 1. Hide the sign-out dialog
+                                showSignOutDialog = false
+                                // 2. Show the no internet dialog
+                                showNoInternetDialog = true
+                            } else {
+                                isSigningOut = true
+                                // We pass the callback to reset the UI if it fails!
+                                onSignOutClick {
+                                    isSigningOut = false
+                                    showSignOutDialog = false
+                                }
+                            }
                         },
-                        enabled = !isSigningOut, // Prevents double-clicking!
+                        enabled = !isSigningOut,
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F))
                     ) {
                         if (isSigningOut) {
@@ -181,12 +213,34 @@ class SettingsActivity : ComponentActivity() {
                     }
                 },
                 dismissButton = {
-                    if (!isSigningOut) {
-                        TextButton(onClick = { showSignOutDialog = false }) {
-                            Text("No", color = Color.Gray, fontFamily = Poppins)
-                        }
+                    TextButton(onClick = { showSignOutDialog = false }, enabled = !isSigningOut) {
+                        Text("Cancel", fontFamily = Poppins)
                     }
-                }
+                },
+                containerColor = Color.White,
+                shape = RoundedCornerShape(16.dp)
+            )
+        }
+        // NO INTERNET DIALOG
+        if (showNoInternetDialog) {
+            AlertDialog(
+                onDismissRequest = { showNoInternetDialog = false },
+                title = { Text("Internet Required", fontFamily = Poppins, fontWeight = FontWeight.Bold) },
+                text = {
+                    Text(
+                        "Please connect to the internet to safely back up your data before signing out.",
+                        fontFamily = Poppins
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = { showNoInternetDialog = false }
+                    ) {
+                        Text("Ok", fontFamily = Poppins, fontWeight = FontWeight.Bold)
+                    }
+                },
+                containerColor = Color.White,
+                shape = RoundedCornerShape(16.dp)
             )
         }
     }
@@ -205,6 +259,17 @@ class SettingsActivity : ComponentActivity() {
                 }
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Color.Gray)
             }
+        }
+    }
+    fun isInternetAvailable(context: Context): Boolean {
+        val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val network = connectivityManager.activeNetwork ?: return false
+        val activeNetwork = connectivityManager.getNetworkCapabilities(network) ?: return false
+        return when {
+            activeNetwork.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> true
+            activeNetwork.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> true
+            activeNetwork.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> true
+            else -> false
         }
     }
 }

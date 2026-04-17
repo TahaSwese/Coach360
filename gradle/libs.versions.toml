@@ -1,19 +1,18 @@
 [versions]
-activityCompose = "1.12.1"
-agp = "8.13.2"
+activityCompose = "1.13.0"
+agp = "9.1.1"
+cloudinaryAndroid = "3.1.2"
 coilCompose = "2.7.0"
 coilVideo = "2.7.0"
-commonsCodec = "1.20.0"
-composeBom = "2025.12.00"
-datastorePreferences = "1.2.0"
-desugar_jdk_libs = "2.1.5"
-firebaseBom = "34.10.0"
-firebaseStorageKtx = "21.0.2"
+commonsCodec = "1.21.0"
+composeBom = "2026.03.01"
+datastorePreferences = "1.2.1"
+firebaseBom = "34.12.0"
 generativeai = "0.9.0"
 gson = "2.13.2"
 konfettiCompose = "2.0.5"
-kotlin = "2.2.21"
-coreKtx = "1.17.0"
+kotlin = "2.3.20"
+coreKtx = "1.18.0"
 junit = "4.13.2"
 junitVersion = "1.3.0"
 espressoCore = "3.7.0"
@@ -23,21 +22,21 @@ lifecycleRuntimeKtx = "2.10.0"
 lottie = "6.7.1"
 lottieComposeVersion = "6.7.1"
 material = "1.13.0"
-activity = "1.12.1"
+activity = "1.13.0"
 constraintlayout = "2.2.1"
 coreAnimation = "1.0.0"
 materialIconsExtended = "1.7.8"
-media3Exoplayer = "1.9.0"
-media3Ui = "1.9.0"
-navigationCompose = "2.9.6"
+media3Exoplayer = "1.10.0"
+media3Ui = "1.10.0"
+navigationCompose = "2.9.7"
 roomCompiler = "2.8.4"
 roomKtx = "2.8.4"
 roomRuntime = "2.8.4"
-runtime = "1.10.0"
+runtime = "1.10.6"
 material3 = "1.4.0"
-composeMaterial = "1.5.6"
-exifinterface = "1.3.6"
-workRuntimeKtx = "2.11.0"
+composeMaterial = "1.6.1"
+exifinterface = "1.4.2"
+workRuntimeKtx = "2.11.2"
 
 [libraries]
 android-lottie-compose = { module = "com.airbnb.android:lottie-compose", version.ref = "lottieComposeVersion" }
@@ -60,15 +59,17 @@ androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref =
 androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "roomKtx" }
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "roomRuntime" }
 androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "workRuntimeKtx" }
+cloudinary-android = { module = "com.cloudinary:cloudinary-android", version.ref = "cloudinaryAndroid" }
 coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coilCompose" }
 coil-video = { module = "io.coil-kt:coil-video", version.ref = "coilVideo" }
 commons-codec = { module = "commons-codec:commons-codec", version.ref = "commonsCodec" }
-desugar_jdk_libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugar_jdk_libs" }
+firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
 firebase-auth = { module = "com.google.firebase:firebase-auth" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
+firebase-database = { module = "com.google.firebase:firebase-database" }
 firebase-firestore = { module = "com.google.firebase:firebase-firestore" }
+firebase-storage = { module = "com.google.firebase:firebase-storage" }
 generativeai = { module = "com.google.ai.client.generativeai:generativeai", version.ref = "generativeai" }
-google-firebase-storage-ktx = { module = "com.google.firebase:firebase-storage-ktx", version.ref = "firebaseStorageKtx" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
@@ -87,6 +88,5 @@ androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterfa
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 

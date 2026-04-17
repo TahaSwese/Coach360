@@ -6,42 +6,48 @@ import com.example.coach360.data.models.ChatMessage
 import com.example.coach360.data.models.ChatRoom
 import com.example.coach360.data.models.UserModel
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
-import com.google.firebase.firestore.SetOptions
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.*
-
-
+import kotlinx.coroutines.launch
+import androidx.core.graphics.scale
+import com.example.coach360.data.models.UploadingMessage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import java.io.File
 
 class ChatViewModel : ViewModel() {
+    private var rtdbStatusListener: com.google.firebase.database.ValueEventListener? = null
     private val firestore = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
     private val currentUid = auth.currentUser?.uid ?: ""
-
     private val _inbox = MutableStateFlow<List<ChatRoom>>(emptyList())
     val inbox = _inbox.asStateFlow()
-
     private val _messages = MutableStateFlow<List<ChatMessage>>(emptyList())
     val messages = _messages.asStateFlow()
-
+    private val _uploadingMessages = MutableStateFlow<List<UploadingMessage>>(emptyList())
+    val uploadingMessages = _uploadingMessages.asStateFlow()
     private val _availableCoaches = MutableStateFlow<List<UserModel>>(emptyList())
     val availableCoaches = _availableCoaches.asStateFlow()
-
     private val _availableUsers = MutableStateFlow<List<UserModel>>(emptyList())
     val availableUsers = _availableUsers.asStateFlow()
-
-    private val _otherUserStatus = MutableStateFlow<Boolean>(false)
+    private val _otherUserStatus = MutableStateFlow(false)
     val otherUserStatus = _otherUserStatus.asStateFlow()
-
     private var messagesListener: ListenerRegistration? = null
     private var statusListener: ListenerRegistration? = null
     private var offlineCheckJob: kotlinx.coroutines.Job? = null
-    private var lastObservedActiveTime: Long = 0L
-    private var isObservedUserOnlineFlag = false
+    private val _isOtherUserTyping = MutableStateFlow(false)
+    val isOtherUserTyping = _isOtherUserTyping.asStateFlow()
+    private var typingListener: com.google.firebase.database.ValueEventListener? = null
+    private var typingResetJob: kotlinx.coroutines.Job? = null
+    private val _currentMessageLimit = MutableStateFlow(50L)
+    val currentMessageLimit = _currentMessageLimit.asStateFlow()
 
+    private var currentChatId = ""
 
     init {
         if (currentUid.isNotEmpty()) {
@@ -50,23 +56,37 @@ class ChatViewModel : ViewModel() {
     }
 
     fun fetchAvailableCoaches() {
-        firestore.collection("Users").whereEqualTo("role", "coach")
+        firestore.collection("Users")
+            .whereEqualTo("role", "coach")
+            .limit(50) // Safely limits reads WITHOUT requiring a custom Firebase Index!
             .addSnapshotListener { snapshot, error ->
                 if (error != null) return@addSnapshotListener
                 if (snapshot != null) {
                     val coaches = snapshot.documents.mapNotNull { it.toObject(UserModel::class.java) }
-                    _availableCoaches.value = coaches.filter { it.uid != currentUid }
+
+                    // ALWAYS fetch the UID live here to guarantee it is not empty/stale
+                    val myUid = FirebaseAuth.getInstance().currentUser?.uid ?: ""
+
+                    // Filter out my own account
+                    _availableCoaches.value = coaches.filter { it.uid != myUid }
                 }
             }
     }
 
     fun fetchAvailableUsers() {
-        firestore.collection("Users").whereEqualTo("role", "user")
+        firestore.collection("Users")
+            .whereEqualTo("role", "user")
+            .limit(50) // Safely limits reads WITHOUT requiring a custom Firebase Index!
             .addSnapshotListener { snapshot, error ->
                 if (error != null) return@addSnapshotListener
                 if (snapshot != null) {
                     val users = snapshot.documents.mapNotNull { it.toObject(UserModel::class.java) }
-                    _availableUsers.value = users.filter { it.uid != currentUid }
+
+                    // ALWAYS fetch the UID live here to guarantee it is not empty/stale
+                    val myUid = FirebaseAuth.getInstance().currentUser?.uid ?: ""
+
+                    // Filter out my own account
+                    _availableUsers.value = users.filter { it.uid != myUid }
                 }
             }
     }
@@ -81,7 +101,7 @@ class ChatViewModel : ViewModel() {
                         .sortedByDescending { it.lastMessageTime }
                     _inbox.value = rooms
 
-                    // FIX (Issue 2): Fix the double black tick crash
+                    // Fix the double black tick crash
                     rooms.forEach { room ->
                         val myUnread = room.unreadCounts[currentUid] ?: 0
                         if (myUnread > 0) {
@@ -112,46 +132,98 @@ class ChatViewModel : ViewModel() {
     fun sendMessage(chatId: String, text: String, otherUid: String, otherUserName: String, myUserName: String) {
         if (text.isBlank() || currentUid.isEmpty()) return
 
-        val timestamp = System.currentTimeMillis()
-        val messageId = firestore.collection("Chats").document(chatId).collection("Messages").document().id
-        val isTargetOnline = _otherUserStatus.value
-        val status = if (isTargetOnline) 1 else 0
-
-        val newMessage = hashMapOf(
-            "messageId" to messageId,
-            "senderId" to currentUid,
-            "text" to text,
-            "timestamp" to timestamp,
-            "createdAt" to FieldValue.serverTimestamp(),
-            "status" to status
+        // Send a standard text message (no media)
+        saveMessageToFirestore(
+            chatId = chatId,
+            text = text,
+            mediaUrls = emptyList(), // Pass an empty list for text messages
+            mediaTypes = emptyList(), // Pass an empty list for text messages
+            otherUid = otherUid,
+            otherUserName = otherUserName,
+            myUserName = myUserName
         )
-
-        firestore.collection("Chats").document(chatId).collection("Messages").document(messageId).set(newMessage)
-
-        val chatRoomUpdate = hashMapOf<String, Any>(
-            "chatId" to chatId,
-            "participants" to listOf(currentUid, otherUid),
-            "participantNames" to listOf(myUserName, otherUserName),
-            "lastMessage" to text,
-            "lastMessageTime" to timestamp,
-            "lastMessageSenderId" to currentUid
-        )
-
-        firestore.collection("Chats").document(chatId).set(chatRoomUpdate, SetOptions.merge())
-            .addOnSuccessListener {
-                firestore.collection("Chats").document(chatId)
-                    .update("unreadCounts.$otherUid", FieldValue.increment(1))
-            }
     }
 
+    fun sendMediaMessages(
+        chatId: String,
+        filePaths: List<String>,
+        mediaType: String,
+        otherUid: String,
+        otherUserName: String,
+        myUserName: String
+    ) {
+        if (currentUid.isEmpty() || filePaths.isEmpty()) return
+
+        viewModelScope.launch(Dispatchers.IO) {
+            val successfulUrls = mutableListOf<String>()
+            val successfulTypes = mutableListOf<String>()
+            // Setup local progress tracking
+            val totalBytes = filePaths.sumOf { File(it).length() }
+            val uploadId = java.util.UUID.randomUUID().toString()
+            val uploadMsg = UploadingMessage(uploadId, filePaths, mediaType, 0f, 0L, totalBytes)
+            _uploadingMessages.value += uploadMsg
+
+            val progressMap = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+            // We MUST use coroutineScope to safely launch async jobs inside a map function
+            coroutineScope {
+                val uploadJobs = filePaths.map { path ->
+                    // Call async directly. The implicit 'this' from coroutineScope is the receiver.
+                    async {
+                        val file = File(path)
+                        if (file.exists()) {
+
+                            val finalPath = if (mediaType == "image") compressImageLocally(file) else file.absolutePath
+                            val url = uploadFileToCloudinaryAsync(finalPath, mediaType, chatId) { bytes ->
+                                // Update live progress!
+                                progressMap[path] = bytes
+                                val currentTotal = progressMap.values.sum()
+                                val prog = currentTotal.toFloat() / totalBytes.toFloat()
+                                _uploadingMessages.value = _uploadingMessages.value.map {
+                                    if (it.id == uploadId) it.copy(progress = prog, transferredBytes = currentTotal) else it
+                                }
+                            }
+
+                            if (url != null) {
+                                synchronized(successfulUrls) {
+                                    successfulUrls.add(url)
+                                    successfulTypes.add(mediaType)
+                                }
+                            }
+                            // Clean up temp compressed file so we don't bloat the phone storage
+                            if (finalPath != file.absolutePath) File(finalPath).delete()
+                        }
+                    }
+                }
+                // Wait for all the async upload jobs to finish safely
+                uploadJobs.awaitAll()
+            }
+            // If at least one uploaded successfully, send the message!
+            if (successfulUrls.isNotEmpty()) {
+                saveMessageToFirestore(
+                    chatId = chatId,
+                    text = "",
+                    mediaUrls = successfulUrls.toList(), // Convert back to immutable list
+                    mediaTypes = successfulTypes.toList(), // Convert back to immutable list
+                    otherUid = otherUid,
+                    otherUserName = otherUserName,
+                    myUserName = myUserName
+                )
+            }
+        }
+    }
     fun markMessagesAsRead(chatId: String, otherUid: String) {
         if (currentUid.isEmpty() || otherUid.isEmpty()) return
 
+        // 1. Reset the unread counter on the Chat Room document
         try {
             firestore.collection("Chats").document(chatId).update("unreadCounts.$currentUid", 0)
         } catch (_: Exception) {}
 
+        // 2. Find any messages sent by the OTHER person that I haven't read yet (status < 2)
         val unreadMsgs = _messages.value.filter { it.senderId == otherUid && it.status < 2 }
+
+        // 3. Mark them all as Read (status = 2) in a batch
         if (unreadMsgs.isNotEmpty()) {
             val batch = firestore.batch()
             unreadMsgs.forEach { msg ->
@@ -161,74 +233,219 @@ class ChatViewModel : ViewModel() {
             batch.commit()
         }
     }
+    private suspend fun uploadFileToCloudinaryAsync(filePath: String, mediaType: String, chatId: String, onProgress: (Long) -> Unit): String? =
+        kotlinx.coroutines.suspendCancellableCoroutine { cont ->
+            com.cloudinary.android.MediaManager.get().upload(filePath)
+                .unsigned("coach360")
+                .option("folder", "ChatMedia/$chatId")
+                .option("resource_type", if (mediaType == "video") "video" else "image")
+                .callback(object : com.cloudinary.android.callback.UploadCallback {
+                    override fun onStart(requestId: String?) {}
+                    override fun onReschedule(requestId: String?, error: com.cloudinary.android.callback.ErrorInfo?) {}
 
+                    // THE MAGIC: Fires multiple times a second with live byte data!
+                    override fun onProgress(requestId: String?, bytes: Long, totalBytes: Long) {
+                        onProgress(bytes)
+                    }
+
+                    override fun onError(requestId: String?, error: com.cloudinary.android.callback.ErrorInfo?) {
+                        cont.resumeWith(Result.success(null))
+                    }
+                    override fun onSuccess(requestId: String?, resultData: Map<*, *>?) {
+                        val url = resultData?.get("secure_url")?.toString()
+                        cont.resumeWith(Result.success(url))
+                    }
+                }).dispatch()
+        }
+    // Helper to shrink chat images locally before uploading
+    private fun compressImageLocally(originalFile: File): String {
+        try {
+            val bitmap = android.graphics.BitmapFactory.decodeFile(originalFile.absolutePath) ?: return originalFile.absolutePath
+            val ratio = (1080f / bitmap.width).coerceAtMost(1080f / bitmap.height).coerceAtMost(1f)
+            val scaled =
+                bitmap.scale((bitmap.width * ratio).toInt(), (bitmap.height * ratio).toInt())
+            val tempFile = File.createTempFile("chat_img_", ".jpg")
+            val os = java.io.FileOutputStream(tempFile)
+            scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, os)
+            os.close()
+            return tempFile.absolutePath
+        } catch (_: Exception) { return originalFile.absolutePath }
+    }
+    fun saveMessageToFirestore(
+        chatId: String,
+        text: String,
+        mediaUrls: List<String>,
+        mediaTypes: List<String>,
+        otherUid: String,
+        otherUserName: String,
+        myUserName: String
+    ) {
+        if (text.isBlank() && mediaUrls.isEmpty()) return
+
+        val timestamp = System.currentTimeMillis()
+        val messageId = firestore.collection("Chats").document(chatId).collection("Messages").document().id
+        val status = if (_otherUserStatus.value) 1 else 0
+
+        val newMessage = hashMapOf(
+            "messageId" to messageId,
+            "senderId" to currentUid,
+            "text" to text.trim(),
+            "mediaUrls" to mediaUrls, // Saves the List<String> natively!
+            "mediaTypes" to mediaTypes, // Saves the List<String> natively!
+            "timestamp" to timestamp,
+            "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp(),
+            "status" to status,
+            "isEdited" to false
+        )
+
+        val lastMsgText = when {
+            mediaUrls.isNotEmpty() && mediaTypes.first() == "video" -> "🎥 Video"
+            mediaUrls.isNotEmpty() && mediaTypes.first() == "image" -> if (mediaUrls.size > 1) "📷 ${mediaUrls.size} Photos" else "📷 Photo"
+            else -> text.trim()
+        }
+
+        val chatRoomUpdate = hashMapOf(
+            "chatId" to chatId,
+            "participants" to listOf(currentUid, otherUid),
+            "participantNames" to listOf(myUserName, otherUserName),
+            "lastMessage" to lastMsgText,
+            "lastMessageTime" to timestamp,
+            "lastMessageSenderId" to currentUid
+        )
+
+        val batch = firestore.batch()
+        val roomRef = firestore.collection("Chats").document(chatId)
+        val msgRef = roomRef.collection("Messages").document(messageId)
+
+        batch.set(roomRef, chatRoomUpdate, com.google.firebase.firestore.SetOptions.merge())
+        batch.set(msgRef, newMessage)
+
+        batch.commit().addOnSuccessListener {
+            roomRef.update("unreadCounts.$otherUid", com.google.firebase.firestore.FieldValue.increment(1))
+        }
+    }
     fun generateChatId(otherUid: String): String {
         return if (currentUid < otherUid) "${currentUid}_$otherUid" else "${otherUid}_$currentUid"
     }
-
+    fun loadMoreMessages() {
+        // Increase the limit by 50 and re-trigger the listener
+        _currentMessageLimit.value += 50L
+        listenToMessages(currentChatId)
+    }
     fun listenToMessages(chatId: String) {
+        // If we opened a new chat, reset the limit back to 50
+        if (chatId != currentChatId) {
+            _currentMessageLimit.value = 50L
+            currentChatId = chatId
+        }
+
         messagesListener?.remove()
-        _messages.value = emptyList()
 
         messagesListener = firestore.collection("Chats").document(chatId)
             .collection("Messages")
-            // NO orderBy in query to prevent index crashes. We sort safely below.
+            // Get the NEWEST messages first to apply the limit
+            .orderBy("timestamp", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(_currentMessageLimit.value)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) return@addSnapshotListener
                 if (snapshot != null) {
                     val msgs = snapshot.documents.mapNotNull { it.toObject(ChatMessage::class.java) }
-                        // Sort by True Server Time. If it's still sending (null), fallback to local.
+                        // Re-sort them chronologically so the UI displays them correctly
                         .sortedBy { it.createdAt?.time ?: it.timestamp }
                     _messages.value = msgs
                 }
             }
     }
-
     fun listenToOtherUserOnlineStatus(otherUid: String) {
         statusListener?.remove()
         offlineCheckJob?.cancel()
 
+        val database = com.google.firebase.database.FirebaseDatabase.getInstance()
+        rtdbStatusListener?.let { database.getReference("status/$otherUid").removeEventListener(it) }
+
         if (otherUid.isEmpty()) return
 
-        // 1. Listen to the database for their heartbeat
-        statusListener = firestore.collection("Users").document(otherUid)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) return@addSnapshotListener
-                if (snapshot != null && snapshot.exists()) {
-                    isObservedUserOnlineFlag = snapshot.getBoolean("isOnline") ?: false
-                    lastObservedActiveTime = snapshot.getLong("lastActive") ?: 0L
+        val userStatusRef = database.getReference("status/$otherUid")
+        rtdbStatusListener = object : com.google.firebase.database.ValueEventListener {
+            override fun onDataChange(snapshot: com.google.firebase.database.DataSnapshot) {
+                val isOnline = snapshot.getValue(Boolean::class.java) ?: false
+                _otherUserStatus.value = isOnline
+            }
+            override fun onCancelled(error: com.google.firebase.database.DatabaseError) {}
+        }
 
-                    evaluateOnlineStatus()
-                }
-            }
-        // 2. SMART LOCAL LOOP: Check every 2 seconds if their heartbeat has expired!
-        offlineCheckJob = viewModelScope.launch(Dispatchers.Default) {
-            while (isActive) {
-                evaluateOnlineStatus()
-                delay(2000) // Check locally every 2 seconds
-            }
+        userStatusRef.addValueEventListener(rtdbStatusListener!!)
+    }
+    fun userIsTyping(chatId: String) {
+        if (currentUid.isEmpty() || chatId.isEmpty()) return
+
+        val rtdb = com.google.firebase.database.FirebaseDatabase.getInstance()
+        val typingRef = rtdb.getReference("typing/$chatId/$currentUid")
+
+        // 1. Tell the cloud we are typing
+        typingRef.setValue(true)
+
+        // 2. Safety net: If the app crashes while typing, set to false
+        typingRef.onDisconnect().setValue(false)
+
+        // 3. Start the 1-second countdown to turn it off
+        typingResetJob?.cancel() // Cancel the old timer if they typed another letter
+        typingResetJob = viewModelScope.launch {
+            delay(1000) // Wait 1 second
+            typingRef.setValue(false) // Stop typing
+            typingRef.onDisconnect().cancel()
         }
     }
+    fun listenToTypingStatus(chatId: String, otherUid: String) {
+        val rtdb = com.google.firebase.database.FirebaseDatabase.getInstance()
 
-    private fun evaluateOnlineStatus() {
-        val now = System.currentTimeMillis()
+        // Remove old listener if switching chats
+        typingListener?.let { rtdb.getReference("typing/$chatId/$otherUid").removeEventListener(it) }
 
-        // If they sent a heartbeat within the last 18 seconds, they are considered active.
-        // If 18 seconds pass, their app must have crashed or lost internet!
-        val hasRecentHeartbeat = (now - lastObservedActiveTime) < 18000
-
-        val isActuallyOnline = isObservedUserOnlineFlag && hasRecentHeartbeat
-
-        // Only update the UI if the state changed (saves performance)
-        if (_otherUserStatus.value != isActuallyOnline) {
-            _otherUserStatus.value = isActuallyOnline
+        val typingRef = rtdb.getReference("typing/$chatId/$otherUid")
+        typingListener = object : com.google.firebase.database.ValueEventListener {
+            override fun onDataChange(snapshot: com.google.firebase.database.DataSnapshot) {
+                _isOtherUserTyping.value = snapshot.getValue(Boolean::class.java) ?: false
+            }
+            override fun onCancelled(error: com.google.firebase.database.DatabaseError) {}
         }
+
+        typingRef.addValueEventListener(typingListener!!)
+    }
+    fun deleteMessageForEveryone(chatId: String, messageId: String) {
+        firestore.collection("Chats").document(chatId)
+            .collection("Messages").document(messageId)
+            .update(
+                mapOf(
+                    "text" to "🚫 This message was deleted.", //TODO change to delete entirely not show a text
+                    "mediaUrls" to emptyList<String>(), // Wipe the pictures
+                    "mediaTypes" to emptyList<String>(), // Wipe the videos
+                    "isEdited" to false // Reset edit flag
+                )
+            )
     }
 
+    // 2. EDIT MESSAGE
+    fun editMessage(chatId: String, messageId: String, newText: String) {
+        if (newText.isBlank()) return
+
+        firestore.collection("Chats").document(chatId)
+            .collection("Messages").document(messageId)
+            .update(
+                mapOf(
+                    "text" to newText.trim(),
+                    "isEdited" to true // Tells the UI to show the "Edited" tag
+                )
+            )
+    }
     fun closeChat() {
         messagesListener?.remove()
         statusListener?.remove()
         offlineCheckJob?.cancel()
+        typingResetJob?.cancel()
+        rtdbStatusListener?.let {
+        }
         _messages.value = emptyList()
+        _isOtherUserTyping.value = false
     }
 }

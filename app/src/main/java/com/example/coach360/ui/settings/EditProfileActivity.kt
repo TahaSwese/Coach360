@@ -9,10 +9,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,6 +47,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -71,6 +75,11 @@ import java.io.File
 import java.io.FileOutputStream
 import androidx.core.graphics.scale
 import kotlin.math.roundToInt
+import com.cloudinary.android.MediaManager
+import com.cloudinary.android.callback.UploadCallback
+import com.cloudinary.android.callback.ErrorInfo
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 
 class EditProfileActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -93,58 +102,77 @@ class EditProfileActivity : ComponentActivity() {
                 onUpdate = { updatedData ->
                     lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
 
-                        // 1. Compress & Convert Image to Base64
-                        var base64String = ""
-                        if (updatedData.profileImageUri.isNotEmpty()) {
-                            val file = File(updatedData.profileImageUri)
+                        var finalImageUrl = updatedData.profileImageUri
+
+                        // If the URI is a local file path (meaning they just took a new picture)
+                        if (finalImageUrl.isNotEmpty() && !finalImageUrl.startsWith("http")) {
+                            val file = File(finalImageUrl)
                             if (file.exists()) {
                                 try {
+                                    // 1. KEEP YOUR EXCELLENT LOCAL COMPRESSION
                                     val bitmap = android.graphics.BitmapFactory.decodeFile(file.absolutePath)
-                                    if (bitmap != null) {
-                                        // Scale it down so it fits nicely in Firestore
-                                        val max = 256
-                                        val ratio =
-                                            (max.toFloat() / bitmap.width).coerceAtMost(max.toFloat() / bitmap.height)
-                                        val width = (ratio * bitmap.width).roundToInt()
-                                        val height = (ratio * bitmap.height).roundToInt()
-                                        val scaled = bitmap.scale(width, height)
+                                    val max = 400 // Slightly larger for crisp avatars
+                                    val ratio = (max.toFloat() / bitmap.width).coerceAtMost(max.toFloat() / bitmap.height).coerceAtMost(1f)
+                                    val scaled = bitmap.scale((ratio * bitmap.width).roundToInt(), (ratio * bitmap.height).roundToInt())
 
-                                        val baos = java.io.ByteArrayOutputStream()
-                                        scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 70, baos)
-                                        base64String = android.util.Base64.encodeToString(baos.toByteArray(), android.util.Base64.NO_WRAP)
+                                    val tempFile = File.createTempFile("compressed_upload", ".jpg", cacheDir)
+                                    val os = FileOutputStream(tempFile)
+                                    scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, os)
+                                    os.close()
+
+                                    // 2. UPLOAD TO CLOUDINARY
+                                    val cloudUrl = uploadToCloudinary(tempFile.absolutePath, "coach360", "ProfilePictures")
+
+                                    if (cloudUrl != null) {
+                                        finalImageUrl = cloudUrl // Success! We now have the secure URL
                                     }
+                                    tempFile.delete() // Clean up local storage
+
                                 } catch (e: Exception) { e.printStackTrace() }
                             }
                         }
+                        // 3. Save to Local Memory and Firestore
+                        val finalUserData = updatedData.copy(profileImageUri = finalImageUrl)
+                        userStore.updateUserData { finalUserData }
 
-                        // 2. Save to Local Memory
-                        userStore.updateUserData { updatedData }
-                        userState.value = updatedData
-
-                        // 3. Push ALL updates to Firestore!
                         val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
                         if (uid != null) {
                             val updates = mapOf(
-                                "name" to updatedData.username,
-                                // Save the Base64 String instead of the local file path!
-                                "profileImageUrl" to base64String.ifEmpty { updatedData.profileImageUri },
-                                "age" to updatedData.age,
-                                "weight" to updatedData.weight,
-                                "height" to updatedData.height,
-                                "gender" to updatedData.gender,
-                                "goal" to updatedData.goal,
-                                "activityLevel" to updatedData.activityLevel
+                                "name" to finalUserData.username,
+                                "profileImageUrl" to finalImageUrl, // Saves the tiny URL instead of a giant Base64 string
+                                "age" to finalUserData.age,
+                                "weight" to finalUserData.weight,
+                                "height" to finalUserData.height,
+                                "gender" to finalUserData.gender,
+                                "goal" to finalUserData.goal,
+                                "activityLevel" to finalUserData.activityLevel
                             )
                             com.google.firebase.firestore.FirebaseFirestore.getInstance()
-                                .collection("Users").document(uid)
-                                .update(updates)
+                                .collection("Users").document(uid).update(updates)
                         }
                     }
                 }
             )
         }
     }
-
+    suspend fun uploadToCloudinary(filePath: String, presetName: String, folderName: String): String? =
+        suspendCancellableCoroutine { cont ->
+            MediaManager.get().upload(filePath)
+                .unsigned(presetName)
+                .option("folder", folderName) // Keeps your dashboard organized
+                .callback(object : UploadCallback {
+                    override fun onStart(requestId: String?) {}
+                    override fun onProgress(requestId: String?, bytes: Long, totalBytes: Long) {}
+                    override fun onSuccess(requestId: String?, resultData: Map<*, *>?) {
+                        val url = resultData?.get("secure_url")?.toString()
+                        cont.resume(url)
+                    }
+                    override fun onError(requestId: String?, error: ErrorInfo?) {
+                        cont.resume(null)
+                    }
+                    override fun onReschedule(requestId: String?, error: ErrorInfo?) {}
+                }).dispatch()
+        }
     @Composable
     fun EditProfileScreen(
         userData: UserData,
@@ -154,6 +182,7 @@ class EditProfileActivity : ComponentActivity() {
         val context = LocalContext.current
 
         // --- STATE VARIABLES ---
+        var isSaving by remember { mutableStateOf(false) }
         var username by remember(userData) { mutableStateOf(userData.username) }
         var age by remember(userData) { mutableStateOf(userData.age.toString()) }
         var weight by remember(userData) { mutableStateOf(userData.weight.toString()) }
@@ -423,6 +452,7 @@ class EditProfileActivity : ComponentActivity() {
                     // Save Button
                     Button(
                         onClick = {
+                            isSaving = true
                             val newUser = userData.copy(
                                 username = username,
                                 age = age.toIntOrNull() ?: userData.age,
@@ -431,26 +461,55 @@ class EditProfileActivity : ComponentActivity() {
                                 gender = gender,
                                 goal = goal,
                                 activityLevel = activityLevel,
-                                profileImageUri = profileImageUri // Saving the new URI
+                                profileImageUri = profileImageUri
                             )
                             onUpdate(newUser)
-                            showSuccessDialog = true
+
+                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                                delay(1500)
+                                isSaving = false
+                                showSuccessDialog = true
+                            }
                         },
+                        enabled = !isSaving,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(58.dp)
-                            .shadow(8.dp, RoundedCornerShape(16.dp)),
+                            .shadow(if (isSaving) 0.dp else 8.dp, RoundedCornerShape(16.dp)),
                         shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = primaryBlue)
-                    ) {
-                        Text(
-                            text = "Save Changes",
-                            fontSize = 18.sp,
-                            fontFamily = Poppins,
-                            fontWeight = FontWeight.Bold
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = primaryBlue,
+                            disabledContainerColor = primaryBlue.copy(alpha = 0.7f) // Keep it blue but slightly faded
                         )
+                    ) {
+                        AnimatedContent(
+                            targetState = isSaving,
+                            transitionSpec = {
+                                fadeIn(animationSpec = tween(220, delayMillis = 90)) +
+                                        scaleIn(initialScale = 0.92f, animationSpec = tween(220, delayMillis = 90)) togetherWith
+                                        fadeOut(animationSpec = tween(90))
+                            },
+                            label = "SaveButtonTransition"
+                        ) { targetIsSaving ->
+                            if (targetIsSaving) {
+                                // Modern, thinner loader with rounded ends
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(26.dp),
+                                    color = Color.White,
+                                    strokeWidth = 3.dp,
+                                    strokeCap = StrokeCap.Round
+                                )
+                            } else {
+                                Text(
+                                    "Save Changes",
+                                    fontSize = 18.sp,
+                                    fontFamily = Poppins,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            }
+                        }
                     }
-
                     Spacer(modifier = Modifier.height(30.dp))
                 }
             }
@@ -585,7 +644,9 @@ class EditProfileActivity : ComponentActivity() {
             shape = RoundedCornerShape(16.dp),
             color = Color.White,
             shadowElevation = 2.dp,
-            modifier = Modifier.fillMaxWidth().height(60.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(60.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -706,7 +767,9 @@ class EditProfileActivity : ComponentActivity() {
             shape = RoundedCornerShape(16.dp),
             color = Color.White,
             shadowElevation = 2.dp,
-            modifier = Modifier.fillMaxWidth().height(65.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(65.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

@@ -2,7 +2,6 @@ package com.example.coach360.ui.dashboard
 
 import android.content.Intent
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -41,60 +40,41 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-
 class MainActivity : ComponentActivity() {
+    private val _showKickOutDialog = kotlinx.coroutines.flow.MutableStateFlow(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        startService(Intent(this, com.example.coach360.utils.PresenceService::class.java))
         val userStore = UserStore(this)
         val database = AppDatabase.getDatabase(this)
-        DayCycleManager.checkAutomaticNewDay( this, userStore, database.dailyLogDao())
+        DayCycleManager.checkAutomaticNewDay(this, userStore, database.dailyLogDao())
+
         val auth = com.google.firebase.auth.FirebaseAuth.getInstance()
 
-        // --- 1. USER LOGIN LISTENER---
+        // 1. DEVICE ANOTHER LOGIN DETECTION
         auth.currentUser?.uid?.let { uid ->
-            var listenerRegistration: com.google.firebase.firestore.ListenerRegistration? = null
-
-            listenerRegistration = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+            com.google.firebase.firestore.FirebaseFirestore.getInstance()
                 .collection("Users").document(uid)
                 .addSnapshotListener { snapshot, error ->
                     if (error != null) return@addSnapshotListener
-
-                    // SMART CHECK: Ignore local cache events.
-                    // This prevents the false "Same Device" kick-out bug during login!
+                    // Ignore cache to prevent false alarms
                     if (snapshot != null && snapshot.metadata.isFromCache) return@addSnapshotListener
 
                     val cloudSessionId = snapshot?.getString("sessionId") ?: return@addSnapshotListener
 
                     lifecycleScope.launch {
-                        // Always get the freshest local session ID
                         val localSessionId = userStore.userFlow.first().sessionId
-
-                        // If local session is empty, we are intentionally logging out, ignore.
                         if (localSessionId.isNotEmpty() && cloudSessionId != localSessionId) {
-
-                            // DIFFERENT DEVICE DETECTED! KICK OUT!
-                            listenerRegistration?.remove()
-                            auth.signOut()
-
-                            withContext(Dispatchers.IO) {
-                                userStore.updateUserData { UserData() } // Wipe local memory
-                            }
-
-                            Toast.makeText(this@MainActivity, "Another log in detected. You have been signed out.", Toast.LENGTH_LONG).show()
-                            val intent = Intent(this@MainActivity, com.example.coach360.ui.auth.AuthActivity::class.java)
-                            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                            startActivity(intent)
-                            finish()
+                            // SHOW THE DISCONNECT DIALOG ON THE DASHBOARD!
+                            _showKickOutDialog.value = true
                         }
                     }
                 }
         }
-        // --- 2. GLOBAL DELIVERY LISTENER---
+
+         // 2. GLOBAL DELIVERY LISTENER
         auth.currentUser?.uid?.let { uid ->
             com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("Chats")
                 .whereArrayContains("participants", uid)
@@ -122,10 +102,41 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 val userState by userStore.userFlow.collectAsState(initial = UserData())
-                val targets by remember {
-                    derivedStateOf { CalorieEngine.calculateTargets(userState) }
-                }
+                val targets by remember { derivedStateOf { CalorieEngine.calculateTargets(userState) } }
                 val context = LocalContext.current
+                val showKickDialog by _showKickOutDialog.collectAsState()
+
+                // Same account login detection
+                if (showKickDialog) {
+                    AlertDialog(
+                        onDismissRequest = { /* Do nothing. Forces them to click OK */ },  //todo خليها لكل الصفحات مش ماين اكتيفيتي بس
+                        title = { Text("انتهت صلاحية الجلسة", fontFamily = NotoSansArabic, fontWeight = FontWeight.Bold) },
+                        text = { Text("تم رصد عملية تسجيل دخول اخرى \nانقر على موافق للمتابعة", fontFamily = NotoSansArabic,fontWeight = FontWeight.Bold) },
+                        confirmButton = {
+                            Button(
+                                onClick = {
+                                    // NOW we sign them out and kick them to Auth
+                                    auth.signOut()
+                                    lifecycleScope.launch(Dispatchers.IO) {
+                                        userStore.updateUserData { UserData() } // Wipe local memory
+                                        launch(Dispatchers.Main) {
+                                            val intent = Intent(this@MainActivity, com.example.coach360.ui.auth.AuthActivity::class.java)
+                                            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                                            // Sends the signal to AuthActivity to show the Toast!
+                                            intent.putExtra("KICKED_OUT", true)
+                                            startActivity(intent)
+                                            finish()
+                                        }
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)) // Red Button
+                            ) {
+                                Text("موافق", fontFamily = NotoSansArabic, color = Color.White)
+                            }
+                        },
+                        containerColor = Color.White
+                    )
+                }
 
                 MainDashboardScreen(
                     username = userState.username,
@@ -197,7 +208,6 @@ class MainActivity : ComponentActivity() {
 }
 
 // --- COMPOSE SCREEN ---
-
 @Composable
 fun MainDashboardScreen(
     username: String,

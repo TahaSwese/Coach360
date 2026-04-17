@@ -74,7 +74,7 @@ class GalleryActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this) {
             finish()
             @Suppress("DEPRECATION")
-            overridePendingTransition(com.example.coach360.R.anim.fade_in, R.anim.fade_out)
+            overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
         }
 
         setContent {
@@ -355,8 +355,12 @@ fun ZoomableImage(filePath: String?) {
                 }
             }
     ) {
+        val imageModel = if (filePath.startsWith("http")) filePath else File(filePath)
         Image(
-            painter = rememberAsyncImagePainter(File(filePath)),
+            painter = rememberAsyncImagePainter(coil.request.ImageRequest.Builder(LocalContext.current)
+                .data(imageModel)
+                .crossfade(true)
+                .build()),
             contentDescription = null,
             contentScale = ContentScale.Fit, // Fit ensures whole body is seen initially
             modifier = Modifier
@@ -443,7 +447,6 @@ fun SourceOption(title: String, icon: androidx.compose.ui.graphics.vector.ImageV
     }
 }
 
-// Reuse other helpers
 fun createImageFile(context: Context): File {
     // FIX: Use precise Milliseconds instead of rounded Seconds
     val timeStamp = System.currentTimeMillis().toString()
@@ -462,8 +465,13 @@ fun ComparisonSlot(photo: ProgressPhotoEntity?, label: String, modifier: Modifie
             contentAlignment = Alignment.Center
         ) {
             if (photo != null) {
+                val imageModel = if (photo.filePath.startsWith("http")) photo.filePath else File(photo.filePath)
                 Image(
-                    painter = rememberAsyncImagePainter(File(photo.filePath)),
+                    painter = rememberAsyncImagePainter(
+                        coil.request.ImageRequest.Builder(LocalContext.current)
+                        .data(imageModel)
+                        .crossfade(true)
+                        .build()),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
@@ -491,7 +499,16 @@ fun PhotoGridItem(photo: ProgressPhotoEntity, isSelected: Boolean, onSelect: () 
         Box(modifier = Modifier.fillMaxSize()) {
             Column {
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    Image(painter = rememberAsyncImagePainter(File(photo.filePath)), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    val imageModel = if (photo.filePath.startsWith("http")) photo.filePath else File(photo.filePath)
+                    Image(
+                        painter = rememberAsyncImagePainter(
+                            coil.request.ImageRequest.Builder(LocalContext.current)
+                            .data(imageModel)
+                            .crossfade(true)
+                            .build()),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize())
                 }
                 Row(modifier = Modifier.fillMaxWidth().padding(8.dp, 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(photo.dateAdded, fontSize = 12.sp, fontFamily = Poppins, color = TextDark, fontWeight = FontWeight.Medium)

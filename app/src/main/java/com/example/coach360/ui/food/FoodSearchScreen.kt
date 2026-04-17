@@ -49,11 +49,11 @@ import com.example.coach360.R
 import kotlinx.coroutines.flow.first
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.ui.text.style.TextDecoration
+import com.example.coach360.ui.components.NotoSansArabic
 
 class FoodSearchScreen : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         onBackPressedDispatcher.addCallback(this) {
             finish()
             @Suppress("DEPRECATION")
@@ -104,12 +104,14 @@ class FoodSearchScreen : ComponentActivity() {
                 AlertDialog(
                     onDismissRequest = { showWelcomePopup = false }, // Allows dismissing by clicking outside
                     title = { Text("قاعدة بيانات الطعام") },
-                    text = { Text("يمكنك الظعط على 🍗 لاضافة وجبتك الخاصة") },
+                    text = { Text("يمكنك الظعط على 🍗 لاضافة وجبتك الخاصة", fontFamily = NotoSansArabic) },
                     confirmButton = {
                         TextButton(onClick = { showWelcomePopup = false }) {
                             Text("OK")
                         }
-                    }
+                    },
+                    containerColor = Color.White,
+                    shape = RoundedCornerShape(16.dp)
                 )
             }
         }
@@ -139,6 +141,7 @@ fun FoodSearchScreenLayout(
     var showSmartDialog by remember { mutableStateOf(false) }
     var showEditDialog by remember { mutableStateOf(false) }
     var foodToEdit by remember { mutableStateOf<FoodEntity?>(null) }
+    var showRestoreConfirmDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = Color(0xFFF5F5F5),
@@ -176,8 +179,7 @@ fun FoodSearchScreenLayout(
                             .background(Color(0xFFE3F2FD), shape = RoundedCornerShape(8.dp))
                             .clickable {
                                 // Trigger Restore
-                                Toast.makeText(context, "Restoring Defaults...", Toast.LENGTH_SHORT).show()
-                                onRestoreDefaults()
+                                showRestoreConfirmDialog = true
                             },
                         contentAlignment = Alignment.Center
                     ) {
@@ -299,6 +301,7 @@ fun FoodSearchScreenLayout(
             }
         )
     }
+
     if (showEditDialog) {
         UpsertFoodDialog(
             existingFood = foodToEdit, // if null -> Add Mode, if set -> Edit Mode
@@ -311,6 +314,36 @@ fun FoodSearchScreenLayout(
                 onDeleteFood(food)
                 showEditDialog = false
             }
+        )
+    }
+
+    if (showRestoreConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showRestoreConfirmDialog = false },
+            title = {
+                Text(text = "Restore Database", fontWeight = FontWeight.Bold)
+            },
+            text = {
+                Text("Are you sure you want to restore to the default database? This will clean everything.", fontSize = 16.sp)
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onRestoreDefaults()
+                        showRestoreConfirmDialog = false
+                        Toast.makeText(context, "Database Restored", Toast.LENGTH_SHORT).show()
+                    }
+                ) {
+                    Text("Yes", color = Color(0xFFD32F2F))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRestoreConfirmDialog = false }) {
+                    Text("No", color = Color.Black)
+                }
+            },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(16.dp)
         )
     }
 }

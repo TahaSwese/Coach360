@@ -1,5 +1,6 @@
 package com.example.coach360.ui.components
 
+import android.annotation.SuppressLint
 import androidx.annotation.DrawableRes
 import androidx.annotation.RawRes
 import androidx.compose.foundation.BorderStroke
@@ -52,7 +53,6 @@ import coil.decode.VideoFrameDecoder
 import coil.request.videoFrameMillis
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import androidx.annotation.OptIn
 import androidx.core.net.toUri
 import android.content.Context
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -65,11 +65,39 @@ import java.io.File
 import java.io.FileOutputStream
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.border
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.style.TextOverflow
-import coil.compose.rememberAsyncImagePainter
-
+import androidx.compose.ui.window.Dialog
+import com.example.coach360.data.models.ChatMessage
+import com.example.coach360.data.models.UserModel
+import com.example.coach360.utils.downloadMediaToDevice
+import kotlin.OptIn
+import kotlin.text.ifEmpty
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.*
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.*
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.font.FontStyle
+import com.example.coach360.data.models.ChatRoom
+import com.example.coach360.data.models.UploadingMessage
+import java.text.SimpleDateFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Date
+import java.util.Locale
 
 // ==========================
 // SECTION 1: FONTS & COLORS & ENUM
@@ -79,6 +107,7 @@ val Poppins = FontFamily(Font(R.font.poppins_regular, FontWeight.Normal), Font(R
 val Quicksand = FontFamily(Font(R.font.quicksand_bold, FontWeight.Bold), Font(R.font.quicksand_semibold, FontWeight.SemiBold))
 val NotoSansArabic = FontFamily(Font(R.font.notosansarabic_regular, FontWeight.Normal), Font(R.font.notosansarabic_bold, FontWeight.Bold),
     Font(R.font.notosansarabic_semibold, FontWeight.SemiBold))
+
 // --- COLORS FOR COACH SCREENS ---
 val V0Emerald = Color(0xFF10B981)
 val V0Surface = Color.White
@@ -119,7 +148,7 @@ fun PrimaryButton(
             contentColor = Color.White,
             disabledContainerColor = Color.Gray
         ),
-        shape = RoundedCornerShape(12.dp), // Adjust rounding to match xml
+        shape = RoundedCornerShape(12.dp),
         modifier = modifier
             .fillMaxWidth()
             .height(56.dp)
@@ -393,7 +422,7 @@ fun ExerciseCard(
             .shadow(6.dp, RoundedCornerShape(20.dp), ambientColor = Color.Black.copy(alpha = 0.1f))
     ) {
         Column {
-            // --- SECTION 1: MEDIA AREA ---
+            // --- 1: MEDIA AREA ---
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -484,7 +513,7 @@ fun ExerciseCard(
                     )
                 }
             }
-            // --- SECTION 2: TEXT CONTENT ---
+            // --- 2: TEXT CONTENT ---
             Column(modifier = Modifier.padding(20.dp)) {
                 // Title Row
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -548,18 +577,19 @@ fun DashboardTopBar(
                     .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
-                // NEW: Actually check if the file exists!
-                val hasValidImage = !profileImageUri.isNullOrEmpty() && File(profileImageUri).exists()
+
+                val hasValidImage = !profileImageUri.isNullOrEmpty() &&
+                        (profileImageUri.startsWith("http") || File(profileImageUri).exists())
 
                 if (hasValidImage) {
+                    val imageModel = if (profileImageUri.startsWith("http")) profileImageUri else File(profileImageUri)
                     Image(
-                        painter = rememberAsyncImagePainter(File(profileImageUri)),
+                        painter = coil.compose.rememberAsyncImagePainter(imageModel),
                         contentDescription = "Profile",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
-                    // Now the gender icon will properly load if the image is missing!
                     Image(
                         painter = painterResource(id = userIconRes),
                         contentDescription = "Profile",
@@ -622,7 +652,6 @@ fun DashboardTopBar(
         }
     }
 }
-
 @Composable
 fun BottomNavIcon(
     @DrawableRes iconRes: Int,
@@ -643,7 +672,7 @@ fun BottomNavIcon(
         label = "contentColor"
     )
     
-    val indicatorWidth by androidx.compose.animation.core.animateDpAsState(
+    val indicatorWidth by animateDpAsState(
         targetValue = if (isSelected) 32.dp else 0.dp,
         label = "indicator"
     )
@@ -699,7 +728,6 @@ fun BottomNavIcon(
         )
     }
 }
-
 @Composable
 fun CoachBottomBar(
     currentScreen: BottomNavScreen,
@@ -958,7 +986,864 @@ fun NavigationOptionCard(
 
 
 // ==========================
-// SECTION 5: Animation & Players
+// SECTION 5: THE CHAT SCREEN FUNCTIONS
+// ==========================
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LiveChatTopBar(
+    otherUserName: String,
+    isOtherUserOnline: Boolean,
+    isTyping: Boolean,
+    onBackClick: () -> Unit
+) {
+    TopAppBar(
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = V0Surface),
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFE2E8F0)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = otherUserName.firstOrNull()?.toString() ?: "?",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = V0TextGray
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    Text(otherUserName, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = V0TextDark)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(if (isOtherUserOnline) V0Emerald else Color.Gray)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = if (isTyping) "Typing..." else if (isOtherUserOnline) "Online" else "Offline",
+                            fontSize = 12.sp,
+                            color = if (isTyping) Color(0xFF1976D2) else V0TextGray,
+                            fontWeight = if (isTyping) FontWeight.Bold else FontWeight.Normal
+                        )
+                    }
+                }
+            }
+        },
+        navigationIcon = {
+            IconButton(onClick = onBackClick) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = V0TextDark)
+            }
+        }
+    )
+}
+
+@Composable
+fun ChatInputBar(
+    messageText: String,
+    editMessageText: String,
+    isEditing: Boolean,
+    originalEditMessage: String?,
+    onMessageChange: (String) -> Unit,
+    onEditMessageChange: (String) -> Unit,
+    onCancelEdit: () -> Unit,
+    onSendClick: () -> Unit,
+    onCameraClick: () -> Unit,
+    onImageGalleryClick: () -> Unit,
+    onVideoGalleryClick: () -> Unit
+) {
+    var showAttachmentMenu by remember { mutableStateOf(false) }
+
+    Surface(color = V0Surface, shadowElevation = 8.dp) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp)
+        ) {
+            // --- ANIMATED ATTACHMENT MENU ---
+            AnimatedVisibility(
+                visible = showAttachmentMenu,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    AttachmentOption(
+                        icon = Icons.Default.PhotoLibrary,
+                        label = "Images",
+                        color = Color(0xFF3498DB),
+                        onClick = {
+                            showAttachmentMenu = false
+                            onImageGalleryClick()
+                        }
+                    )
+                    AttachmentOption(
+                        icon = Icons.Default.Videocam,
+                        label = "Video",
+                        color = Color(0xFFE91E63),
+                        onClick = {
+                            showAttachmentMenu = false
+                            onVideoGalleryClick()
+                        }
+                    )
+                }
+            }
+
+            // --- EDITING HEADER ---
+            if (isEditing && originalEditMessage != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFFE3F2FD))
+                        .padding(8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Editing Message", color = Color(0xFF1976D2), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(
+                            text = originalEditMessage,
+                            color = Color.Gray,
+                            maxLines = 1,
+                            fontSize = 12.sp,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    IconButton(onClick = onCancelEdit) {
+                        Icon(Icons.Default.Close, "Cancel", tint = Color(0xFF1976D2))
+                    }
+                }
+            }
+
+            // --- TEXT INPUT BAR ---
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = if (isEditing) editMessageText else messageText,
+                    onValueChange = { if (isEditing) onEditMessageChange(it) else onMessageChange(it) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 50.dp, max = 120.dp),
+                    shape = RoundedCornerShape(25.dp),
+                    placeholder = { Text("Message", color = V0TextGray, fontSize = 13.sp) },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Color(0xFFF1F5F9),
+                        unfocusedContainerColor = Color(0xFFF1F5F9),
+                        focusedBorderColor = Color.Transparent,
+                        unfocusedBorderColor = Color.Transparent
+                    ),
+                    trailingIcon = {
+                        Row(modifier = Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { showAttachmentMenu = !showAttachmentMenu }) {
+                                Icon(Icons.Default.AttachFile, "Attach", tint = Color.Gray, modifier = Modifier.rotate(-45f))
+                            }
+                            IconButton(onClick = {
+                                showAttachmentMenu = false
+                                onCameraClick()
+                            }) {
+                                Icon(Icons.Default.CameraAlt, "Camera", tint = Color.Gray)
+                            }
+                        }
+                    }
+                )
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                // SEND BUTTON
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(CircleShape)
+                        .background(V0Emerald)
+                        .clickable { onSendClick() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (isEditing) Icons.Default.Check else Icons.AutoMirrored.Filled.Send,
+                        contentDescription = "Send",
+                        tint = Color.White,
+                        modifier = Modifier
+                            .size(20.dp)
+                            .padding(start = 2.dp, bottom = 2.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AttachmentOption(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, color: Color, onClick: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.clickable { onClick() }
+    ) {
+        Box(
+            modifier = Modifier
+                .size(50.dp)
+                .clip(CircleShape)
+                .background(color),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, null, tint = Color.White)
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(label, fontSize = 12.sp, color = V0TextGray, fontFamily = Poppins)
+    }
+}
+
+@Composable
+fun MessageDateHeader(msgDate: LocalDate) {
+    val today = LocalDate.now()
+    val dateLabel = when (msgDate) {
+        today -> "Today"
+        today.minusDays(1) -> "Yesterday"
+        else -> msgDate.format(DateTimeFormatter.ofPattern("dd MMMM yyyy", Locale.getDefault()))
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 16.dp, top = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(color = Color(0xFFE2E8F0).copy(alpha = 0.6f), shape = RoundedCornerShape(12.dp)) {
+            Text(
+                text = dateLabel,
+                fontSize = 12.sp,
+                color = V0TextGray,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+            )
+        }
+    }
+}
+@Composable
+fun DirectoryCoachCard(coach: UserModel, onClick: () -> Unit) {
+    Surface(color = V0Surface, shape = RoundedCornerShape(16.dp), shadowElevation = 2.dp, modifier = Modifier
+        .fillMaxWidth()
+        .clickable { onClick() }) {
+        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(modifier = Modifier
+                .size(52.dp)
+                .clip(CircleShape)
+                .background(Color(0xFFE2E8F0)), contentAlignment = Alignment.Center) {
+                Text(coach.name.firstOrNull()?.toString() ?: "?", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = V0TextGray)
+            }
+            Spacer(modifier = Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(coach.name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = V0TextDark)
+                Text(coach.specialty.ifEmpty { "Coach" }, fontSize = 14.sp, color = V0Emerald)
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color.LightGray)
+        }
+    }
+}
+
+@Composable
+fun InboxChatCard(
+    room: ChatRoom,
+    currentUid: String,
+    isCoachContact: Boolean,
+    liveName: String,
+    onClick: (String, String) -> Unit
+) {
+    val otherUid = room.participants.find { it != currentUid } ?: ""
+
+    val timeString = if (room.lastMessageTime > 0) {
+        SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date(room.lastMessageTime))
+    } else ""
+
+    val myUnreadCount = room.unreadCounts[currentUid] ?: 0
+    val displayUnreadCount = if (myUnreadCount > 99) "99+" else myUnreadCount.toString()
+
+    val badgeColor = if (isCoachContact) V0Emerald else Color(0xFF3B82F6)
+    val badgeText = if (isCoachContact) "Coach" else "User"
+
+    val displayMessage = when {
+        room.lastMessage.isEmpty() -> "Tap to chat"
+        room.lastMessageSenderId == currentUid -> "You: ${room.lastMessage}"
+        room.lastMessageSenderId.isNotEmpty() -> {
+            // Use the liveName here!
+            val firstName = liveName.split(" ").firstOrNull() ?: liveName
+            "$firstName: ${room.lastMessage}"
+        }
+        else -> room.lastMessage
+    }
+
+    Surface(color = V0Surface, modifier = Modifier
+        .fillMaxWidth()
+        .clickable { onClick(otherUid, liveName) }) { // Pass liveName to the click handler
+        Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(modifier = Modifier
+                .size(52.dp)
+                .clip(CircleShape)
+                .background(Color(0xFFE2E8F0)), contentAlignment = Alignment.Center) {
+                // Use liveName for the avatar initial
+                Text(liveName.firstOrNull()?.toString() ?: "?", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = V0TextGray)
+            }
+            Spacer(modifier = Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        // Use liveName for the main text
+                        Text(liveName, fontSize = 16.sp, fontWeight = if (myUnreadCount > 0) FontWeight.Bold else FontWeight.SemiBold, color = V0TextDark)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Surface(color = badgeColor.copy(alpha = 0.08f), shape = RoundedCornerShape(8.dp)) {
+                            Text(badgeText, color = badgeColor, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                        }
+                    }
+
+                    Text(timeString, fontSize = 12.sp, color = if (myUnreadCount > 0) V0Emerald else V0TextGray, fontWeight = if (myUnreadCount > 0) FontWeight.Bold else FontWeight.Normal)
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+
+                    Text(
+                        text = displayMessage,
+                        fontSize = 14.sp,
+                        color = if (myUnreadCount > 0) V0TextDark else V0TextDark,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    if (myUnreadCount > 0) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(CircleShape)
+                                .background(V0Emerald),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = displayUnreadCount,
+                                fontSize = if (myUnreadCount > 99) 11.sp else 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ChatMessageItem(
+    msg: ChatMessage,
+    isMe: Boolean,
+    otherUserName: String,
+    timeStr: String,
+    onCopyClick: (String) -> Unit,
+    onEditClick: (ChatMessage) -> Unit,
+    onDeleteClick: (String) -> Unit,
+    onMediaClick: (Int, ChatMessage) -> Unit
+) {
+    val alignment = if (isMe) Alignment.CenterEnd else Alignment.CenterStart
+    val bubbleColor = if (isMe) V0Emerald else Color(0xFFE2E8F0)
+    val textColor = if (isMe) V0Surface else V0TextDark
+    var showMessageOptions by remember { mutableStateOf(false) }
+
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = alignment) {
+        Row(
+            modifier = Modifier.fillMaxWidth(0.85f),
+            horizontalArrangement = if (isMe) Arrangement.End else Arrangement.Start,
+            verticalAlignment = Alignment.Bottom
+        ) {
+            if (!isMe) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFCBD5E1)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = otherUserName.firstOrNull()?.toString() ?: "?",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = V0Surface
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+
+            Column(horizontalAlignment = if (isMe) Alignment.End else Alignment.Start) {
+                Box {
+                    Surface(
+                        shape = RoundedCornerShape(
+                            topStart = 16.dp, topEnd = 16.dp,
+                            bottomStart = if (isMe) 16.dp else 4.dp, bottomEnd = if (isMe) 4.dp else 16.dp
+                        ),
+                        color = if (msg.text.contains("🚫")) Color.Transparent else bubbleColor,
+                        border = if (msg.text.contains("🚫")) BorderStroke(1.dp, Color.LightGray) else null,
+                        modifier = Modifier.pointerInput(Unit) {
+                            detectTapGestures(
+                                onLongPress = {
+                                    if (!msg.text.contains("🚫")) showMessageOptions = true
+                                }
+                            )
+                        }
+                    ) {
+                        Column {
+                            if (msg.mediaUrls.isNotEmpty()) {
+                                MediaGrid(
+                                    urls = msg.mediaUrls, types = msg.mediaTypes,
+                                    onMediaClick = { clickedIndex -> onMediaClick(clickedIndex, msg) },
+                                    onLongClick = { showMessageOptions = true } // Triggers menu from image!
+                                )
+                            }
+                            if (msg.text.isNotEmpty()) {
+                                Text(
+                                    text = msg.text,
+                                    color = if (msg.text.contains("🚫")) Color.Gray else textColor,
+                                    fontStyle = if (msg.text.contains("🚫")) FontStyle.Italic else FontStyle.Normal,
+                                    fontSize = 15.sp,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    // DROPDOWN MENU
+                    DropdownMenu(expanded = showMessageOptions, onDismissRequest = { showMessageOptions = false }) {
+                        DropdownMenuItem(text = { Text("Copy text", fontFamily = Poppins) }, onClick = { onCopyClick(msg.text); showMessageOptions = false })
+                        if (isMe && !msg.text.contains("🚫")) {
+                            DropdownMenuItem(text = { Text("Edit", fontFamily = Poppins) }, onClick = { onEditClick(msg); showMessageOptions = false })
+                            DropdownMenuItem(text = { Text("Delete for Everyone", fontFamily = Poppins, color = Color.Red) }, onClick = { onDeleteClick(msg.messageId); showMessageOptions = false })
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                // FIX: Moved the (Edited) tag here next to the timestamp!
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (msg.isEdited) {
+                        Text("(Edited)", fontSize = 10.sp, fontStyle = FontStyle.Italic, color = V0TextGray, modifier = Modifier.padding(end = 4.dp))
+                    }
+                    Text(timeStr, fontSize = 11.sp, color = V0TextGray, modifier = Modifier.padding(horizontal = 4.dp))
+                    if (isMe) {
+                        Spacer(modifier = Modifier.width(4.dp))
+                        when (msg.status) {
+                            0 -> Icon(Icons.Default.Check, "Sent", modifier = Modifier.size(16.dp), tint = Color.Gray)
+                            1 -> Icon(Icons.Default.DoneAll, "Delivered", modifier = Modifier.size(16.dp), tint = Color.Gray)
+                            2 -> Icon(Icons.Default.DoneAll, "Read", modifier = Modifier.size(16.dp), tint = Color(0xFF00B8D4))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun TypingBubble(otherUserName: String) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(0.85f),
+            horizontalArrangement = Arrangement.Start,
+            verticalAlignment = Alignment.Bottom
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFCBD5E1)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = otherUserName.firstOrNull()?.toString() ?: "?",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Surface(
+                shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 4.dp, bottomEnd = 16.dp),
+                color = Color(0xFFE2E8F0)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val transition = rememberInfiniteTransition(label = "typing_anim")
+                    for (i in 0 until 3) {
+                        val yOffset by transition.animateFloat(
+                            initialValue = 0f,
+                            targetValue = -6f,
+                            animationSpec = infiniteRepeatable(
+                                animation = tween(durationMillis = 300, delayMillis = i * 150, easing = FastOutSlowInEasing),
+                                repeatMode = RepeatMode.Reverse
+                            ),
+                            label = "dot_bounce"
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .offset(y = yOffset.dp)
+                                .clip(CircleShape)
+                                .background(Color.Gray.copy(alpha = 0.7f))
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+@Composable
+fun MediaLoadingSpinner(upload: UploadingMessage) {
+    @SuppressLint("DefaultLocale")
+    fun formatBytes(bytes: Long): String {
+        if (bytes < 1024) return "$bytes B"
+        val kb = bytes / 1024.0
+        if (kb < 1024) return String.format("%.1f KB", kb)
+        val mb = kb / 1024.0
+        return String.format("%.1f MB", mb)
+    }
+
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+        Surface(
+            shape = RoundedCornerShape(16.dp, 16.dp, 4.dp, 16.dp),
+            color = V0Emerald.copy(alpha = 0.5f), // Grayed out while uploading
+            modifier = Modifier.fillMaxWidth(0.6f)
+        ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.height(180.dp)) {
+                // Blurred background of the first image
+                MediaGridItem(
+                    url = upload.filePaths.firstOrNull() ?: "",
+                    isVideo = upload.mediaType == "video",
+                    modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)),
+                    onClick = null, onLongClick = null
+                )
+
+                // Dark Overlay
+                Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)))
+
+                // Circular Progress & Text
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    CircularProgressIndicator(
+                        progress = { upload.progress },
+                        modifier = Modifier.size(48.dp),
+                        color = Color.White,
+                        strokeWidth = 4.dp
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "${formatBytes(upload.transferredBytes)} / ${formatBytes(upload.totalBytes)}",
+                        color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun FullScreenMediaViewer(
+    message: ChatMessage,
+    initialIndex: Int,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val pagerState = androidx.compose.foundation.pager.rememberPagerState(
+        initialPage = initialIndex,
+        pageCount = { message.mediaUrls.size }
+    )
+    LaunchedEffect(initialIndex) {
+        pagerState.scrollToPage(initialIndex)
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+            // 1. Swipeable Pager
+            androidx.compose.foundation.pager.HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize()
+            ) { page ->
+                val url = message.mediaUrls[page]
+                val isVideo = message.mediaTypes[page] == "video"
+
+                if (isVideo) {
+                    // Uses our standard video player, but we pass the internet URL!
+                    ChatVideoPlayer(
+                        videoUrl = url,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    // Uses the Zoomable Image from your Gallery!
+                    com.example.coach360.ui.gallery.ZoomableImage(filePath = url)
+                }
+            }
+
+            // 2. Top Bar (Close & Save)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 40.dp, start = 16.dp, end = 16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                IconButton(onClick = onDismiss, modifier = Modifier.background(Color.Black.copy(alpha = 0.5f), CircleShape)) {
+                    Icon(Icons.Default.Close, "Close", tint = Color.White)
+                }
+
+                Text(
+                    text = "${pagerState.currentPage + 1} / ${message.mediaUrls.size}",
+                    color = Color.White, fontSize = 16.sp, modifier = Modifier.align(Alignment.CenterVertically)
+                )
+
+                IconButton(
+                    onClick = {
+                        downloadMediaToDevice(context, message.mediaUrls[pagerState.currentPage], message.mediaTypes[pagerState.currentPage] == "video")
+                    },
+                    modifier = Modifier.background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                ) {
+                    Icon(Icons.Default.Download, "Save", tint = Color.White)
+                }
+            }
+        }
+    }
+}
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun UserSearchDialog(
+    users: List<UserModel>,
+    onDismiss: () -> Unit,
+    onUserClick: (UserModel) -> Unit
+) {
+    var query by remember { mutableStateOf("") }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.8f),
+            shape = RoundedCornerShape(16.dp),
+            color = V0Surface
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                    Text("Find Users", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = V0TextDark)
+                    IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, null) }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text("Search by name...", fontFamily = Poppins, color = Color.Gray)},
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp)
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val filtered = users.filter { it.name.contains(query, ignoreCase = true) }
+                    items(filtered) { user ->
+                        Surface(
+                            color = V0Background,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onUserClick(user) }
+                        ) {
+                            Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFE2E8F0)), contentAlignment = Alignment.Center) {
+                                    Text(user.name.firstOrNull()?.toString() ?: "?", fontWeight = FontWeight.Bold)
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column {
+                                    Text(user.name, fontWeight = FontWeight.Bold, color = V0TextDark)
+                                    Text("${if(user.age > 0) user.age else "--"} yrs • ${user.gender.ifEmpty { "Unspecified" }}", fontSize = 12.sp, color = V0TextDark)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+@Composable
+fun UserProfileScreen(
+    user: UserModel,
+    onCloseClick: () -> Unit,
+    onMessageClick: () -> Unit
+) {
+    Surface(modifier = Modifier.fillMaxSize(), color = V0Surface) {
+        Column(modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                IconButton(onClick = onCloseClick) { Icon(Icons.Default.Close, contentDescription = "Close") }
+            }
+
+            Box(modifier = Modifier
+                .size(96.dp)
+                .clip(CircleShape)
+                .background(Color(0xFFE2E8F0)), contentAlignment = Alignment.Center) {
+                Text(text = user.name.firstOrNull()?.toString() ?: "?", fontSize = 36.sp, fontWeight = FontWeight.Bold, color = V0TextGray)
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(user.name, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = V0TextDark)
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFF3B82F6).copy(alpha = 0.1f)) {
+                Text(text = "Community User", modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), fontSize = 14.sp, color = Color(0xFF3B82F6), fontWeight = FontWeight.Medium)
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Age", color = V0TextGray, fontSize = 20.sp)
+                    Text("${if(user.age > 0) user.age else "--"}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Gender", color = V0TextGray, fontSize = 20.sp)
+                    Text(user.gender.ifEmpty { "--" }, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Goal", color = V0TextGray, fontSize = 20.sp)
+                    Text(user.goal.ifEmpty { "--" }, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(40.dp))
+
+            Button(
+                onClick = onMessageClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Text("Message User", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            }
+        }
+    }
+}
+@Composable
+fun MediaGrid(
+    urls: List<String>,
+    types: List<String>,
+    onMediaClick: (Int) -> Unit,
+    onLongClick: () -> Unit // Pass long click up for the delete menu!
+) {
+    val count = urls.size
+    val gridHeight = 240.dp
+
+    Column(modifier = Modifier.fillMaxWidth().height(gridHeight).clip(RoundedCornerShape(12.dp))) {
+        when (count) {
+            1 -> MediaGridItem(urls[0], types[0] == "video", Modifier.fillMaxSize(), { onMediaClick(0) }, onLongClick)
+            2 -> {
+                Row(modifier = Modifier.weight(1f)) {
+                    MediaGridItem(urls[0], types[0] == "video", Modifier.weight(1f).fillMaxHeight(), { onMediaClick(0) }, onLongClick)
+                    Spacer(modifier = Modifier.width(2.dp))
+                    MediaGridItem(urls[1], types[1] == "video", Modifier.weight(1f).fillMaxHeight(), { onMediaClick(1) }, onLongClick)
+                }
+            }
+            3 -> {
+                MediaGridItem(urls[0], types[0] == "video", Modifier.weight(1f).fillMaxWidth(), { onMediaClick(0) }, onLongClick)
+                Spacer(modifier = Modifier.height(2.dp))
+                Row(modifier = Modifier.weight(1f)) {
+                    MediaGridItem(urls[1], types[1] == "video", Modifier.weight(1f).fillMaxHeight(), { onMediaClick(1) }, onLongClick)
+                    Spacer(modifier = Modifier.width(2.dp))
+                    MediaGridItem(urls[2], types[2] == "video", Modifier.weight(1f).fillMaxHeight(), { onMediaClick(2) }, onLongClick)
+                }
+            }
+            else -> {
+                Row(modifier = Modifier.weight(1f)) {
+                    MediaGridItem(urls[0], types[0] == "video", Modifier.weight(1f).fillMaxHeight(), { onMediaClick(0) }, onLongClick)
+                    Spacer(modifier = Modifier.width(2.dp))
+                    MediaGridItem(urls[1], types[1] == "video", Modifier.weight(1f).fillMaxHeight(), { onMediaClick(1) }, onLongClick)
+                }
+                Spacer(modifier = Modifier.height(2.dp))
+                Row(modifier = Modifier.weight(1f)) {
+                    MediaGridItem(urls[2], types[2] == "video", Modifier.weight(1f).fillMaxHeight(), { onMediaClick(2) }, onLongClick)
+                    Spacer(modifier = Modifier.width(2.dp))
+
+                    // FIX: +X Overlay Click Logic
+                    Box(modifier = Modifier.weight(1f).fillMaxHeight().clickable { onMediaClick(3) }) {
+                        MediaGridItem(urls[3], types[3] == "video", Modifier.fillMaxSize(), null, null)
+                        if (count > 4) {
+                            Box(
+                                modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(text = "+${count - 4}", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun MediaGridItem(url: String, isVideo: Boolean, modifier: Modifier, onClick: (() -> Unit)?, onLongClick: (() -> Unit)?) {
+    val boxModifier = modifier.pointerInput(Unit) {
+        detectTapGestures(
+            onTap = { onClick?.invoke() },
+            onLongPress = { onLongClick?.invoke() }
+        )
+    }
+    val context = LocalContext.current
+
+    val imageLoader = remember(context) {
+        coil.ImageLoader.Builder(context)
+            .components { add(VideoFrameDecoder.Factory()) }
+            .build()
+    }
+
+    val optimizedUrl = if (isVideo && url.startsWith("http")) url.replace(".mp4", ".jpg") else url
+
+    Box(modifier = boxModifier, contentAlignment = Alignment.Center) {
+        coil.compose.AsyncImage(
+            model = ImageRequest.Builder(context)
+                .data(optimizedUrl)
+                .crossfade(true)
+                .build(),
+            imageLoader = imageLoader,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        if (isVideo) {
+            Box(
+                modifier = Modifier.size(40.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)),
+                contentAlignment = Alignment.Center
+            ) { Icon(Icons.Default.PlayArrow, "Play", tint = Color.White) }
+        }
+    }
+}
+
+
+
+// ==========================
+// SECTION 6: Animation & Players
 // ==========================
 
 @Composable
@@ -967,20 +1852,64 @@ fun StaggeredEnterAnimation(
     index: Int,
     content: @Composable () -> Unit
 ) {
-    androidx.compose.animation.AnimatedVisibility(
+    AnimatedVisibility(
         visible = visible,
-        enter = androidx.compose.animation.fadeIn(
-            animationSpec = androidx.compose.animation.core.tween(800, delayMillis = index * 100)
+        enter = fadeIn(
+            animationSpec = tween(800, delayMillis = index * 100)
         ) + androidx.compose.animation.slideInVertically(
             initialOffsetY = { -100 },
-            animationSpec = androidx.compose.animation.core.tween(800, delayMillis = index * 100)
+            animationSpec = tween(800, delayMillis = index * 100)
         )
     ) {
         content()
     }
 }
 
-@OptIn(UnstableApi::class)
+@androidx.annotation.OptIn(UnstableApi::class)
+@Composable
+fun ChatVideoPlayer(
+    modifier: Modifier = Modifier,
+    @RawRes videoRes: Int? = null,
+    videoUrl: String? = null,
+) {
+    val context = LocalContext.current
+    val exoPlayer = remember {
+        ExoPlayer.Builder(context).build().apply {
+            // Fix: Call .toUri() directly on the String
+            val uri = videoUrl?.toUri() ?: "android.resource://${context.packageName}/$videoRes".toUri()
+            setMediaItem(MediaItem.fromUri(uri))
+
+            // Removed the audio-disable track so you can hear sound!
+            repeatMode = Player.REPEAT_MODE_OFF // Don't loop infinitely in full screen
+            playWhenReady = true
+            prepare()
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { exoPlayer.release() }
+    }
+
+    AndroidView(
+        factory = { ctx ->
+            PlayerView(ctx).apply {
+                player = exoPlayer
+                // FIX: Enable the controller for Play/Pause/Scrubbing/Duration!
+                useController = true
+                setShowNextButton(false)
+                setShowPreviousButton(false)
+                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT // Don't crop videos!
+                layoutParams = FrameLayout.LayoutParams(
+                    MATCH_PARENT,
+                    MATCH_PARENT
+                )
+            }
+        },
+        modifier = modifier.background(Color.Black)
+    )
+}
+
+@androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun SilentVideoPlayer(
     @RawRes videoRes: Int,
@@ -1033,7 +1962,6 @@ fun SilentVideoPlayer(
         modifier = modifier
     )
 }
-
 fun getFileFromRaw(context: Context, resId: Int): File {
     val file = File(context.cacheDir, "temp_video_$resId.mp4")
 

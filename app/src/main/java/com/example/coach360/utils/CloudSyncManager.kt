@@ -33,128 +33,8 @@ object CloudSyncManager {
     private val firestore = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
 
-    suspend fun syncAll(context: Context, userStore: UserStore) {
-        val uid = auth.currentUser?.uid ?: return
-        val db = AppDatabase.getDatabase(context)
-
-        withContext(Dispatchers.IO) {
-            try {
-                // Run all 7 sync tasks IN PARALLEL to save massive amounts of time
-                val jobs = listOf(
-                    launch {
-                        val userData = userStore.userFlow.first()
-                        val userUpdates = mapOf(
-                            "consumedCalories" to userData.consumedCalories,
-                            "consumedProtein" to userData.consumedProtein,
-                            "consumedCarbs" to userData.consumedCarbs,
-                            "consumedFats" to userData.consumedFats
-                        )
-                        firestore.collection("Users").document(uid).set(userUpdates, SetOptions.merge()).await()
-                    },
-                    launch {
-                        val foodBatch = firestore.batch()
-
-                        val favFoods = db.foodDao().getFavoriteFoods().first()
-                        val customFoods = db.foodDao().getCustomFoods()
-                        val allFoodsToSync = (favFoods + customFoods).distinctBy { it.name }
-
-                        if (allFoodsToSync.isNotEmpty()) {
-                            allFoodsToSync.forEach { food ->
-                                val safeId = food.name.replace("/", "_")
-                                val ref = firestore.collection("Users").document(uid).collection("SavedFoods").document(safeId)
-                                val cloudMap = hashMapOf(
-                                    "name" to food.name, "calories" to food.calories, "protein" to food.protein,
-                                    "carbs" to food.carbs, "fat" to food.fat, "servingUnit" to food.servingUnit,
-                                    "unitWeight" to food.unitWeight, "unitType" to food.unitType,
-                                    "isFavorite" to food.isFavorite, "isCustom" to food.isCustom
-                                )
-                                foodBatch.set(ref, cloudMap, SetOptions.merge())
-                            }
-                        }
-                        foodBatch.commit().await()
-                    },
-                    launch {
-                        val exerciseBatch = firestore.batch()
-
-                        val favExercises = db.favoriteExerciseDao().getAllFavorites().first()
-                        if (favExercises.isNotEmpty()) {
-                            favExercises.forEach { exercise ->
-                                val safeId = exercise.name.replace("/", "_")
-                                val ref = firestore.collection("Users").document(uid).collection("FavoriteExercises").document(safeId)
-                                exerciseBatch.set(ref, exercise, SetOptions.merge())
-                            }
-                        }
-                        exerciseBatch.commit().await()
-                    },
-                    launch {
-                        val dailyLogs = db.dailyLogDao().getAllLogs()
-                        if (dailyLogs.isNotEmpty()) {
-                            val dailyBatch = firestore.batch()
-                            dailyLogs.forEach { log ->
-                                val ref = firestore.collection("Users").document(uid).collection("DailyLogs").document(log.date)
-                                dailyBatch.set(ref, log, SetOptions.merge())
-                            }
-                            dailyBatch.commit().await()
-                        }
-                    },
-                    launch {
-                        val foodLogBatch = firestore.batch()
-
-                        val foodLogs = db.foodDao().getAllFoodLogs()
-                        if (foodLogs.isNotEmpty()) {
-                            foodLogs.forEach { log ->
-                                val safeId = "${log.date}_${log.id}"
-                                val ref = firestore.collection("Users").document(uid).collection("FoodLogs").document(safeId)
-                                foodLogBatch.set(ref, log, SetOptions.merge())
-                            }
-                        }
-                        foodLogBatch.commit().await()
-                    },
-                    launch {
-                        val archiveBatch = firestore.batch()
-
-                        val archives = db.chefArchiveDao().getAllArchives().first()
-                        if (archives.isNotEmpty()) {
-                            archives.forEach { arch ->
-                                val safeId = "archive_${arch.id}"
-                                val ref = firestore.collection("Users").document(uid).collection("ChefArchives").document(safeId)
-                                archiveBatch.set(ref, hashMapOf("content" to arch.content, "dateSaved" to arch.dateSaved), SetOptions.merge())
-                            }
-                        }
-                        archiveBatch.commit().await()
-                    },
-                    launch {
-                        val photoBatch = firestore.batch()
-
-                        val photos = db.galleryDao().getUserPhotos(uid).first()
-                        if (photos.isNotEmpty()) {
-                            photos.forEach { photo ->
-                                val file = File(photo.filePath)
-                                if (file.exists()) {
-                                    val bitmap = BitmapFactory.decodeFile(file.absolutePath)
-                                    if (bitmap != null) {
-                                        val baos = ByteArrayOutputStream()
-                                        bitmap.compress(Bitmap.CompressFormat.JPEG, 40, baos)
-                                        val base64Image = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
-
-                                        val cloudPhotoData = hashMapOf(
-                                            "dateAdded" to photo.dateAdded, "timestamp" to photo.timestamp,
-                                            "note" to photo.note, "imageData" to base64Image
-                                        )
-                                        val safeId = "photo_${photo.timestamp}_${photo.id}"
-                                        val ref = firestore.collection("Users").document(uid).collection("ProgressPhotos").document(safeId)
-                                        photoBatch.set(ref, cloudPhotoData, SetOptions.merge())
-                                    }
-                                }
-                            }
-                        }
-                        photoBatch.commit().await()
-                    }
-                )
-                jobs.joinAll() // Wait for all parallel tasks to finish together
-            } catch (e: Exception) { e.printStackTrace() }
-        }
-    }
+   /* fun syncAll(context: Context, userStore: UserStore) {
+    }*/
 
     suspend fun restoreAll(context: Context, userStore: UserStore) {
         val uid = auth.currentUser?.uid ?: return
@@ -270,27 +150,27 @@ object CloudSyncManager {
                     }
                 }
 
-                // 9. RESTORE GALLERY PROGRESS PHOTOS
+                    // 9. RESTORE GALLERY PROGRESS PHOTOS
                 photosSnapshot.documents.forEach { doc ->
-                    val base64Image = doc.getString("imageData") ?: ""
+                    val imageUrl = doc.getString("imageUrl") ?: ""
                     val timestamp = doc.getLong("timestamp") ?: System.currentTimeMillis()
                     val dateAdded = doc.getString("dateAdded") ?: ""
                     val note = doc.getString("note") ?: ""
 
-                    if (base64Image.isNotEmpty()) {
-                        val imageBytes = Base64.decode(base64Image, Base64.NO_WRAP)
-                        val newFile = File(context.filesDir, "BODY_SYNC_${doc.id}.jpg")
-
-                        // Save image physically ONLY if it doesn't already exist locally
-                        if (!newFile.exists()) {
-                            FileOutputStream(newFile).use { it.write(imageBytes) }
-                        }
-
-                        // ALWAYS insert into the DB because we wiped the local table earlier!
-                        db.galleryDao().insertPhoto(ProgressPhotoEntity(0, newFile.absolutePath, dateAdded, timestamp, note, uid))
+                    // If it has a Cloudinary URL, save it straight to the local database!
+                    if (imageUrl.isNotEmpty()) {
+                        db.galleryDao().insertPhoto(
+                            ProgressPhotoEntity(
+                                id = 0,
+                                filePath = imageUrl,
+                                dateAdded = dateAdded,
+                                timestamp = timestamp,
+                                note = note,
+                                userId = uid
+                            )
+                        )
                     }
                 }
-
             } catch (e: Exception) {
                 e.printStackTrace()
             }

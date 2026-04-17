@@ -82,6 +82,7 @@ class ReportsActivity : ComponentActivity() {
         val logDao = db.dailyLogDao()
         val foodDao = db.foodDao()
         val userStore = com.example.coach360.utils.UserStore(this)
+        @Suppress("DEPRECATION")
 
         setContent {
             val context = LocalContext.current
@@ -120,7 +121,7 @@ class ReportsActivity : ComponentActivity() {
             }
 
             // TABS STATE
-            var selectedTab by remember { mutableStateOf(0) }
+            var selectedTab by remember { mutableIntStateOf(0) }
             val tabs = listOf("Calories", "Weight", "Macros")
 
             // Data State for DATABASE logs
@@ -205,7 +206,7 @@ class ReportsActivity : ComponentActivity() {
                 containerColor = Color(0xFFF2F5F8),
                 topBar = {
                     TopAppBar(
-                        title = { Text("Reports", fontFamily = Poppins, fontWeight = FontWeight.Bold) },
+                        title = { Text("Reports", fontFamily = Poppins, fontWeight = FontWeight.Bold,fontSize = 20.sp) },
                         navigationIcon = {
                             IconButton(onClick = { navToHome() }) {
                                 Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
@@ -729,7 +730,7 @@ fun SummaryStatsWeight(logs: List<DailyLogEntity>) {
 }
 
 // ----------------------------------------
-// NEW MACROS PIE CHART TAB
+// MACROS PIE CHART TAB
 // ----------------------------------------
 @Composable
 fun MacrosPieChartTab(log: DailyLogEntity) {
@@ -818,15 +819,15 @@ fun MacrosPieChartTab(log: DailyLogEntity) {
             Spacer(modifier = Modifier.height(10.dp))
             HorizontalDivider(color = Color(0xFFF1F5F9))
 
-            // Carbs Row
-            MacroListRow("Carbohydrates", carbs, carbsPct.toInt(), "40%", carbsColor)
+        // Carbs Row
+            MacroListRow("Carbohydrates", carbs, carbsPct.toInt(), "45%", carbsColor)
             HorizontalDivider(color = Color(0xFFF1F5F9))
 
-            // Fat Row
-            MacroListRow("Fat", fat, fatPct.toInt(), "30%", fatColor)
+        // Fat Row
+            MacroListRow("Fat", fat, fatPct.toInt(), "25%", fatColor)
             HorizontalDivider(color = Color(0xFFF1F5F9))
 
-            // Protein Row
+        // Protein Row
             MacroListRow("Protein", protein, proteinPct.toInt(), "30%", proteinColor)
             HorizontalDivider(color = Color(0xFFF1F5F9))
         }

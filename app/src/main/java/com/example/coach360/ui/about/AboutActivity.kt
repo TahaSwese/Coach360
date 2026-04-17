@@ -85,7 +85,7 @@ fun AboutScreenContent(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("About", fontFamily = Poppins, fontWeight = FontWeight.Bold) },
+                title = { Text("About", fontFamily = Poppins, fontWeight = FontWeight.Bold,fontSize = 20.sp) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")

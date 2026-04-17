@@ -16,7 +16,7 @@ interface FoodDao {
     suspend fun searchFoods(query: String): List<FoodEntity>
     @Insert
     suspend fun insertFoodLog(log: FoodLogEntry)
-    @Query("SELECT * FROM food_logs")
+    @Query("SELECT * FROM food_logs ORDER BY id DESC")
     suspend fun getAllFoodLogs(): List<FoodLogEntry>
     @Query("SELECT * FROM foods LIMIT :limit")
     fun getAllFoodsLimit(limit: Int): Flow<List<FoodEntity>>

@@ -119,8 +119,7 @@ fun HorizontalProgressBar(
         }
 
         Spacer(modifier = Modifier.height(6.dp))
-        Text(text = "${value}g", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-    }
+        Text(text = "$value / ${max}g", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.Black)    }
 }
 
 @Preview(showBackground = true)

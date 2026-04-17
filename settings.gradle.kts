@@ -11,7 +11,6 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
-
 plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version("0.8.0")
 }
@@ -23,6 +22,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-
 rootProject.name = "Coach360"
 include(":app")

@@ -634,7 +634,9 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
                         TextButton(onClick = { showDeleteDialog = false }) {
                             Text("إلغاء", fontFamily = NotoSansArabic)
                         }
-                    }
+                    },
+                    containerColor = Color.White,
+                    shape = RoundedCornerShape(16.dp)
                 )
             }
         }
