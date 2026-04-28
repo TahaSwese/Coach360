@@ -50,7 +50,7 @@ class WelcomeFive : ComponentActivity() {
                     onBack = {
                         val intent = Intent(this, WelcomeFour::class.java)
                         startActivity(intent)
-                        overridePendingTransition(R.anim.slide_in_bottom, R.anim.slide_out_top)
+                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                         finish()
                     }
                 )
@@ -91,7 +91,7 @@ class WelcomeFive : ComponentActivity() {
             // 4. Go to Dashboard
             val intent = Intent(this@WelcomeFive, MainActivity::class.java)
             startActivity(intent)
-            overridePendingTransition(R.anim.slide_in_top, R.anim.slide_out_bottom)
+            overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
             finishAffinity()
         }
     }

@@ -70,7 +70,7 @@ import com.example.coach360.data.chef.ChefArchiveEntity
 import com.example.coach360.database.AppDatabase
 import com.example.coach360.ui.components.ActionTile
 import com.example.coach360.ui.components.BottomNavScreen
-import com.example.coach360.ui.components.CoachBottomBar
+import com.example.coach360.ui.components.MainBottomBar
 import com.example.coach360.ui.components.NotoSansArabic
 import com.example.coach360.ui.components.Poppins
 import com.example.coach360.ui.dashboard.MainActivity
@@ -183,7 +183,7 @@ fun ChefScreenContent(onBack: () -> Unit) {
         contentWindowInsets = WindowInsets.safeDrawing,
         bottomBar = {
             Box(modifier = Modifier.navigationBarsPadding()) {
-                CoachBottomBar(
+                MainBottomBar(
                     currentScreen = BottomNavScreen.CHEF,
                     onHomeClick = { navToHome() },
                     onReportsClick = { navToReports() },

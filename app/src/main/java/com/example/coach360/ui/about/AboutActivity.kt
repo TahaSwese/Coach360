@@ -44,7 +44,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.example.coach360.R
 import com.example.coach360.ui.ai.ChefActivity
 import com.example.coach360.ui.components.BottomNavScreen
-import com.example.coach360.ui.components.CoachBottomBar
+import com.example.coach360.ui.components.MainBottomBar
 import com.example.coach360.ui.components.Poppins
 import com.example.coach360.ui.dashboard.MainActivity
 import com.example.coach360.ui.reports.ReportsActivity
@@ -97,7 +97,7 @@ fun AboutScreenContent(onBack: () -> Unit) {
         contentWindowInsets = WindowInsets.safeDrawing,
         bottomBar = {
             Box(modifier = Modifier.navigationBarsPadding()) {
-                CoachBottomBar(
+                MainBottomBar(
                     currentScreen = BottomNavScreen.ABOUT,
                     onHomeClick = {
                         safeNav("Home") {

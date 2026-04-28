@@ -47,13 +47,12 @@ class SettingsActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val userStore = UserStore(this)
         @Suppress("DEPRECATION")
-
         setContent {
             SettingsScreen(
                 onBack = {
                     finish()
-                    overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
-                },
+                    overridePendingTransition(R.anim.stay_still, R.anim.slide_out_right)
+                         },
                 onProfileClick = {
                     startActivity(Intent(this, EditProfileActivity::class.java))
                     overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
@@ -62,7 +61,7 @@ class SettingsActivity : ComponentActivity() {
                     startActivity(Intent(this, NotificationsActivity::class.java))
                     overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                 },
-                onSignOutClick = { onFailure -> // <-- WE PASS AN ON-FAILURE CALLBACK NOW!
+                onSignOutClick = { onFailure ->
                     val auth = FirebaseAuth.getInstance()
                     val uid = auth.currentUser?.uid
 
@@ -98,7 +97,7 @@ class SettingsActivity : ComponentActivity() {
                                     overridePendingTransition(0, 0)
                                     finish()
                                 }
-                            } catch (e: Exception) {
+                            } catch (_: Exception) {
                                 // IF THE UPLOAD FAILS/TIMEOUTS: Abort Sign Out to protect data!
                                 launch(kotlinx.coroutines.Dispatchers.Main) {
                                     onFailure() // This reaches back into the UI and resets the spinner!
@@ -124,6 +123,11 @@ class SettingsActivity : ComponentActivity() {
                 }
             )
         }
+    }
+    @Suppress("DEPRECATION")
+    override fun finish() {
+        super.finish()
+        overridePendingTransition(R.anim.stay_still, R.anim.slide_out_right)
     }
 
     @OptIn(ExperimentalMaterial3Api::class)
@@ -262,7 +266,7 @@ class SettingsActivity : ComponentActivity() {
         }
     }
     fun isInternetAvailable(context: Context): Boolean {
-        val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val connectivityManager = context.getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
         val network = connectivityManager.activeNetwork ?: return false
         val activeNetwork = connectivityManager.getNetworkCapabilities(network) ?: return false
         return when {

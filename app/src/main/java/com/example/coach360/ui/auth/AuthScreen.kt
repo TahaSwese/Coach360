@@ -51,13 +51,13 @@ class AuthActivity : ComponentActivity() {
                         // We will create RoleSetupActivity in the next step!
                         val intent = Intent(this, RoleSetupActivity::class.java)
                         startActivity(intent)
-                        overridePendingTransition(R.anim.slide_in_top, R.anim.slide_out_bottom)
+                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                         finish()
                     },
                     onNavigateToMain = {
                         val intent = Intent(this, MainActivity::class.java)
                         startActivity(intent)
-                        overridePendingTransition(R.anim.slide_in_top, R.anim.slide_out_bottom)
+                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                         finishAffinity() // Prevents the user from pressing 'Back' to return to Login
                     }
                 )

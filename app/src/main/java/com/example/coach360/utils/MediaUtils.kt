@@ -53,20 +53,24 @@ fun copyUriToFile(context: Context, uri: Uri, prefix: String, ext: String): Stri
  * an image or video directly to the device's public Downloads directory.
  */
 fun downloadMediaToDevice(context: Context, url: String, isVideo: Boolean) {
-    try {
-        val request = DownloadManager.Request(url.toUri()).apply {
-            setTitle(if (isVideo) "Video Download" else "Image Download")
-            setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+    // 1. Show a Toast to inform the user that the download has started
+    Toast.makeText(context, "Downloading started... ⏳", Toast.LENGTH_SHORT).show()
+    val downloadManager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+    val extension = if (isVideo) ".mp4" else ".jpg"
+    val fileName = "Coach360_${System.currentTimeMillis()}$extension"
 
-            val fileName = "Coach360_${System.currentTimeMillis()}" + if (isVideo) ".mp4" else ".jpg"
-            setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
-        }
+    val request = DownloadManager.Request(url.toUri()).apply {
+        setMimeType(if (isVideo) "video/mp4" else "image/jpeg")
 
-        val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-        manager.enqueue(request)
+        // Control how the download appears in the notification shade
+        setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+        setTitle("Coach 360 ")
 
-        Toast.makeText(context, "Downloading to Gallery...", Toast.LENGTH_SHORT).show()
-    } catch (_: Exception) {
-        Toast.makeText(context, "Download failed", Toast.LENGTH_SHORT).show()
+        // 2. Add a description (this appears under the title in the notification)
+        setDescription("Downloading ${if (isVideo) "video" else "image"}...")
+
+        setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
     }
+
+    downloadManager.enqueue(request)
 }

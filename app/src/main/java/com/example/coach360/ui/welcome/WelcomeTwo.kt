@@ -51,7 +51,7 @@ class WelcomeTwo : ComponentActivity() {
                     onBack = {
                         val intent = Intent(this, RoleSetupActivity::class.java)
                         startActivity(intent)
-                        overridePendingTransition(R.anim.slide_in_bottom, R.anim.slide_out_top)
+                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                         finish()
                     }
                 )
@@ -75,7 +75,7 @@ class WelcomeTwo : ComponentActivity() {
             }
             val intent = Intent(this@WelcomeTwo, WelcomeThree::class.java)
             startActivity(intent)
-            overridePendingTransition(R.anim.slide_in_top, R.anim.slide_out_bottom)
+            overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
         }
     }
 

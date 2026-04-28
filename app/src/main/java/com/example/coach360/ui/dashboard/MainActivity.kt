@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
@@ -74,7 +73,7 @@ class MainActivity : ComponentActivity() {
                 }
         }
 
-         // 2. GLOBAL DELIVERY LISTENER
+        // 2. GLOBAL DELIVERY LISTENER
         auth.currentUser?.uid?.let { uid ->
             com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("Chats")
                 .whereArrayContains("participants", uid)
@@ -129,7 +128,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)) // Red Button
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F))
                             ) {
                                 Text("موافق", fontFamily = NotoSansArabic, color = Color.White)
                             }
@@ -163,15 +162,16 @@ class MainActivity : ComponentActivity() {
                         (context as? android.app.Activity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                     },
                     onSettingsClick = {
-                        context.startActivity(Intent(context, SettingsActivity::class.java))
-                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+                        val intent = Intent(context, SettingsActivity::class.java)
+                        context.startActivity(intent)
+                        (context as? ComponentActivity)?.overridePendingTransition(R.anim.slide_in_right, R.anim.stay_still)
                     },
                     onReportsClick = {
                         val intent = Intent(context, ReportsActivity::class.java)
                         intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP
                         context.startActivity(intent)
-                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
-                    },
+                        (context as? ComponentActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+                                     },
                     onChefClick = {
                         val intent = Intent(context, ChefActivity::class.java)
                         intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -242,16 +242,16 @@ fun MainDashboardScreen(
         containerColor = Color(0xFFF8F9FA),
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
-                DashboardTopBar(
-                    username = username,
-                    profileImageUri = profileImageUri,
-                    userIconRes = userIconRes,
-                    onSettingsClick = onSettingsClick
-                )
+            MainDashboardTopBar(
+                username = username,
+                profileImageUri = profileImageUri,
+                userIconRes = userIconRes,
+                onSettingsClick = onSettingsClick
+            )
         },
         bottomBar = {
             Box(modifier = Modifier.navigationBarsPadding()) {
-                CoachBottomBar(
+                MainBottomBar(
                     currentScreen = BottomNavScreen.HOME,
                     onHomeClick = { },
                     onReportsClick = onReportsClick,
@@ -410,7 +410,7 @@ fun MainDashboardScreen(
         }
     }
 }
-
+/*
 @Preview(showBackground = true)
 @Composable
 fun DashboardPreview() {
@@ -439,4 +439,4 @@ fun DashboardPreview() {
             onCoachesClick = {}
         )
     }
-}
+}*/

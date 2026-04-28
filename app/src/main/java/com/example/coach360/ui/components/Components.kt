@@ -1,6 +1,5 @@
 package com.example.coach360.ui.components
 
-import android.annotation.SuppressLint
 import androidx.annotation.DrawableRes
 import androidx.annotation.RawRes
 import androidx.compose.foundation.BorderStroke
@@ -83,14 +82,26 @@ import androidx.compose.animation.core.*
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.window.DialogProperties
+import androidx.media3.database.StandaloneDatabaseProvider
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.NoOpCacheEvictor
+import androidx.media3.datasource.cache.SimpleCache
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import com.example.coach360.data.models.ChatRoom
 import com.example.coach360.data.models.UploadingMessage
 import java.text.SimpleDateFormat
@@ -107,8 +118,6 @@ val Poppins = FontFamily(Font(R.font.poppins_regular, FontWeight.Normal), Font(R
 val Quicksand = FontFamily(Font(R.font.quicksand_bold, FontWeight.Bold), Font(R.font.quicksand_semibold, FontWeight.SemiBold))
 val NotoSansArabic = FontFamily(Font(R.font.notosansarabic_regular, FontWeight.Normal), Font(R.font.notosansarabic_bold, FontWeight.Bold),
     Font(R.font.notosansarabic_semibold, FontWeight.SemiBold))
-
-// --- COLORS FOR COACH SCREENS ---
 val V0Emerald = Color(0xFF10B981)
 val V0Surface = Color.White
 val V0Background = Color(0xFFF8FAFC)
@@ -119,7 +128,6 @@ val RedPrimary = Color(0xFFAD1457)
 val LightGrayBg = Color(0xFFF2F6F7)
 val TextDark = Color(0xFF040000)
 
-
 enum class BottomNavScreen {
     HOME,
     REPORTS,
@@ -128,6 +136,18 @@ enum class BottomNavScreen {
     ABOUT
 }
 
+@androidx.annotation.OptIn(UnstableApi::class)
+object VideoCache {
+    private var instance: SimpleCache? = null
+    fun getInstance(context: Context): SimpleCache {
+        if (instance == null) {
+            val databaseProvider = StandaloneDatabaseProvider(context)
+            instance = SimpleCache(File(context.cacheDir, "video_cache"),
+                NoOpCacheEvictor(), databaseProvider)
+        }
+        return instance!!
+    }
+}
 
 // ==========================
 // SECTION 2: BUTTONS
@@ -228,7 +248,7 @@ fun SelectorField(
 
 
 // ==========================
-// SECTION 4: CARDS & (RADIOS) & SHAPES
+// SECTION 4: ANY CARDS & (RADIOS) & SHAPES
 // ==========================
 
 @Composable
@@ -548,7 +568,7 @@ fun ExerciseCard(
     }
 }
 @Composable
-fun DashboardTopBar(
+fun MainDashboardTopBar(
     username: String,
     profileImageUri: String?,
     @DrawableRes userIconRes: Int,
@@ -729,7 +749,7 @@ fun BottomNavIcon(
     }
 }
 @Composable
-fun CoachBottomBar(
+fun MainBottomBar(
     currentScreen: BottomNavScreen,
     onHomeClick: () -> Unit,
     onReportsClick: () -> Unit,
@@ -1060,11 +1080,11 @@ fun ChatInputBar(
 ) {
     var showAttachmentMenu by remember { mutableStateOf(false) }
 
-    Surface(color = V0Surface, shadowElevation = 8.dp) {
+    Surface(color = V0Surface, shadowElevation = 4.dp) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp)
+                .padding(horizontal = 12.dp, vertical = 6.dp)
         ) {
             // --- ANIMATED ATTACHMENT MENU ---
             AnimatedVisibility(
@@ -1134,8 +1154,9 @@ fun ChatInputBar(
                     onValueChange = { if (isEditing) onEditMessageChange(it) else onMessageChange(it) },
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 50.dp, max = 120.dp),
-                    shape = RoundedCornerShape(25.dp),
+                        .heightIn(min = 40.dp, max = 120.dp),
+                    shape = RoundedCornerShape(22.dp),
+                    textStyle = LocalTextStyle.current.copy(fontSize = 14.sp),
                     placeholder = { Text("Message", color = V0TextGray, fontSize = 13.sp) },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = Color(0xFFF1F5F9),
@@ -1163,7 +1184,7 @@ fun ChatInputBar(
                 // SEND BUTTON
                 Box(
                     modifier = Modifier
-                        .size(46.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
                         .background(V0Emerald)
                         .clickable { onSendClick() },
@@ -1342,28 +1363,48 @@ fun InboxChatCard(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun ChatMessageItem(
+fun LazyItemScope.ChatMessageItem(
     msg: ChatMessage,
     isMe: Boolean,
     otherUserName: String,
     timeStr: String,
-    onCopyClick: (String) -> Unit,
-    onEditClick: (ChatMessage) -> Unit,
-    onDeleteClick: (String) -> Unit,
+    isSelectMode: Boolean,
+    isSelected: Boolean,
+    onLongClick: () -> Unit,
+    onClick: () -> Unit,
     onMediaClick: (Int, ChatMessage) -> Unit
 ) {
     val alignment = if (isMe) Alignment.CenterEnd else Alignment.CenterStart
-    val bubbleColor = if (isMe) V0Emerald else Color(0xFFE2E8F0)
-    val textColor = if (isMe) V0Surface else V0TextDark
-    var showMessageOptions by remember { mutableStateOf(false) }
 
-    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = alignment) {
+    val bubbleColor = if (isSelected) {
+        Color(0xFFD1FAE5)
+    } else {
+        if (isMe) V0Emerald else Color(0xFFE2E8F0)
+    }
+
+    val textColor = if (isMe && !isSelected) Color.White else V0TextDark
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateItem(
+                fadeInSpec = tween(500),
+                fadeOutSpec = tween(500),
+                placementSpec = spring(stiffness = Spring.StiffnessLow)
+            )
+            .background(if (isSelected) Color(0xFF10B981).copy(alpha = 0.05f) else Color.Transparent),
+        contentAlignment = alignment
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth(0.85f),
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
             horizontalArrangement = if (isMe) Arrangement.End else Arrangement.Start,
             verticalAlignment = Alignment.Bottom
         ) {
+            // --- OTHER USER AVATAR ---
             if (!isMe) {
                 Box(
                     modifier = Modifier
@@ -1376,73 +1417,82 @@ fun ChatMessageItem(
                         text = otherUserName.firstOrNull()?.toString() ?: "?",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = V0Surface
+                        color = Color.White
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
             }
 
+            // --- MESSAGE CONTENT COLUMN ---
             Column(horizontalAlignment = if (isMe) Alignment.End else Alignment.Start) {
-                Box {
-                    Surface(
-                        shape = RoundedCornerShape(
-                            topStart = 16.dp, topEnd = 16.dp,
-                            bottomStart = if (isMe) 16.dp else 4.dp, bottomEnd = if (isMe) 4.dp else 16.dp
-                        ),
-                        color = if (msg.text.contains("🚫")) Color.Transparent else bubbleColor,
-                        border = if (msg.text.contains("🚫")) BorderStroke(1.dp, Color.LightGray) else null,
-                        modifier = Modifier.pointerInput(Unit) {
-                            detectTapGestures(
-                                onLongPress = {
-                                    if (!msg.text.contains("🚫")) showMessageOptions = true
+                Surface(
+                    shape = RoundedCornerShape(
+                        topStart = 16.dp,
+                        topEnd = 16.dp,
+                        bottomStart = if (isMe) 16.dp else 4.dp,
+                        bottomEnd = if (isMe) 4.dp else 16.dp
+                    ),
+                    color = bubbleColor,
+                    shadowElevation = if (isSelected) 0.dp else 1.dp,
+                    modifier = Modifier.pointerInput(isSelectMode) {
+                        detectTapGestures(
+                            onLongPress = {
+                                if (!isSelectMode) onLongClick()
+                            },
+                            onTap = {
+                                // FIX 5: Toggle logic (Select / Deselect)
+                                if (isSelectMode) {
+                                    onClick()
+                                }
+                            }
+                        )
+                    }
+                ) {
+                    Column {
+                        // 1. MEDIA SECTION
+                        if (msg.mediaUrls.isNotEmpty()) {
+                            MediaGrid(
+                                urls = msg.mediaUrls,
+                                types = msg.mediaTypes,
+                                onMediaClick = { clickedIndex ->
+                                    if (isSelectMode) onClick() else onMediaClick(clickedIndex, msg)
+                                },
+                                onLongClick = {
+                                    if (!isSelectMode) onLongClick()
                                 }
                             )
                         }
-                    ) {
-                        Column {
-                            if (msg.mediaUrls.isNotEmpty()) {
-                                MediaGrid(
-                                    urls = msg.mediaUrls, types = msg.mediaTypes,
-                                    onMediaClick = { clickedIndex -> onMediaClick(clickedIndex, msg) },
-                                    onLongClick = { showMessageOptions = true } // Triggers menu from image!
-                                )
-                            }
-                            if (msg.text.isNotEmpty()) {
-                                Text(
-                                    text = msg.text,
-                                    color = if (msg.text.contains("🚫")) Color.Gray else textColor,
-                                    fontStyle = if (msg.text.contains("🚫")) FontStyle.Italic else FontStyle.Normal,
-                                    fontSize = 15.sp,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                                )
-                            }
-                        }
-                    }
 
-                    // DROPDOWN MENU
-                    DropdownMenu(expanded = showMessageOptions, onDismissRequest = { showMessageOptions = false }) {
-                        DropdownMenuItem(text = { Text("Copy text", fontFamily = Poppins) }, onClick = { onCopyClick(msg.text); showMessageOptions = false })
-                        if (isMe && !msg.text.contains("🚫")) {
-                            DropdownMenuItem(text = { Text("Edit", fontFamily = Poppins) }, onClick = { onEditClick(msg); showMessageOptions = false })
-                            DropdownMenuItem(text = { Text("Delete for Everyone", fontFamily = Poppins, color = Color.Red) }, onClick = { onDeleteClick(msg.messageId); showMessageOptions = false })
+                        // 2. TEXT SECTION
+                        if (msg.text.isNotEmpty()) {
+                            Text(
+                                text = msg.text,
+                                color = textColor,
+                                fontSize = 15.sp,
+                                fontFamily = Poppins,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                            )
                         }
                     }
                 }
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                // FIX: Moved the (Edited) tag here next to the timestamp!
+                // --- FOOTER: EDITED TAG + TIME + STATUS ---
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    // FIX 6: Show "Edited" text
                     if (msg.isEdited) {
-                        Text("(Edited)", fontSize = 10.sp, fontStyle = FontStyle.Italic, color = V0TextGray, modifier = Modifier.padding(end = 4.dp))
+                        Text(text = "Edited • ", fontSize = 10.sp, fontStyle = FontStyle.Italic, color = V0TextGray, fontFamily = Poppins)
                     }
-                    Text(timeStr, fontSize = 11.sp, color = V0TextGray, modifier = Modifier.padding(horizontal = 4.dp))
+
+                    Text(text = timeStr, fontSize = 10.sp, color = V0TextGray, fontFamily = Poppins)
+
                     if (isMe) {
                         Spacer(modifier = Modifier.width(4.dp))
                         when (msg.status) {
-                            0 -> Icon(Icons.Default.Check, "Sent", modifier = Modifier.size(16.dp), tint = Color.Gray)
-                            1 -> Icon(Icons.Default.DoneAll, "Delivered", modifier = Modifier.size(16.dp), tint = Color.Gray)
-                            2 -> Icon(Icons.Default.DoneAll, "Read", modifier = Modifier.size(16.dp), tint = Color(0xFF00B8D4))
+                            0 -> Icon(imageVector = Icons.Default.Check, contentDescription = "Sent", modifier = Modifier.size(13.dp), tint = Color.Gray)
+                            1 -> Icon(imageVector = Icons.Default.DoneAll, contentDescription = "Delivered", modifier = Modifier.size(13.dp), tint = Color.Gray)
+                            2 -> Icon(imageVector = Icons.Default.DoneAll, contentDescription = "Read", modifier = Modifier.size(13.dp), tint = Color(0xFF00B8D4))
                         }
                     }
                 }
@@ -1450,58 +1500,72 @@ fun ChatMessageItem(
         }
     }
 }
-
 @Composable
 fun TypingBubble(otherUserName: String) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(0.85f),
-            horizontalArrangement = Arrangement.Start,
-            verticalAlignment = Alignment.Bottom
+    // Wrap it in AnimatedVisibility here so it smoothly expands in the list
+    AnimatedVisibility(
+        visible = true,
+        enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
+        exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 4.dp) // Slight padding so it doesn't touch the input bar
         ) {
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFFCBD5E1)),
-                contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier.fillMaxWidth(0.85f),
+                horizontalArrangement = Arrangement.Start,
+                verticalAlignment = Alignment.Bottom
             ) {
-                Text(
-                    text = otherUserName.firstOrNull()?.toString() ?: "?",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-
-            Surface(
-                shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 4.dp, bottomEnd = 16.dp),
-                color = Color(0xFFE2E8F0)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                // Avatar
+                Box(
+                    modifier = Modifier
+                        .size(28.dp) // Shrink avatar slightly from 32dp
+                        .clip(CircleShape)
+                        .background(Color(0xFFCBD5E1)),
+                    contentAlignment = Alignment.Center
                 ) {
-                    val transition = rememberInfiniteTransition(label = "typing_anim")
-                    for (i in 0 until 3) {
-                        val yOffset by transition.animateFloat(
-                            initialValue = 0f,
-                            targetValue = -6f,
-                            animationSpec = infiniteRepeatable(
-                                animation = tween(durationMillis = 300, delayMillis = i * 150, easing = FastOutSlowInEasing),
-                                repeatMode = RepeatMode.Reverse
-                            ),
-                            label = "dot_bounce"
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .offset(y = yOffset.dp)
-                                .clip(CircleShape)
-                                .background(Color.Gray.copy(alpha = 0.7f))
-                        )
+                    Text(
+                        text = otherUserName.firstOrNull()?.toString() ?: "?",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                // Bubble
+                Surface(
+                    shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 4.dp, bottomEnd = 16.dp),
+                    color = Color(0xFFE2E8F0)
+                ) {
+                    Row(
+                        // Reduced padding to make the bubble tighter and smaller
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val transition = rememberInfiniteTransition(label = "typing_anim")
+                        for (i in 0 until 3) {
+                            val yOffset by transition.animateFloat(
+                                initialValue = 0f,
+                                targetValue = -5f, // Slightly smaller bounce
+                                animationSpec = infiniteRepeatable(
+                                    animation = tween(durationMillis = 300, delayMillis = i * 150, easing = FastOutSlowInEasing),
+                                    repeatMode = RepeatMode.Reverse
+                                ),
+                                label = "dot_bounce"
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(5.dp) // Shrink dots from 6dp to 5dp
+                                    .offset(y = yOffset.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.Gray.copy(alpha = 0.7f))
+                            )
+                        }
                     }
                 }
             }
@@ -1510,114 +1574,158 @@ fun TypingBubble(otherUserName: String) {
 }
 @Composable
 fun MediaLoadingSpinner(upload: UploadingMessage) {
-    @SuppressLint("DefaultLocale")
-    fun formatBytes(bytes: Long): String {
-        if (bytes < 1024) return "$bytes B"
-        val kb = bytes / 1024.0
-        if (kb < 1024) return String.format("%.1f KB", kb)
-        val mb = kb / 1024.0
-        return String.format("%.1f MB", mb)
-    }
+    LocalContext.current
 
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
         Surface(
-            shape = RoundedCornerShape(16.dp, 16.dp, 4.dp, 16.dp),
-            color = V0Emerald.copy(alpha = 0.5f), // Grayed out while uploading
-            modifier = Modifier.fillMaxWidth(0.6f)
+            shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 16.dp, bottomEnd = 4.dp),
+            color = Color(0xFFE2E8F0), // Background color while loading
+            shadowElevation = 1.dp,
+            modifier = Modifier.fillMaxWidth(0.8f) // Same width as regular messages
         ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.height(180.dp)) {
-                // Blurred background of the first image
-                MediaGridItem(
-                    url = upload.filePaths.firstOrNull() ?: "",
-                    isVideo = upload.mediaType == "video",
-                    modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)),
-                    onClick = null, onLongClick = null
+            Box(modifier = Modifier.height(240.dp)) {
+                // 1. PREVIEW OF LOCAL MEDIA
+                // We use the same MediaGrid logic but with the local file paths
+                val placeholderTypes = List(upload.filePaths.size) { upload.mediaType }
+                MediaGrid(
+                    urls = upload.filePaths, // These are local absolute paths
+                    types = placeholderTypes,
+                    onMediaClick = {}, // Disabled while uploading
+                    onLongClick = {}
                 )
 
-                // Dark Overlay
-                Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)))
+                // 2. SEMI-TRANSPARENT DARK OVERLAY
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.3f))
+                )
 
-                // Circular Progress & Text
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                // 3. CENTERED CIRCULAR PROGRESS
+                Box(
+                    modifier = Modifier
+                        .size(60.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.5f))
+                        .align(Alignment.Center),
+                    contentAlignment = Alignment.Center
+                ) {
                     CircularProgressIndicator(
                         progress = { upload.progress },
-                        modifier = Modifier.size(48.dp),
+                        modifier = Modifier.size(40.dp),
                         color = Color.White,
-                        strokeWidth = 4.dp
+                        strokeWidth = 3.dp,
+                        trackColor = Color.White.copy(alpha = 0.2f)
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Optional: Show a small "X" or icon in the middle?
+                    // For now, let's keep it clean like Telegram.
+                }
+
+                // 4. UPLOAD STATS (Bottom Right)
+                Surface(
+                    color = Color.Black.copy(alpha = 0.6f),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(8.dp)
+                ) {
+                    val progressPercent = (upload.progress * 100).toInt()
                     Text(
-                        text = "${formatBytes(upload.transferredBytes)} / ${formatBytes(upload.totalBytes)}",
-                        color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold
+                        text = "$progressPercent%",
+                        color = Color.White,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                 }
             }
         }
     }
 }
-
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun FullScreenMediaViewer(
-    message: ChatMessage,
-    initialIndex: Int,
-    onDismiss: () -> Unit
-) {
+fun FullScreenMediaViewer(message: ChatMessage, initialIndex: Int, onDismiss: () -> Unit) {
     val context = LocalContext.current
+
     val pagerState = androidx.compose.foundation.pager.rememberPagerState(
         initialPage = initialIndex,
         pageCount = { message.mediaUrls.size }
     )
-    LaunchedEffect(initialIndex) {
-        pagerState.scrollToPage(initialIndex)
-    }
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-            // 1. Swipeable Pager
-            androidx.compose.foundation.pager.HorizontalPager(
-                state = pagerState,
-                modifier = Modifier.fillMaxSize()
-            ) { page ->
-                val url = message.mediaUrls[page]
-                val isVideo = message.mediaTypes[page] == "video"
+        var isVisible by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { isVisible = true }
 
-                if (isVideo) {
-                    // Uses our standard video player, but we pass the internet URL!
-                    ChatVideoPlayer(
-                        videoUrl = url,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    // Uses the Zoomable Image from your Gallery!
-                    com.example.coach360.ui.gallery.ZoomableImage(filePath = url)
+        AnimatedVisibility(
+            visible = isVisible,
+            enter = fadeIn(tween(300)) + scaleIn(initialScale = 0.8f, animationSpec = tween(300)),
+            exit = fadeOut(tween(200)) + scaleOut(targetScale = 0.8f, animationSpec = tween(200))
+        ) {
+            Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+
+                // 2. HorizontalPager for the classic left/right swipe gallery
+                androidx.compose.foundation.pager.HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize(),
+                    beyondViewportPageCount = 1
+                ) { page ->
+                    val url = message.mediaUrls[page]
+                    val isVideo = message.mediaTypes[page] == "video"
+
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        if (isVideo) {
+                            ChatVideoPlayer(videoUrl = url, modifier = Modifier.fillMaxSize())
+                        } else {
+                            // 👉 RIGHT HERE: Call your new helper component!
+                            // Make sure the package path matches where you saved ZoomableImage.kt
+                            com.example.coach360.utils.ZoomableImage(
+                                filePath = url,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
                 }
-            }
 
-            // 2. Top Bar (Close & Save)
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 40.dp, start = 16.dp, end = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                IconButton(onClick = onDismiss, modifier = Modifier.background(Color.Black.copy(alpha = 0.5f), CircleShape)) {
-                    Icon(Icons.Default.Close, "Close", tint = Color.White)
-                }
-
-                Text(
-                    text = "${pagerState.currentPage + 1} / ${message.mediaUrls.size}",
-                    color = Color.White, fontSize = 16.sp, modifier = Modifier.align(Alignment.CenterVertically)
-                )
-
-                IconButton(
-                    onClick = {
-                        downloadMediaToDevice(context, message.mediaUrls[pagerState.currentPage], message.mediaTypes[pagerState.currentPage] == "video")
-                    },
-                    modifier = Modifier.background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                // 3. Header Overlay
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.Download, "Save", tint = Color.White)
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.background(Color.Black.copy(0.4f), CircleShape)
+                    ) {
+                        Icon(Icons.Default.Close, "Close", tint = Color.White)
+                    }
+
+                    // 4. Accurate numbering
+                    Text(
+                        text = "${pagerState.currentPage + 1} / ${message.mediaUrls.size}",
+                        color = Color.White,
+                        fontFamily = Poppins,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    IconButton(
+                        onClick = {
+                            downloadMediaToDevice(
+                                context,
+                                message.mediaUrls[pagerState.currentPage],
+                                message.mediaTypes[pagerState.currentPage] == "video"
+                            )
+                        },
+                        modifier = Modifier.background(Color.Black.copy(0.4f), CircleShape)
+                    ) {
+                        Icon(Icons.Default.Download, "Save", tint = Color.White)
+                    }
                 }
             }
         }
@@ -1749,50 +1857,74 @@ fun MediaGrid(
     urls: List<String>,
     types: List<String>,
     onMediaClick: (Int) -> Unit,
-    onLongClick: () -> Unit // Pass long click up for the delete menu!
+    onLongClick: (Int) -> Unit
 ) {
     val count = urls.size
-    val gridHeight = 240.dp
+    val gridHeight = 260.dp // Slightly increased for better layout
 
-    Column(modifier = Modifier.fillMaxWidth().height(gridHeight).clip(RoundedCornerShape(12.dp))) {
+    Column(modifier = Modifier
+        .fillMaxWidth()
+        .height(gridHeight)
+        .clip(RoundedCornerShape(12.dp))) {
         when (count) {
-            1 -> MediaGridItem(urls[0], types[0] == "video", Modifier.fillMaxSize(), { onMediaClick(0) }, onLongClick)
+            1 -> MediaGridItem(urls[0], types[0] == "video", Modifier.fillMaxSize(), { onMediaClick(0) }, { onLongClick(0) })
             2 -> {
                 Row(modifier = Modifier.weight(1f)) {
-                    MediaGridItem(urls[0], types[0] == "video", Modifier.weight(1f).fillMaxHeight(), { onMediaClick(0) }, onLongClick)
+                    MediaGridItem(urls[0], types[0] == "video", Modifier
+                        .weight(1f)
+                        .fillMaxHeight(), { onMediaClick(0) }, { onLongClick(0) })
                     Spacer(modifier = Modifier.width(2.dp))
-                    MediaGridItem(urls[1], types[1] == "video", Modifier.weight(1f).fillMaxHeight(), { onMediaClick(1) }, onLongClick)
+                    MediaGridItem(urls[1], types[1] == "video", Modifier
+                        .weight(1f)
+                        .fillMaxHeight(), { onMediaClick(1) }, { onLongClick(1) })
                 }
             }
             3 -> {
-                MediaGridItem(urls[0], types[0] == "video", Modifier.weight(1f).fillMaxWidth(), { onMediaClick(0) }, onLongClick)
+                MediaGridItem(urls[0], types[0] == "video", Modifier
+                    .weight(0.6f)
+                    .fillMaxWidth(), { onMediaClick(0) }, { onLongClick(0) })
                 Spacer(modifier = Modifier.height(2.dp))
-                Row(modifier = Modifier.weight(1f)) {
-                    MediaGridItem(urls[1], types[1] == "video", Modifier.weight(1f).fillMaxHeight(), { onMediaClick(1) }, onLongClick)
+                Row(modifier = Modifier.weight(0.4f)) {
+                    MediaGridItem(urls[1], types[1] == "video", Modifier
+                        .weight(1f)
+                        .fillMaxHeight(), { onMediaClick(1) }, { onLongClick(1) })
                     Spacer(modifier = Modifier.width(2.dp))
-                    MediaGridItem(urls[2], types[2] == "video", Modifier.weight(1f).fillMaxHeight(), { onMediaClick(2) }, onLongClick)
+                    MediaGridItem(urls[2], types[2] == "video", Modifier
+                        .weight(1f)
+                        .fillMaxHeight(), { onMediaClick(2) }, { onLongClick(2) })
                 }
             }
             else -> {
                 Row(modifier = Modifier.weight(1f)) {
-                    MediaGridItem(urls[0], types[0] == "video", Modifier.weight(1f).fillMaxHeight(), { onMediaClick(0) }, onLongClick)
+                    MediaGridItem(urls[0], types[0] == "video", Modifier
+                        .weight(1f)
+                        .fillMaxHeight(), { onMediaClick(0) }, { onLongClick(0) })
                     Spacer(modifier = Modifier.width(2.dp))
-                    MediaGridItem(urls[1], types[1] == "video", Modifier.weight(1f).fillMaxHeight(), { onMediaClick(1) }, onLongClick)
+                    MediaGridItem(urls[1], types[1] == "video", Modifier
+                        .weight(1f)
+                        .fillMaxHeight(), { onMediaClick(1) }, { onLongClick(1) })
                 }
                 Spacer(modifier = Modifier.height(2.dp))
                 Row(modifier = Modifier.weight(1f)) {
-                    MediaGridItem(urls[2], types[2] == "video", Modifier.weight(1f).fillMaxHeight(), { onMediaClick(2) }, onLongClick)
+                    MediaGridItem(urls[2], types[2] == "video", Modifier
+                        .weight(1f)
+                        .fillMaxHeight(), { onMediaClick(2) }, { onLongClick(2) })
                     Spacer(modifier = Modifier.width(2.dp))
 
-                    // FIX: +X Overlay Click Logic
-                    Box(modifier = Modifier.weight(1f).fillMaxHeight().clickable { onMediaClick(3) }) {
-                        MediaGridItem(urls[3], types[3] == "video", Modifier.fillMaxSize(), null, null)
+                    // Fixed "+X" Logic: The overlay is now part of the item click area
+                    Box(modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()) {
+                        MediaGridItem(urls[3], types[3] == "video", Modifier.fillMaxSize(), { onMediaClick(3) }, { onLongClick(3) })
                         if (count > 4) {
                             Box(
-                                modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Color.Black.copy(alpha = 0.5f))
+                                    .clickable { onMediaClick(3) }, // Ensure the text overlay triggers the click
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(text = "+${count - 4}", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                                Text(text = "+${count - 4}", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Poppins)
                             }
                         }
                     }
@@ -1801,29 +1933,35 @@ fun MediaGrid(
         }
     }
 }
-
 @Composable
-fun MediaGridItem(url: String, isVideo: Boolean, modifier: Modifier, onClick: (() -> Unit)?, onLongClick: (() -> Unit)?) {
-    val boxModifier = modifier.pointerInput(Unit) {
-        detectTapGestures(
-            onTap = { onClick?.invoke() },
-            onLongPress = { onLongClick?.invoke() }
-        )
-    }
+fun MediaGridItem(
+    url: String,
+    isVideo: Boolean,
+    modifier: Modifier,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit
+) {
     val context = LocalContext.current
-
     val imageLoader = remember(context) {
         coil.ImageLoader.Builder(context)
             .components { add(VideoFrameDecoder.Factory()) }
             .build()
     }
 
-    val optimizedUrl = if (isVideo && url.startsWith("http")) url.replace(".mp4", ".jpg") else url
-
-    Box(modifier = boxModifier, contentAlignment = Alignment.Center) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(4.dp))
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onTap = { onClick() },
+                    onLongPress = { onLongClick() }
+                )
+            },
+        contentAlignment = Alignment.Center
+    ) {
         coil.compose.AsyncImage(
             model = ImageRequest.Builder(context)
-                .data(optimizedUrl)
+                .data(if (isVideo && url.startsWith("http")) url.replace(".mp4", ".jpg") else url)
                 .crossfade(true)
                 .build(),
             imageLoader = imageLoader,
@@ -1833,17 +1971,18 @@ fun MediaGridItem(url: String, isVideo: Boolean, modifier: Modifier, onClick: ((
         )
         if (isVideo) {
             Box(
-                modifier = Modifier.size(40.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)),
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.4f)),
                 contentAlignment = Alignment.Center
-            ) { Icon(Icons.Default.PlayArrow, "Play", tint = Color.White) }
+            ) { Icon(Icons.Default.PlayArrow, null, tint = Color.White, modifier = Modifier.size(20.dp)) }
         }
     }
 }
 
-
-
 // ==========================
-// SECTION 6: Animation & Players
+// SECTION 6: Animations & Video Players
 // ==========================
 
 @Composable
@@ -1867,29 +2006,21 @@ fun StaggeredEnterAnimation(
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-fun ChatVideoPlayer(
-    modifier: Modifier = Modifier,
-    @RawRes videoRes: Int? = null,
-    videoUrl: String? = null,
-) {
+fun ChatVideoPlayer(videoUrl: String, modifier: Modifier) {
     val context = LocalContext.current
     val exoPlayer = remember {
-        ExoPlayer.Builder(context).build().apply {
-            // Fix: Call .toUri() directly on the String
-            val uri = videoUrl?.toUri() ?: "android.resource://${context.packageName}/$videoRes".toUri()
-            setMediaItem(MediaItem.fromUri(uri))
+        val cache = VideoCache.getInstance(context)
+        val cacheDataSourceFactory = CacheDataSource.Factory()
+            .setCache(cache)
+            .setUpstreamDataSourceFactory(DefaultHttpDataSource.Factory())
+            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 
-            // Removed the audio-disable track so you can hear sound!
-            repeatMode = Player.REPEAT_MODE_OFF // Don't loop infinitely in full screen
-            playWhenReady = true
+        ExoPlayer.Builder(context).build().apply {
+            val mediaItem = MediaItem.fromUri(videoUrl)
+            setMediaSource(ProgressiveMediaSource.Factory(cacheDataSourceFactory).createMediaSource(mediaItem))
             prepare()
         }
     }
-
-    DisposableEffect(Unit) {
-        onDispose { exoPlayer.release() }
-    }
-
     AndroidView(
         factory = { ctx ->
             PlayerView(ctx).apply {

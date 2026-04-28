@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import androidx.core.graphics.scale
 import com.example.coach360.data.models.UploadingMessage
+import com.google.firebase.firestore.FieldValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -129,6 +130,31 @@ class ChatViewModel : ViewModel() {
             }
     }
 
+    private suspend fun uploadFileToCloudinaryAsync(filePath: String, mediaType: String, chatId: String, onProgress: (Long) -> Unit): String? =
+        kotlinx.coroutines.suspendCancellableCoroutine { cont ->
+            com.cloudinary.android.MediaManager.get().upload(filePath)
+                .unsigned("coach360")
+                .option("folder", "ChatMedia/$chatId")
+                .option("resource_type", if (mediaType == "video") "video" else "image")
+                .callback(object : com.cloudinary.android.callback.UploadCallback {
+                    override fun onStart(requestId: String?) {}
+                    override fun onReschedule(requestId: String?, error: com.cloudinary.android.callback.ErrorInfo?) {}
+
+                    // Fires multiple times a second with live byte data!
+                    override fun onProgress(requestId: String?, bytes: Long, totalBytes: Long) {
+                        onProgress(bytes)
+                    }
+
+                    override fun onError(requestId: String?, error: com.cloudinary.android.callback.ErrorInfo?) {
+                        cont.resumeWith(Result.success(null))
+                    }
+                    override fun onSuccess(requestId: String?, resultData: Map<*, *>?) {
+                        val url = resultData?.get("secure_url")?.toString()
+                        cont.resumeWith(Result.success(url))
+                    }
+                }).dispatch()
+        }
+
     fun sendMessage(chatId: String, text: String, otherUid: String, otherUserName: String, myUserName: String) {
         if (text.isBlank() || currentUid.isEmpty()) return
 
@@ -152,66 +178,89 @@ class ChatViewModel : ViewModel() {
         otherUserName: String,
         myUserName: String
     ) {
+        // 1. Validation
         if (currentUid.isEmpty() || filePaths.isEmpty()) return
 
         viewModelScope.launch(Dispatchers.IO) {
-            val successfulUrls = mutableListOf<String>()
-            val successfulTypes = mutableListOf<String>()
-            // Setup local progress tracking
-            val totalBytes = filePaths.sumOf { File(it).length() }
             val uploadId = java.util.UUID.randomUUID().toString()
-            val uploadMsg = UploadingMessage(uploadId, filePaths, mediaType, 0f, 0L, totalBytes)
+
+            // Calculate total size for meaningful progress tracking
+            val totalBytes = filePaths.sumOf { File(it).length() }
+
+            // 2. Add the placeholder message to the UI immediately
+            val uploadMsg = UploadingMessage(
+                id = uploadId,
+                filePaths = filePaths,
+                mediaType = mediaType,
+                progress = 0f,
+                transferredBytes = 0L,
+                totalBytes = totalBytes
+            )
             _uploadingMessages.value += uploadMsg
 
+            // Thread-safe map to track bytes sent per individual file
             val progressMap = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
-            // We MUST use coroutineScope to safely launch async jobs inside a map function
-            coroutineScope {
-                val uploadJobs = filePaths.map { path ->
-                    // Call async directly. The implicit 'this' from coroutineScope is the receiver.
+            // 3. Start the concurrent upload process
+            val uploadedUrls = coroutineScope {
+                filePaths.map { path ->
                     async {
                         val file = File(path)
-                        if (file.exists()) {
+                        if (!file.exists()) return@async null
 
-                            val finalPath = if (mediaType == "image") compressImageLocally(file) else file.absolutePath
-                            val url = uploadFileToCloudinaryAsync(finalPath, mediaType, chatId) { bytes ->
-                                // Update live progress!
-                                progressMap[path] = bytes
-                                val currentTotal = progressMap.values.sum()
-                                val prog = currentTotal.toFloat() / totalBytes.toFloat()
-                                _uploadingMessages.value = _uploadingMessages.value.map {
-                                    if (it.id == uploadId) it.copy(progress = prog, transferredBytes = currentTotal) else it
-                                }
-                            }
-
-                            if (url != null) {
-                                synchronized(successfulUrls) {
-                                    successfulUrls.add(url)
-                                    successfulTypes.add(mediaType)
-                                }
-                            }
-                            // Clean up temp compressed file so we don't bloat the phone storage
-                            if (finalPath != file.absolutePath) File(finalPath).delete()
+                        // Step A: Compress images locally to save user data and speed up upload
+                        val finalPath = if (mediaType == "image") {
+                            compressImageLocally(file)
+                        } else {
+                            file.absolutePath
                         }
+
+                        // Step B: Upload to Cloudinary with real-time progress callback
+                        val url = uploadFileToCloudinaryAsync(finalPath, mediaType, chatId) { bytes ->
+                            // Update progress map for this specific file
+                            progressMap[path] = bytes
+
+                            // Sum up all currently uploading files in this batch
+                            val currentTotal = progressMap.values.sum()
+                            val calculatedProgress = currentTotal.toFloat() / totalBytes.toFloat()
+
+                            // Update the UI state flow
+                            _uploadingMessages.value = _uploadingMessages.value.map {
+                                if (it.id == uploadId) it.copy(
+                                    progress = calculatedProgress.coerceIn(0f, 0.99f), // Keep at 99% until Firestore saves
+                                    transferredBytes = currentTotal
+                                ) else it
+                            }
+                        }
+
+                        // Step C: Cleanup temp compressed file
+                        if (finalPath != file.absolutePath) {
+                            try { File(finalPath).delete() } catch (_: Exception) {}
+                        }
+
+                        url // This returns the String URL to the 'async' block
                     }
-                }
-                // Wait for all the async upload jobs to finish safely
-                uploadJobs.awaitAll()
+                }.awaitAll().filterNotNull() // Wait for EVERY file to finish or fail
             }
-            // If at least one uploaded successfully, send the message!
-            if (successfulUrls.isNotEmpty()) {
+
+            // 4. All uploads finished - Save to Firestore
+            if (uploadedUrls.isNotEmpty()) {
                 saveMessageToFirestore(
                     chatId = chatId,
-                    text = "",
-                    mediaUrls = successfulUrls.toList(), // Convert back to immutable list
-                    mediaTypes = successfulTypes.toList(), // Convert back to immutable list
+                    text = "", // Media messages don't need text
+                    mediaUrls = uploadedUrls,
+                    mediaTypes = List(uploadedUrls.size) { mediaType },
                     otherUid = otherUid,
                     otherUserName = otherUserName,
                     myUserName = myUserName
                 )
             }
+
+            // 5. Finally, remove the loading spinner from the UI
+            _uploadingMessages.value = _uploadingMessages.value.filter { it.id != uploadId }
         }
     }
+
     fun markMessagesAsRead(chatId: String, otherUid: String) {
         if (currentUid.isEmpty() || otherUid.isEmpty()) return
 
@@ -233,31 +282,7 @@ class ChatViewModel : ViewModel() {
             batch.commit()
         }
     }
-    private suspend fun uploadFileToCloudinaryAsync(filePath: String, mediaType: String, chatId: String, onProgress: (Long) -> Unit): String? =
-        kotlinx.coroutines.suspendCancellableCoroutine { cont ->
-            com.cloudinary.android.MediaManager.get().upload(filePath)
-                .unsigned("coach360")
-                .option("folder", "ChatMedia/$chatId")
-                .option("resource_type", if (mediaType == "video") "video" else "image")
-                .callback(object : com.cloudinary.android.callback.UploadCallback {
-                    override fun onStart(requestId: String?) {}
-                    override fun onReschedule(requestId: String?, error: com.cloudinary.android.callback.ErrorInfo?) {}
 
-                    // THE MAGIC: Fires multiple times a second with live byte data!
-                    override fun onProgress(requestId: String?, bytes: Long, totalBytes: Long) {
-                        onProgress(bytes)
-                    }
-
-                    override fun onError(requestId: String?, error: com.cloudinary.android.callback.ErrorInfo?) {
-                        cont.resumeWith(Result.success(null))
-                    }
-                    override fun onSuccess(requestId: String?, resultData: Map<*, *>?) {
-                        val url = resultData?.get("secure_url")?.toString()
-                        cont.resumeWith(Result.success(url))
-                    }
-                }).dispatch()
-        }
-    // Helper to shrink chat images locally before uploading
     private fun compressImageLocally(originalFile: File): String {
         try {
             val bitmap = android.graphics.BitmapFactory.decodeFile(originalFile.absolutePath) ?: return originalFile.absolutePath
@@ -271,6 +296,7 @@ class ChatViewModel : ViewModel() {
             return tempFile.absolutePath
         } catch (_: Exception) { return originalFile.absolutePath }
     }
+
     fun saveMessageToFirestore(
         chatId: String,
         text: String,
@@ -293,7 +319,7 @@ class ChatViewModel : ViewModel() {
             "mediaUrls" to mediaUrls, // Saves the List<String> natively!
             "mediaTypes" to mediaTypes, // Saves the List<String> natively!
             "timestamp" to timestamp,
-            "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp(),
+            "createdAt" to FieldValue.serverTimestamp(),
             "status" to status,
             "isEdited" to false
         )
@@ -324,14 +350,17 @@ class ChatViewModel : ViewModel() {
             roomRef.update("unreadCounts.$otherUid", com.google.firebase.firestore.FieldValue.increment(1))
         }
     }
+
     fun generateChatId(otherUid: String): String {
         return if (currentUid < otherUid) "${currentUid}_$otherUid" else "${otherUid}_$currentUid"
     }
+
     fun loadMoreMessages() {
         // Increase the limit by 50 and re-trigger the listener
         _currentMessageLimit.value += 50L
         listenToMessages(currentChatId)
     }
+
     fun listenToMessages(chatId: String) {
         // If we opened a new chat, reset the limit back to 50
         if (chatId != currentChatId) {
@@ -352,10 +381,18 @@ class ChatViewModel : ViewModel() {
                     val msgs = snapshot.documents.mapNotNull { it.toObject(ChatMessage::class.java) }
                         // Re-sort them chronologically so the UI displays them correctly
                         .sortedBy { it.createdAt?.time ?: it.timestamp }
+
                     _messages.value = msgs
+
+                        //Mark as read automatically when new messages arrive while chat is OPEN
+                    val otherUid = currentChatId.replace(currentUid, "").replace("_", "")
+                    if (otherUid.isNotEmpty()) {
+                        markMessagesAsRead(chatId, otherUid)
+                    }
                 }
             }
     }
+
     fun listenToOtherUserOnlineStatus(otherUid: String) {
         statusListener?.remove()
         offlineCheckJob?.cancel()
@@ -376,6 +413,7 @@ class ChatViewModel : ViewModel() {
 
         userStatusRef.addValueEventListener(rtdbStatusListener!!)
     }
+
     fun userIsTyping(chatId: String) {
         if (currentUid.isEmpty() || chatId.isEmpty()) return
 
@@ -396,6 +434,7 @@ class ChatViewModel : ViewModel() {
             typingRef.onDisconnect().cancel()
         }
     }
+
     fun listenToTypingStatus(chatId: String, otherUid: String) {
         val rtdb = com.google.firebase.database.FirebaseDatabase.getInstance()
 
@@ -409,34 +448,50 @@ class ChatViewModel : ViewModel() {
             }
             override fun onCancelled(error: com.google.firebase.database.DatabaseError) {}
         }
-
         typingRef.addValueEventListener(typingListener!!)
     }
-    fun deleteMessageForEveryone(chatId: String, messageId: String) {
-        firestore.collection("Chats").document(chatId)
-            .collection("Messages").document(messageId)
-            .update(
-                mapOf(
-                    "text" to "🚫 This message was deleted.", //TODO change to delete entirely not show a text
-                    "mediaUrls" to emptyList<String>(), // Wipe the pictures
-                    "mediaTypes" to emptyList<String>(), // Wipe the videos
-                    "isEdited" to false // Reset edit flag
-                )
-            )
+
+    fun deleteMessagesForEveryone(chatId: String, messageIds: List<String>) {
+        if (chatId.isEmpty() || messageIds.isEmpty()) return
+
+        val batch = firestore.batch()
+        val roomRef = firestore.collection("Chats").document(chatId)
+
+        // Safety check: Only delete if I am the sender
+        // We filter the local _messages state to find valid IDs
+        val myDeletableIds = _messages.value
+            .filter { it.messageId in messageIds && it.senderId == currentUid }
+            .map { it.messageId }
+
+        if (myDeletableIds.isEmpty()) return
+
+        myDeletableIds.forEach { id ->
+            val msgRef = roomRef.collection("Messages").document(id)
+            batch.delete(msgRef)
+        }
+
+        batch.commit().addOnSuccessListener {
+            // Optional: Update last message if the deleted one was the latest
+            roomRef.update("lastMessage", "Message was deleted")
+        }
     }
 
-    // 2. EDIT MESSAGE
     fun editMessage(chatId: String, messageId: String, newText: String) {
         if (newText.isBlank()) return
 
-        firestore.collection("Chats").document(chatId)
+        val firestore = FirebaseFirestore.getInstance()
+        val batch = firestore.batch()
+
+        // 1. Update the message itself
+        val msgRef = firestore.collection("Chats").document(chatId)
             .collection("Messages").document(messageId)
-            .update(
-                mapOf(
-                    "text" to newText.trim(),
-                    "isEdited" to true // Tells the UI to show the "Edited" tag
-                )
-            )
+        batch.update(msgRef, mapOf("text" to newText.trim(), "isEdited" to true))
+
+        // 2. FIX 7: Update the parent "Chats" document so the Inbox sees it
+        val roomRef = firestore.collection("Chats").document(chatId)
+        batch.update(roomRef, "lastMessage", newText.trim())
+
+        batch.commit()
     }
     fun closeChat() {
         messagesListener?.remove()

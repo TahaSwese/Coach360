@@ -1,16 +1,22 @@
 package com.example.coach360.ui.chat
 
+import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -28,6 +34,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -47,8 +54,12 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.example.coach360.data.models.ChatMessage
+import com.example.coach360.data.models.ChatRoom
 import com.example.coach360.utils.copyUriToFile
 import com.example.coach360.utils.isVideoUnder30Seconds
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.io.File
 
 @Suppress("DEPRECATION")
 
@@ -208,7 +219,7 @@ fun CoachesScreen(
             contentWindowInsets = WindowInsets.safeDrawing,
             bottomBar = {
                 Box(modifier = Modifier.navigationBarsPadding()) {
-                    CoachBottomBar(
+                    MainBottomBar(
                         BottomNavScreen.COACHES,
                         onNavigateHome,
                         onNavigateReports,
@@ -384,12 +395,40 @@ fun CoachesScreen(
         }
     }
 }
+fun launchCamera(
+    context: Context,
+    cameraLauncher: androidx.activity.result.ActivityResultLauncher<android.net.Uri>,
+    onFileCreated: (File) -> Unit
+) {
+    try {
+        // 1. Create a temporary file to store the photo
+        val file = File.createTempFile(
+            "camera_${System.currentTimeMillis()}",
+            ".jpg",
+            context.externalCacheDir
+        )
+        onFileCreated(file)
+
+        // 2. Get the Uri for the file using FileProvider
+        val uri = androidx.core.content.FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.provider",
+            file
+        )
+
+        // 3. Launch the camera
+        cameraLauncher.launch(uri)
+    } catch (e: Exception) {
+        Toast.makeText(context, "Could not create file for photo", Toast.LENGTH_SHORT).show()
+    }
+}
 
 
 // ==============================================
 // 3. THE REAL-TIME CHAT SCREEN
 // ==============================================
-@OptIn(ExperimentalMaterial3Api::class)
+@SuppressLint("FrequentlyChangingValue")
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun LiveChatScreen(
     chatId: String,
@@ -402,39 +441,87 @@ fun LiveChatScreen(
     val currentUid = FirebaseAuth.getInstance().currentUser?.uid ?: ""
     val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
     val context = LocalContext.current
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
 
-    // States
+    // --- SELECTION & UI STATES ---
+    var selectedIds by remember { mutableStateOf(setOf<String>()) }
+    val isSelectMode by remember { derivedStateOf { selectedIds.isNotEmpty() } }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    var hasUnseenMessages by remember { mutableStateOf(false) }
+    var wasAtBottomBeforeUpdate by remember { mutableStateOf(true) }
     var messageText by remember { mutableStateOf("") }
+    val showScrollButton by remember { derivedStateOf { listState.firstVisibleItemIndex > 1 } }
     var selectedMediaMessage by remember { mutableStateOf<ChatMessage?>(null) }
     var selectedMediaIndex by remember { mutableIntStateOf(0) }
     var messageToEdit by remember { mutableStateOf<ChatMessage?>(null) }
     var editMessageText by remember { mutableStateOf("") }
-    var tempCameraFile by remember { mutableStateOf<java.io.File?>(null) }
+    var tempCameraFile by remember { mutableStateOf<File?>(null) }
 
     // ViewModel States
     val messages by viewModel.messages.collectAsState()
     val isOtherUserOnline by viewModel.otherUserStatus.collectAsState()
     val isTyping by viewModel.isOtherUserTyping.collectAsState()
     val messageLimit by viewModel.currentMessageLimit.collectAsState()
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val uploadingMessages by viewModel.uploadingMessages.collectAsState()
 
-    // Effects
+
+    val areAllSelectedMine by remember(selectedIds, messages) {
+        derivedStateOf {
+            val selectedMsgs = messages.filter { it.messageId in selectedIds }
+            selectedMsgs.isNotEmpty() && selectedMsgs.all { it.senderId == currentUid }
+        }
+    }
+
+    // --- EFFECTS ---
     LaunchedEffect(chatId) {
         viewModel.listenToMessages(chatId)
         viewModel.listenToOtherUserOnlineStatus(otherUid)
         viewModel.listenToTypingStatus(chatId, otherUid)
         viewModel.markMessagesAsRead(chatId, otherUid)
     }
+    // ─── AUTO-SCROLL & BADGE LOGIC ──
 
-    LaunchedEffect(messages) {
-        val hasUnread = messages.any { it.senderId == otherUid && it.status < 2 }
-        if (hasUnread) {
-            viewModel.markMessagesAsRead(chatId, otherUid)
+// Continuously track scroll position so we know where the user WAS
+// before each new message arrives.
+    LaunchedEffect(Unit) {
+        snapshotFlow { listState.firstVisibleItemIndex }
+            .collect { index ->
+                // <= 1: covers index 0 (at bottom) and index 1
+                // (the brief shift that happens when a new item is inserted at 0)
+                wasAtBottomBeforeUpdate = (index <= 1)
+                // Auto-clear the badge when the user scrolls all the way down
+                if (index == 0) hasUnseenMessages = false
+            }
+    }
+
+    val latestMessageId = messages.lastOrNull()?.messageId
+    val uploadCount = uploadingMessages.size
+
+    LaunchedEffect(latestMessageId, uploadCount) {
+        if (messages.isEmpty() && uploadingMessages.isEmpty()) return@LaunchedEffect
+        delay(100)
+
+        val isMyNewMessage = messages.lastOrNull()?.senderId == currentUid || uploadingMessages.isNotEmpty()
+        if (isMyNewMessage || wasAtBottomBeforeUpdate) {
+            listState.animateScrollToItem(0)
+            hasUnseenMessages = false
+        } else {
+            hasUnseenMessages = true
         }
     }
 
-    // Launchers
+    // Handle System Back Button
+    BackHandler {
+        if (isSelectMode) {
+            selectedIds = emptySet()
+        } else {
+            viewModel.closeChat()
+            onBackClick()
+        }
+    }
+
+    // --- ATTACHMENT LAUNCHERS (Your existing logic kept intact) ---
     val cameraLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.TakePicture()
     ) { success ->
@@ -443,8 +530,18 @@ fun LiveChatScreen(
         }
     }
 
+    val cameraPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            launchCamera(context, cameraLauncher) { file -> tempCameraFile = file }
+        } else {
+            Toast.makeText(context, "Camera permission denied", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     val galleryImageLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia(maxItems = 20)
+        androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia(maxItems = 20) // set your limit here
     ) { uris ->
         if (uris.isNotEmpty()) {
             val paths = uris.mapNotNull { copyUriToFile(context, it, "chat_img_", ".jpg") }
@@ -453,163 +550,276 @@ fun LiveChatScreen(
     }
 
     val galleryVideoLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) {
-            if (isVideoUnder30Seconds(context, uri)) {
-                val path = copyUriToFile(context, uri, "chat_vid_", ".mp4")
-                if (path != null) {
-                    android.widget.Toast.makeText(context, "Uploading Video...", android.widget.Toast.LENGTH_SHORT).show()
-                    viewModel.sendMediaMessages(chatId, listOf(path), "video", otherUid, otherUserName, myUserName)
+        androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia(maxItems = 10) // Set your limit here
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            val validPaths = mutableListOf<String>()
+            var skippedCount = 0
+
+            // Loop through all selected videos to process them
+            for (uri in uris) {
+                if (isVideoUnder30Seconds(context, uri)) {
+                    val path = copyUriToFile(context, uri, "chat_vid_${System.currentTimeMillis()}_", ".mp4")
+                    if (path != null) {
+                        validPaths.add(path)
+                    }
+                } else {
+                    skippedCount++
                 }
-            } else {
-                android.widget.Toast.makeText(context, "Video must be 30 seconds or less", android.widget.Toast.LENGTH_LONG).show()
+            }
+
+            // Show a warning if some videos were too long
+            if (skippedCount > 0) {
+                Toast.makeText(context, "$skippedCount video(s) skipped (must be 15s or less)", Toast.LENGTH_LONG).show()
+            }
+
+            // Send all valid videos as a batch!
+            if (validPaths.isNotEmpty()) {
+                viewModel.sendMediaMessages(chatId, validPaths, "video", otherUid, otherUserName, myUserName)
             }
         }
     }
 
-    val closeAndGoBack = {
-        viewModel.closeChat()
-        onBackClick()
-    }
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            Modifier.imePadding(),
+            containerColor = Color(0xFFF8FAFC),
+            topBar = {
+                if (isSelectMode) {
+                    val selectedMessages = messages.filter { it.messageId in selectedIds }
+                    val canEdit = selectedIds.size == 1 && selectedMessages.all { it.senderId == currentUid && it.mediaUrls.isEmpty() }
+                    val canCopy = selectedMessages.any { it.text.isNotEmpty() }
 
-    Scaffold(
-        modifier = Modifier.imePadding(),
-        containerColor = Color(0xFFF8FAFC),
-        contentWindowInsets = WindowInsets.statusBars,
-        topBar = {
-            LiveChatTopBar(
-                otherUserName = otherUserName,
-                isOtherUserOnline = isOtherUserOnline,
-                isTyping = isTyping,
-                onBackClick = closeAndGoBack
-            )
-        },
-        bottomBar = {
-            ChatInputBar(
-                messageText = messageText,
-                editMessageText = editMessageText,
-                isEditing = messageToEdit != null,
-                originalEditMessage = messageToEdit?.text,
-                onMessageChange = {
-                    messageText = it
-                    viewModel.userIsTyping(chatId)
-                },
-                onEditMessageChange = {
-                    editMessageText = it
-                    viewModel.userIsTyping(chatId)
-                },
-                onCancelEdit = {
-                    messageToEdit = null
-                    editMessageText = ""
-                },
-                onSendClick = {
-                    if (messageToEdit != null && editMessageText.isNotBlank()) {
-                        viewModel.editMessage(chatId, messageToEdit!!.messageId, editMessageText)
-                        messageToEdit = null
-                        editMessageText = ""
-                    } else if (messageText.isNotBlank()) {
-                        viewModel.sendMessage(chatId, messageText, otherUid, otherUserName, myUserName)
-                        messageText = ""
-                    }
-                },
-                onCameraClick = {
-                    val file = java.io.File.createTempFile("camera_", ".jpg", context.externalCacheDir)
-                    tempCameraFile = file
-                    val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
-                    cameraLauncher.launch(uri)
-                },
-                onImageGalleryClick = {
-                    galleryImageLauncher.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
-                },
-                onVideoGalleryClick = {
-                    galleryVideoLauncher.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly))
-                }
-            )
-        }
-    ) { paddingValues ->
-        val displayMessages = messages.reversed()
-
-        LazyColumn(
-            state = listState,
-            reverseLayout = true,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            items(uploadingMessages) { upload ->
-            MediaLoadingSpinner(upload)
-        }
-            if (isTyping) {
-                item { TypingBubble(otherUserName = otherUserName) }
-            }
-
-            itemsIndexed(displayMessages) { index, msg ->
-                val isMe = msg.senderId == currentUid
-                val trueTime = msg.createdAt?.time ?: msg.timestamp
-                val timeStr = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date(trueTime))
-                val msgDate = java.time.Instant.ofEpochMilli(trueTime).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
-
-                val previousChronologicalMsg = if (index < displayMessages.size - 1) displayMessages[index + 1] else null
-                val previousMsgDate = previousChronologicalMsg?.let {
-                    val pTime = it.createdAt?.time ?: it.timestamp
-                    java.time.Instant.ofEpochMilli(pTime).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
-                }
-                val showDateHeader = previousChronologicalMsg == null || msgDate != previousMsgDate
-
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    if (showDateHeader) {
-                        MessageDateHeader(msgDate = msgDate)
-                    }
-
-                    ChatMessageItem(
-                        msg = msg,
-                        isMe = isMe,
-                        otherUserName = otherUserName,
-                        timeStr = timeStr,
-                        onCopyClick = { textToCopy ->
-                            clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(textToCopy))
-                            android.widget.Toast.makeText(context, "Copied!", android.widget.Toast.LENGTH_SHORT).show()
+                    TopAppBar(
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = V0Surface),
+                        navigationIcon = {
+                            IconButton(onClick = { selectedIds = emptySet() }) {
+                                Icon(Icons.Default.Close, "Cancel", tint = V0TextDark)
+                            }
                         },
-                        onEditClick = { clickedMsg ->
-                            messageToEdit = clickedMsg
-                            editMessageText = clickedMsg.text
-                        },
-                        onDeleteClick = { messageId ->
-                            viewModel.deleteMessageForEveryone(chatId, messageId)
-                        },
-                        onMediaClick = { clickedIndex, clickedMsg ->
-                            selectedMediaIndex = clickedIndex
-                            selectedMediaMessage = clickedMsg
+                        title = { Text("${selectedIds.size}", fontWeight = FontWeight.Bold) },
+                        actions = {
+                            if (canCopy) {
+                                IconButton(onClick = {
+                                    val combinedText = selectedMessages.joinToString("\n") { it.text }
+                                    clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(combinedText))
+                                    selectedIds = emptySet()
+                                    Toast.makeText(context, "Copied!", Toast.LENGTH_SHORT).show()
+                                }) { Icon(Icons.Default.ContentCopy, "Copy") }
+                            }
+                            if (canEdit) {
+                                IconButton(onClick = {
+                                    val msg = selectedMessages.first()
+                                    messageToEdit = msg
+                                    editMessageText = msg.text
+                                    selectedIds = emptySet()
+                                }) { Icon(Icons.Default.Edit, "Edit") }
+                            }
+                            if (areAllSelectedMine) {
+                                IconButton(onClick = { showDeleteConfirm = true }) {
+                                    Icon(Icons.Default.Delete, "Delete", tint = Color.Red)
+                                }
+                            }
                         }
+                    )
+                } else {
+                    LiveChatTopBar(otherUserName, isOtherUserOnline, isTyping, onBackClick = { viewModel.closeChat(); onBackClick() })
+                }
+            },
+            bottomBar = {
+                AnimatedVisibility(visible = !isSelectMode) {
+                    ChatInputBar(
+                        messageText = messageText,
+                        editMessageText = editMessageText,
+                        isEditing = messageToEdit != null,
+                        originalEditMessage = messageToEdit?.text,
+                        onMessageChange = { messageText = it; viewModel.userIsTyping(chatId) },
+                        onEditMessageChange = { editMessageText = it; viewModel.userIsTyping(chatId) },
+                        onCancelEdit = { messageToEdit = null; editMessageText = "" },
+                        onSendClick = {
+                            if (messageToEdit != null && editMessageText.isNotBlank()) {
+                                viewModel.editMessage(chatId, messageToEdit!!.messageId, editMessageText)
+                                messageToEdit = null
+                                editMessageText = ""
+                            } else if (messageText.isNotBlank()) {
+                                viewModel.sendMessage(chatId, messageText, otherUid, otherUserName, myUserName)
+                                messageText = ""
+                            }
+                        },
+                        onCameraClick = {
+                            val permission = android.Manifest.permission.CAMERA
+                            if (androidx.core.content.ContextCompat.checkSelfPermission(context, permission) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                                launchCamera(context, cameraLauncher) { file -> tempCameraFile = file }
+                            } else cameraPermissionLauncher.launch(permission)
+                        },
+                        onImageGalleryClick = { galleryImageLauncher.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                        onVideoGalleryClick = { galleryVideoLauncher.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly)) }
                     )
                 }
             }
+        ) { paddingValues ->
+            LazyColumn(
+                state = listState,
+                reverseLayout = true,
+                modifier = Modifier.fillMaxSize().padding(paddingValues),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
 
-            if (messages.size >= messageLimit) {
-                item {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                        contentAlignment = Alignment.Center
+                // 1. UPLOADING ITEMS
+                items(uploadingMessages, key = { it.id }) { upload -> MediaLoadingSpinner(upload) }
+                // 2. ACTUAL MESSAGES (Reversed list because LazyColumn is reverseLayout)
+                val displayMessages = messages.reversed()
+                items(displayMessages, key = { it.messageId }) { msg ->
+                    val isMe = msg.senderId == currentUid
+                    val isSelected = selectedIds.contains(msg.messageId)
+                    val trueTime = msg.createdAt?.time ?: msg.timestamp
+                    val timeStr =
+                        SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date(trueTime))
+                    val msgDate = java.time.Instant.ofEpochMilli(trueTime)
+                        .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                    // Date Header Logic
+                    val msgIndex = displayMessages.indexOf(msg)
+                    val prevMsg =
+                        if (msgIndex < displayMessages.size - 1) displayMessages[msgIndex + 1] else null
+                    val prevDate = prevMsg?.let {
+                        java.time.Instant.ofEpochMilli(
+                            it.createdAt?.time ?: it.timestamp
+                        ).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                    }
+                    val showDateHeader = prevMsg == null || msgDate != prevDate
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animateItem(placementSpec = tween(500))
                     ) {
-                        TextButton(
-                            onClick = { viewModel.loadMoreMessages() },
-                            colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFF10B981))
-                        ) {
-                            Text("Load Older Messages", fontWeight = FontWeight.Bold, fontFamily = Poppins)
+                        if (showDateHeader) MessageDateHeader(msgDate)
+                        Box(modifier = Modifier.animateItem(
+                            fadeInSpec = tween(300),
+                            placementSpec = androidx.compose.animation.core.spring(
+                                stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow,
+                                visibilityThreshold = androidx.compose.ui.unit.IntOffset.VisibilityThreshold
+                            )
+                        )) {
+                            ChatMessageItem(
+                                msg = msg,
+                                isMe = isMe,
+                                otherUserName = otherUserName,
+                                timeStr = timeStr,
+                                isSelectMode = isSelectMode,
+                                isSelected = isSelected,
+                                onLongClick = {
+                                    selectedIds = if (!isSelectMode) {
+                                        setOf(msg.messageId)
+                                    } else {
+                                        if (isSelected) selectedIds - msg.messageId else selectedIds + msg.messageId
+                                    }
+                                },
+                                onClick = {
+                                    if (isSelectMode) {
+                                        selectedIds =
+                                            if (isSelected) selectedIds - msg.messageId else selectedIds + msg.messageId
+                                    }
+                                },
+                                onMediaClick = { idx, m ->
+                                    if (!isSelectMode) {
+                                        selectedMediaIndex = idx; selectedMediaMessage = m
+                                    } else {
+                                        selectedIds =
+                                            if (isSelected) selectedIds - m.messageId else selectedIds + m.messageId
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+                // 3. LOAD MORE
+                if (messages.size >= messageLimit) {
+                    item {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            TextButton(onClick = { viewModel.loadMoreMessages() }) {
+                                Text("Load Older Messages", fontWeight = FontWeight.Bold, color = V0Emerald)
+                            }
                         }
                     }
                 }
             }
         }
 
+        // --- NEW: FLOATING TYPING BUBBLE OVERLAY ---
+        // This sits outside the Scaffold so it's always on top of the list,
+        // but it's positioned using Alignment.BottomStart.
+        AnimatedVisibility(
+            visible = isTyping,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                // Use imePadding to ensure the bubble moves up with the keyboard
+                .imePadding()
+                // 80dp padding-bottom to sit just above the ChatInputBar
+                .padding(start = 24.dp, bottom = 80.dp),
+            enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it },
+            exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { it }
+        ) {
+            TypingBubble(otherUserName = otherUserName)
+        }
+
+        // --- FLOATING SCROLL TO BOTTOM BUTTON ---
+
+        if (showScrollButton) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(bottom = 82.dp, end = 16.dp)
+            ) {
+                FloatingActionButton(
+                    onClick = {
+                        scope.launch {
+                            val currentIndex = listState.firstVisibleItemIndex
+                            if (currentIndex > 20) {
+                                listState.scrollToItem(3)
+                            }
+                            listState.animateScrollToItem(0)
+                            hasUnseenMessages = false
+                        }
+                    },
+                    containerColor = Color.White,
+                    contentColor = V0Emerald,
+                    shape = CircleShape,
+                    modifier = Modifier.size(42.dp)
+                ) {
+                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = null)
+                }
+
+                // Red badge dot
+                if (hasUnseenMessages) {
+                    Box(
+                        modifier = Modifier
+                            .size(12.dp)
+                            .background(Color.Red, CircleShape)
+                            .align(Alignment.TopEnd)
+                    )
+                }
+            }
+        }
+
+        // --- MEDIA VIEWER & DELETE DIALOG (Existing) ---
         if (selectedMediaMessage != null) {
-            FullScreenMediaViewer(
-                message = selectedMediaMessage!!,
-                initialIndex = selectedMediaIndex,
-                onDismiss = { selectedMediaMessage = null }
+            FullScreenMediaViewer(message = selectedMediaMessage!!, initialIndex = selectedMediaIndex, onDismiss = { selectedMediaMessage = null })
+        }
+
+        if (showDeleteConfirm) {
+            AlertDialog(
+                onDismissRequest = { showDeleteConfirm = false },
+                title = { Text("Delete Messages?", fontWeight = FontWeight.Bold) },
+                text = { Text("Are you sure you want to delete ${selectedIds.size} message${if (selectedIds.size > 1) "s" else ""} ? ") },
+                confirmButton = {
+                    Button(colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
+                        onClick = { viewModel.deleteMessagesForEveryone(chatId, selectedIds.toList()); selectedIds = emptySet(); showDeleteConfirm = false }
+                    ) { Text("Delete", color = Color.White) }
+                },
+                dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") } },
+                containerColor = Color.White, shape = RoundedCornerShape(16.dp)
             )
         }
     }
@@ -617,8 +827,8 @@ fun LiveChatScreen(
 // ==============================================
 // 4. PREVIEWS
 // ==============================================
-
-/*@Preview(showBackground = true, name = "Inbox Item Preview")
+/*
+@Preview(showBackground = true, name = "Inbox Item Preview")
 @Composable
 fun InboxChatCardPreview() {
     MaterialTheme {

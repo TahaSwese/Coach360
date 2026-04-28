@@ -52,7 +52,7 @@ import com.example.coach360.ui.about.AboutActivity
 import com.example.coach360.ui.ai.ChefActivity
 import com.example.coach360.ui.chat.ChatScreen
 import com.example.coach360.ui.components.BottomNavScreen
-import com.example.coach360.ui.components.CoachBottomBar
+import com.example.coach360.ui.components.MainBottomBar
 import com.example.coach360.ui.components.Poppins
 import com.example.coach360.ui.dashboard.MainActivity
 import kotlinx.coroutines.Dispatchers
@@ -60,6 +60,8 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.cos
+import kotlin.math.sin
 
 enum class DateRange(val label: String, val daysBack: Int) {
     Today("Today", 0),
@@ -93,7 +95,7 @@ class ReportsActivity : ComponentActivity() {
                 val intent = Intent(context, MainActivity::class.java)
                 intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 context.startActivity(intent)
-                overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+                (context as? ComponentActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
             }
             fun navToChef() {
                 val intent = Intent(context, ChefActivity::class.java)
@@ -218,7 +220,7 @@ class ReportsActivity : ComponentActivity() {
                 contentWindowInsets = WindowInsets.safeDrawing,
                 bottomBar = {
                     Box(modifier = Modifier.navigationBarsPadding()) {
-                        CoachBottomBar(
+                        MainBottomBar(
                             currentScreen = BottomNavScreen.REPORTS,
                             onHomeClick = { navToHome() },
                             onReportsClick = { navToReports() },
@@ -319,7 +321,7 @@ class ReportsActivity : ComponentActivity() {
                                     val logsDates = allDailyLogs
                                         .filter { it.carbs > 0 || it.protein > 0 || it.fats > 0 }
                                         .mapNotNull {
-                                            try { LocalDate.parse(it.date) } catch(e: Exception) { null }
+                                            try { LocalDate.parse(it.date) } catch(_: Exception) { null }
                                         }
 
                                     (logsDates + listOf(today, yesterday)).distinct().sortedDescending()
@@ -435,7 +437,7 @@ fun ModernWeightLineChart(logs: List<DailyLogEntity>) {
 
         // Draw Background Grid Lines (3 lines)
         val gridSteps = 3
-        val paintGrid = Paint().apply {
+        Paint().apply {
             color = android.graphics.Color.LTGRAY
             strokeWidth = 2f
             isAntiAlias = true
@@ -566,7 +568,7 @@ fun formatDate(dateString: String): String {
     return try {
         val date = LocalDate.parse(dateString)
         date.format(DateTimeFormatter.ofPattern("MMM dd", Locale.getDefault()))
-    } catch (e: Exception) {
+    } catch (_: Exception) {
         ""
     }
 }
@@ -783,8 +785,8 @@ fun MacrosPieChartTab(log: DailyLogEntity) {
                 fun drawTextLabel(percentage: Int, startAngle: Float, sweepAngle: Float) {
                     if (percentage < 3) return // Don't draw if too small
                     val angleInRadians = (startAngle + sweepAngle / 2) * (Math.PI / 180)
-                    val x = center.x + radius * Math.cos(angleInRadians).toFloat()
-                    val y = center.y + radius * Math.sin(angleInRadians).toFloat()
+                    val x = center.x + radius * cos(angleInRadians).toFloat()
+                    val y = center.y + radius * sin(angleInRadians).toFloat()
                     
                     val textPaint = Paint().apply {
                         color = android.graphics.Color.WHITE
