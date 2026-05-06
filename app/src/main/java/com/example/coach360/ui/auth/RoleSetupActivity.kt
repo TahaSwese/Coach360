@@ -2,7 +2,7 @@ package com.example.coach360.ui.auth
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import com.example.coach360.base.BaseActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -33,7 +33,7 @@ import com.example.coach360.utils.UserStore
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 
-class RoleSetupActivity : ComponentActivity() {
+class RoleSetupActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val userStore = UserStore(this)

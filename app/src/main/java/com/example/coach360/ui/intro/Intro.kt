@@ -2,7 +2,7 @@ package com.example.coach360.ui.intro
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import com.example.coach360.base.BaseActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,7 +18,7 @@ import com.example.coach360.utils.UserStore
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.flow.first
 
-class Intro : ComponentActivity() {
+class Intro : BaseActivity() {
 
     private lateinit var userStore: UserStore
 

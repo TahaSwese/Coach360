@@ -2,7 +2,7 @@ package com.example.coach360.ui.welcome
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import com.example.coach360.base.BaseActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AlertDialog
@@ -32,7 +32,7 @@ import com.example.coach360.utils.UserStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-class WelcomeThree : ComponentActivity() {
+class WelcomeThree : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -53,7 +53,7 @@ class WelcomeThree : ComponentActivity() {
         }
 
         onBackPressedDispatcher.addCallback(this) {
-            showLeaveConfirmationDialog()
+           // showLeaveConfirmationDialog()
         }
     }
 
@@ -68,14 +68,14 @@ class WelcomeThree : ComponentActivity() {
             overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
         }
     }
-
+/*
     private fun showLeaveConfirmationDialog() {
         AlertDialog.Builder(this, R.style.AnimatedDialog)
             .setMessage("Are you sure you want to leave?")
             .setPositiveButton("Yes") { _, _ -> finishAffinity() }
             .setNegativeButton("No", null)
             .show()
-    }
+    }*/
 }
 
 @Composable
@@ -110,7 +110,7 @@ fun WelcomeThreeScreen(
             color = Color.Gray,
             fontSize = 12.sp,
             fontFamily = Poppins,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.Bold
         )
 
         // --- Logo ---

@@ -2,7 +2,7 @@ package com.example.coach360.ui.welcome
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import com.example.coach360.base.BaseActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AlertDialog
@@ -37,7 +37,7 @@ import com.example.coach360.utils.UserStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-class WelcomeTwo : ComponentActivity() {
+class WelcomeTwo : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,7 +59,7 @@ class WelcomeTwo : ComponentActivity() {
         }
 
         onBackPressedDispatcher.addCallback(this) {
-            showLeaveConfirmationDialog()
+            //showLeaveConfirmationDialog()
         }
     }
 
@@ -78,14 +78,14 @@ class WelcomeTwo : ComponentActivity() {
             overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
         }
     }
-
+/*
     private fun showLeaveConfirmationDialog() {
         AlertDialog.Builder(this, R.style.AnimatedDialog)
             .setMessage("Are you sure you want to leave?")
             .setPositiveButton("Yes") { _, _ -> finishAffinity() }
             .setNegativeButton("No", null)
             .show()
-    }
+    }*/
 }
 
 @Composable
@@ -137,7 +137,7 @@ fun WelcomeTwoScreen(
                 color = Color.Gray,
                 fontSize = 12.sp,
                 fontFamily = Poppins,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Bold
             )
 
             // --- Animated Components ---
@@ -157,7 +157,7 @@ fun WelcomeTwoScreen(
             StaggeredEnterAnimation(visible = startAnim, index = 1) {
                 Text(
                     text = "Let's get your physical stats!",
-                    fontFamily = Quicksand,
+                    fontFamily = Poppins,
                     fontWeight = FontWeight.Bold,
                     fontSize = 22.sp,
                     color = TextDark,
@@ -331,7 +331,7 @@ fun SimpleNumberPickerDialog(
     Dialog(onDismissRequest = onDismiss) {
         Surface(shape = RoundedCornerShape(20.dp), color = Color.White) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-                Text(text = title, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = TextDark, fontFamily = Quicksand)
+                Text(text = title, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = TextDark, fontFamily = Poppins)
                 Spacer(modifier = Modifier.height(24.dp))
 
                 // Custom Compose Scrolling Picker
@@ -427,7 +427,7 @@ fun FeetInchesPickerDialog(
     Dialog(onDismissRequest = onDismiss) {
         Surface(shape = RoundedCornerShape(20.dp), color = Color.White) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-                Text(text = "Height (Imperial)", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = TextDark, fontFamily = Quicksand)
+                Text(text = "Height (Imperial)", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = TextDark, fontFamily = Poppins)
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Row(

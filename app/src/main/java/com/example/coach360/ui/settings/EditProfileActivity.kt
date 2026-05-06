@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,7 +27,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Check
@@ -65,7 +63,6 @@ import androidx.lifecycle.lifecycleScope
 import coil.compose.rememberAsyncImagePainter
 import com.example.coach360.R
 import com.example.coach360.ui.components.Poppins
-import com.example.coach360.ui.components.Quicksand
 import com.example.coach360.utils.UserData
 import com.example.coach360.utils.UserStore
 import kotlinx.coroutines.delay
@@ -78,81 +75,107 @@ import kotlin.math.roundToInt
 import com.cloudinary.android.MediaManager
 import com.cloudinary.android.callback.UploadCallback
 import com.cloudinary.android.callback.ErrorInfo
+import com.example.coach360.base.BaseActivity
+import com.example.coach360.ui.chat.GlobalCallUI
+import com.example.coach360.ui.components.EditProfileTopBar
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
-class EditProfileActivity : ComponentActivity() {
+class EditProfileActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val userStore = UserStore(this)
 
         setContent {
+            GlobalCallUI {
             val userState = remember { mutableStateOf(UserData()) }
 
             LaunchedEffect(Unit) {
                 userState.value = userStore.userFlow.first()
             }
+                EditProfileScreen(
+                    userData = userState.value,
+                    onBack = {
+                        finish()
+                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+                    },
+                    onUpdate = { updatedData ->
+                        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
 
-            EditProfileScreen(
-                userData = userState.value,
-                onBack = {
-                    finish()
-                    overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
-                },
-                onUpdate = { updatedData ->
-                    lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                            var finalImageUrl = updatedData.profileImageUri
 
-                        var finalImageUrl = updatedData.profileImageUri
+                            // If the URI is a local file path (meaning they just took a new picture)
+                            if (finalImageUrl.isNotEmpty() && !finalImageUrl.startsWith("http")) {
+                                val file = File(finalImageUrl)
+                                if (file.exists()) {
+                                    try {
+                                        // 1. KEEP YOUR EXCELLENT LOCAL COMPRESSION
+                                        val bitmap =
+                                            android.graphics.BitmapFactory.decodeFile(file.absolutePath)
+                                        val max = 400 // Slightly larger for crisp avatars
+                                        val ratio =
+                                            (max.toFloat() / bitmap.width).coerceAtMost(max.toFloat() / bitmap.height)
+                                                .coerceAtMost(1f)
+                                        val scaled = bitmap.scale(
+                                            (ratio * bitmap.width).roundToInt(),
+                                            (ratio * bitmap.height).roundToInt()
+                                        )
 
-                        // If the URI is a local file path (meaning they just took a new picture)
-                        if (finalImageUrl.isNotEmpty() && !finalImageUrl.startsWith("http")) {
-                            val file = File(finalImageUrl)
-                            if (file.exists()) {
-                                try {
-                                    // 1. KEEP YOUR EXCELLENT LOCAL COMPRESSION
-                                    val bitmap = android.graphics.BitmapFactory.decodeFile(file.absolutePath)
-                                    val max = 400 // Slightly larger for crisp avatars
-                                    val ratio = (max.toFloat() / bitmap.width).coerceAtMost(max.toFloat() / bitmap.height).coerceAtMost(1f)
-                                    val scaled = bitmap.scale((ratio * bitmap.width).roundToInt(), (ratio * bitmap.height).roundToInt())
+                                        val tempFile = File.createTempFile(
+                                            "compressed_upload",
+                                            ".jpg",
+                                            cacheDir
+                                        )
+                                        val os = FileOutputStream(tempFile)
+                                        scaled.compress(
+                                            android.graphics.Bitmap.CompressFormat.JPEG,
+                                            80,
+                                            os
+                                        )
+                                        os.close()
 
-                                    val tempFile = File.createTempFile("compressed_upload", ".jpg", cacheDir)
-                                    val os = FileOutputStream(tempFile)
-                                    scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, os)
-                                    os.close()
+                                        // 2. UPLOAD TO CLOUDINARY
+                                        val cloudUrl = uploadToCloudinary(
+                                            tempFile.absolutePath,
+                                            "coach360",
+                                            "ProfilePictures"
+                                        )
 
-                                    // 2. UPLOAD TO CLOUDINARY
-                                    val cloudUrl = uploadToCloudinary(tempFile.absolutePath, "coach360", "ProfilePictures")
+                                        if (cloudUrl != null) {
+                                            finalImageUrl =
+                                                cloudUrl // Success! We now have the secure URL
+                                        }
+                                        tempFile.delete() // Clean up local storage
 
-                                    if (cloudUrl != null) {
-                                        finalImageUrl = cloudUrl // Success! We now have the secure URL
+                                    } catch (e: Exception) {
+                                        e.printStackTrace()
                                     }
-                                    tempFile.delete() // Clean up local storage
+                                }
+                            }
+                            // 3. Save to Local Memory and Firestore
+                            val finalUserData = updatedData.copy(profileImageUri = finalImageUrl)
+                            userStore.updateUserData { finalUserData }
 
-                                } catch (e: Exception) { e.printStackTrace() }
+                            val uid =
+                                com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+                            if (uid != null) {
+                                val updates = mapOf(
+                                    "name" to finalUserData.username,
+                                    "profileImageUrl" to finalImageUrl, // Saves the tiny URL instead of a giant Base64 string
+                                    "age" to finalUserData.age,
+                                    "weight" to finalUserData.weight,
+                                    "height" to finalUserData.height,
+                                    "gender" to finalUserData.gender,
+                                    "goal" to finalUserData.goal,
+                                    "activityLevel" to finalUserData.activityLevel
+                                )
+                                com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                                    .collection("Users").document(uid).update(updates)
                             }
                         }
-                        // 3. Save to Local Memory and Firestore
-                        val finalUserData = updatedData.copy(profileImageUri = finalImageUrl)
-                        userStore.updateUserData { finalUserData }
-
-                        val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
-                        if (uid != null) {
-                            val updates = mapOf(
-                                "name" to finalUserData.username,
-                                "profileImageUrl" to finalImageUrl, // Saves the tiny URL instead of a giant Base64 string
-                                "age" to finalUserData.age,
-                                "weight" to finalUserData.weight,
-                                "height" to finalUserData.height,
-                                "gender" to finalUserData.gender,
-                                "goal" to finalUserData.goal,
-                                "activityLevel" to finalUserData.activityLevel
-                            )
-                            com.google.firebase.firestore.FirebaseFirestore.getInstance()
-                                .collection("Users").document(uid).update(updates)
-                        }
                     }
-                }
-            )
+                )
+            }
         }
     }
     suspend fun uploadToCloudinary(filePath: String, presetName: String, folderName: String): String? =
@@ -261,35 +284,7 @@ class EditProfileActivity : ComponentActivity() {
         Scaffold(
             containerColor = bgGray,
             topBar = {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 16.dp, start = 16.dp, end = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .background(Color.White, CircleShape)
-                            .shadow(2.dp, CircleShape)
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = Color.Black
-                        )
-                    }
-                    Spacer(modifier = Modifier.weight(1f))
-                    Text(
-                        "Edit Profile",
-                        fontFamily = Poppins,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
-                    )
-                    Spacer(modifier = Modifier.weight(1f))
-                    Spacer(modifier = Modifier.width(40.dp))
-                }
+                EditProfileTopBar(onBack = onBack)
             }
         ) { padding ->
             Column(
@@ -665,7 +660,7 @@ class EditProfileActivity : ComponentActivity() {
                             fontFamily = Poppins,
                             fontSize = 16.sp,
                             color = Color.Black,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Bold
                         ),
                         modifier = Modifier.fillMaxWidth(),
                         cursorBrush = SolidColor(Color(0xFF1976D2)),
@@ -701,7 +696,7 @@ class EditProfileActivity : ComponentActivity() {
                     value = value,
                     onValueChange = { if (it.all { c -> c.isDigit() || c == '.' }) onValueChange(it) },
                     textStyle = TextStyle(
-                        fontFamily = Quicksand,
+                        fontFamily = Poppins,
                         fontSize = 22.sp,
                         color = Color.Black,
                         fontWeight = FontWeight.Bold,

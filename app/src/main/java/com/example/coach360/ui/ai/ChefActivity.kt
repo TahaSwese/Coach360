@@ -10,7 +10,6 @@ import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -32,7 +31,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
@@ -71,7 +69,7 @@ import com.example.coach360.database.AppDatabase
 import com.example.coach360.ui.components.ActionTile
 import com.example.coach360.ui.components.BottomNavScreen
 import com.example.coach360.ui.components.MainBottomBar
-import com.example.coach360.ui.components.NotoSansArabic
+import com.example.coach360.ui.components.Tajawal
 import com.example.coach360.ui.components.Poppins
 import com.example.coach360.ui.dashboard.MainActivity
 import com.example.coach360.ui.reports.ReportsActivity
@@ -91,23 +89,31 @@ import com.example.coach360.ui.about.AboutActivity
 import com.example.coach360.utils.UserStore
 import kotlinx.coroutines.flow.first
 import androidx.compose.material.icons.filled.Close
+import com.example.coach360.base.BaseActivity
+import com.example.coach360.ui.chat.GlobalCallUI
+import com.example.coach360.ui.components.AppTopBar
+import com.example.coach360.ui.components.V0Emerald
 import kotlinx.coroutines.withContext
 
-class ChefActivity : ComponentActivity() {
+class ChefActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            ChefScreenContent(onBack = { val intent = Intent(this, MainActivity::class.java)
-                intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                startActivity(intent)
-                finish()
-            })
+            GlobalCallUI {
+                ChefScreenContent(onBack = {
+                    val intent = Intent(this, MainActivity::class.java)
+                    intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    startActivity(intent)
+                    finish()
+                })
+            }
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
+@Suppress("DEPRECATION")
 @Composable
 fun ChefScreenContent(onBack: () -> Unit) {
     BackHandler { onBack() }
@@ -123,13 +129,13 @@ fun ChefScreenContent(onBack: () -> Unit) {
         val intent = Intent(context, MainActivity::class.java)
         intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         context.startActivity(intent)
-        (context as? ComponentActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+        (context as? BaseActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
     }
     fun navToReports() {
         val intent = Intent(context, ReportsActivity::class.java)
         intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP
         context.startActivity(intent)
-        (context as? ComponentActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+        (context as? BaseActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
 
     }
     fun navToChef() { /* Already Here */ }
@@ -137,7 +143,7 @@ fun ChefScreenContent(onBack: () -> Unit) {
         val intent = Intent(context, AboutActivity::class.java)
         intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP
         context.startActivity(intent)
-        (context as? ComponentActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+        (context as? BaseActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
     }
 
     BackHandler {
@@ -146,37 +152,16 @@ fun ChefScreenContent(onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        if (showArchive) "Saved Recipes" else "Smart Chef AI",
-                        fontFamily = Poppins,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = { if (showArchive) showArchive = false else navToHome() },
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
-                    }
-                },
+            AppTopBar(
+                title = if (showArchive) "Saved Recipes" else "Smart Chef AI",
+                onBack = { if (showArchive) showArchive = false else navToHome() },
                 actions = {
-                    // Button to toggle Archive Screen
                     if (!showArchive) {
                         IconButton(onClick = { showArchive = true }) {
-                            Icon(
-                                Icons.Default.Bookmarks,
-                                contentDescription = "History",
-                                tint = Color(0xFF1976D2),
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .padding(end = 8.dp)
-                            )
+                            Icon(Icons.Default.Bookmarks, contentDescription = "Saved", tint = V0Emerald)
                         }
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFF8F9FB))
+                }
             )
         },
         containerColor = Color(0xFFF8F9FB),
@@ -288,7 +273,7 @@ fun MainChefScreen(
             },
             fontFamily = Poppins,
             fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
             color = Color.Blue,
             textAlign = TextAlign.Center,
             lineHeight = 18.sp
@@ -457,8 +442,8 @@ fun MainChefScreen(
 
                                 Text(
                                     text = cleanText,
-                                    fontFamily = if (isArabic) NotoSansArabic else Poppins,
-                                    fontWeight = if (isArabic) FontWeight.SemiBold else FontWeight.Normal,
+                                    fontFamily = if (isArabic) Tajawal else Poppins,
+                                    fontWeight = if (isArabic) FontWeight.Medium else FontWeight.Normal,
                                     fontSize = 14.sp,
                                     color = Color(0xFF37474F),
                                     lineHeight = 26.sp,
@@ -562,7 +547,7 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
                         Text(
                             text = title,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = NotoSansArabic, // Enforced Arabic Font
+                            fontFamily = Tajawal, // Enforced Arabic Font
                             fontSize = 17.sp,
                             lineHeight = 22.sp,
                             color = Color.Black
@@ -595,8 +580,8 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
                 ) {
                     Text(
                         text = cleanText,
-                        fontFamily = NotoSansArabic,
-                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = Tajawal,
+                        fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                         lineHeight = 24.sp,
                         textAlign = TextAlign.Right,
@@ -608,18 +593,20 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
                     text = "انقر هنا لإظهار المزيد",
                     fontSize = 14.sp,
                     color = Color(0xFF1976D2),
-                    fontFamily = NotoSansArabic,
-                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = Tajawal,
+                    fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 8.dp).fillMaxWidth()
+                    modifier = Modifier
+                        .padding(top = 8.dp)
+                        .fillMaxWidth()
                 )
             }
 
             if (showDeleteDialog) {
                 AlertDialog(
                     onDismissRequest = { showDeleteDialog = false },
-                    title = { Text(text = "حذف الوصفة", fontFamily = NotoSansArabic) },
-                    text = { Text("هل أنت متأكد من حذف هذه الوصفة؟", fontFamily = NotoSansArabic) },
+                    title = { Text(text = "حذف الوصفة", fontFamily = Tajawal) },
+                    text = { Text("هل أنت متأكد من حذف هذه الوصفة؟", fontFamily = Tajawal) },
                     confirmButton = {
                         TextButton(
                             onClick = {
@@ -627,12 +614,12 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
                                 showDeleteDialog = false
                             }
                         ) {
-                            Text("حذف", color = Color.Red, fontFamily = NotoSansArabic, fontWeight = FontWeight.Bold)
+                            Text("حذف", color = Color.Red, fontFamily = Tajawal, fontWeight = FontWeight.Bold)
                         }
                     },
                     dismissButton = {
                         TextButton(onClick = { showDeleteDialog = false }) {
-                            Text("إلغاء", fontFamily = NotoSansArabic)
+                            Text("إلغاء", fontFamily = Tajawal)
                         }
                     },
                     containerColor = Color.White,

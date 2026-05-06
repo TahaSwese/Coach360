@@ -1,7 +1,7 @@
 package com.example.coach360.ui.body
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import com.example.coach360.base.BaseActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,33 +17,32 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.coach360.data.body.BodyRepository
 import com.example.coach360.data.body.Exercise
+import com.example.coach360.ui.chat.GlobalCallUI
 import com.example.coach360.ui.components.ExerciseCard
 import com.example.coach360.ui.components.Poppins
 import com.example.coach360.ui.components.PaginationBar
 
 
-class MuscleDetailActivity : ComponentActivity() {
+class MuscleDetailActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // 1. Get data from Intent
         val muscleId = intent.getStringExtra("MUSCLE_ID") ?: ""
         val muscleData = BodyRepository.getMuscle(muscleId)
 
         setContent {
-            // 2. Initialize ViewModel for Favorites
-            val viewModel: BodyViewModel = viewModel()
-
-            MuscleDetailScreen(
-                muscleName = muscleData?.name ?: "Unknown Muscle",
-                exercises = muscleData?.exercises ?: emptyList(),
-                viewModel = viewModel,
-                onBack = { finish() }
-            )
+            GlobalCallUI {
+                val viewModel: BodyViewModel = viewModel()
+                MuscleDetailScreen(
+                    muscleName = muscleData?.name ?: "Unknown Muscle",
+                    exercises = muscleData?.exercises ?: emptyList(),
+                    viewModel = viewModel,
+                    onBack = { finish() }
+                )
+            }
         }
     }
 }
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MuscleDetailScreen(

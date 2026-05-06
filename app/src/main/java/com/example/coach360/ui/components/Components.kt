@@ -1,5 +1,6 @@
 package com.example.coach360.ui.components
 
+import android.app.Activity
 import androidx.annotation.DrawableRes
 import androidx.annotation.RawRes
 import androidx.compose.foundation.BorderStroke
@@ -32,6 +33,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.LayoutDirection
 import com.example.coach360.data.body.Exercise
 import androidx.compose.runtime.remember
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -54,6 +59,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import androidx.core.net.toUri
 import android.content.Context
+import android.os.Build
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.runtime.LaunchedEffect
@@ -82,20 +88,25 @@ import androidx.compose.animation.core.*
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.lazy.LazyItemScope
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.cache.CacheDataSource
@@ -104,20 +115,28 @@ import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import com.example.coach360.data.models.ChatRoom
 import com.example.coach360.data.models.UploadingMessage
+import com.example.coach360.utils.ZoomableImage
 import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
+import android.graphics.RenderEffect
+import android.graphics.Shader
 
 // ==========================
 // SECTION 1: FONTS & COLORS & ENUM
 // ==========================
 
-val Poppins = FontFamily(Font(R.font.poppins_regular, FontWeight.Normal), Font(R.font.poppins_bold, FontWeight.Bold))
-val Quicksand = FontFamily(Font(R.font.quicksand_bold, FontWeight.Bold), Font(R.font.quicksand_semibold, FontWeight.SemiBold))
-val NotoSansArabic = FontFamily(Font(R.font.notosansarabic_regular, FontWeight.Normal), Font(R.font.notosansarabic_bold, FontWeight.Bold),
-    Font(R.font.notosansarabic_semibold, FontWeight.SemiBold))
+val Poppins = FontFamily(
+    Font(R.font.poppins_regular, FontWeight.Normal),
+    Font(R.font.poppins_medium, FontWeight.Medium),
+    Font(R.font.poppins_bold, FontWeight.Bold))
+val Tajawal = FontFamily(
+    Font(R.font.tajawal_regular, FontWeight.Normal),
+    Font(R.font.tajawal_medium, FontWeight.Medium),
+    Font(R.font.tajawal_bold, FontWeight.Bold),
+    Font(R.font.tajawal_light, FontWeight.Light))
 val V0Emerald = Color(0xFF10B981)
 val V0Surface = Color.White
 val V0Background = Color(0xFFF8FAFC)
@@ -127,13 +146,28 @@ val BluePrimary = Color(0xFF1976D2)
 val RedPrimary = Color(0xFFAD1457)
 val LightGrayBg = Color(0xFFF2F6F7)
 val TextDark = Color(0xFF040000)
-
 enum class BottomNavScreen {
     HOME,
     REPORTS,
     CHEF,
     COACHES,
     ABOUT
+}
+
+// Helpers — detects if the text's is Arabic/RTL
+fun isArabic(text: String): Boolean {
+    return text.any { it in '\u0600'..'\u06FF' }
+}
+
+fun String.isRtl(): Boolean {
+    for (char in this) {
+        val direction = Character.getDirectionality(char)
+        if (direction == Character.DIRECTIONALITY_RIGHT_TO_LEFT ||
+            direction == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC
+        ) return true
+        if (direction == Character.DIRECTIONALITY_LEFT_TO_RIGHT) return false
+    }
+    return false
 }
 
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -148,9 +182,496 @@ object VideoCache {
         return instance!!
     }
 }
-
 // ==========================
-// SECTION 2: BUTTONS
+// SECTION 2: TOP BARS
+// ==========================
+/**
+ * Generic top bar used by: About, Chef, Gallery, Nearby Locations,
+ * Reports, Settings, Notifications, Weight, Body, Favorite Workouts, Food
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppTopBar(
+    title: String,
+    onBack: (() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {}
+) {
+    TopAppBar(
+        title = {
+            Text(
+                text = title,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = Poppins,
+                color = V0TextDark
+            )
+        },
+        navigationIcon = {
+            if (onBack != null) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = V0TextDark
+                    )
+                }
+            }
+        },
+        actions = actions,
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = V0Surface)
+    )
+}
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ChatListTopBar(
+    isCoach: Boolean,
+    onBackClick: () -> Unit,
+    onSearchClick: () -> Unit
+) {
+    TopAppBar(
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = V0Surface),
+        title = {
+            Text(
+                "Messages",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = Poppins,
+                color = V0TextDark
+            )
+        },
+        navigationIcon = {
+            IconButton(onClick = onBackClick) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = V0TextDark)
+            }
+        },
+        actions = {
+            if (!isCoach) {
+                IconButton(onClick = onSearchClick) {
+                    Icon(
+                        Icons.Default.PersonSearch,
+                        contentDescription = "Find Users",
+                        tint = Color.Black,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+            }
+        }
+    )
+}
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EditProfileTopBar(onBack: () -> Unit) {
+    CenterAlignedTopAppBar(
+        title = {
+            Text(
+                "Edit Profile",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = Poppins,
+                color = V0TextDark
+            )
+        },
+        navigationIcon = {
+            IconButton(onClick = onBack) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back",
+                    tint = V0TextDark
+                )
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = V0Surface)
+    )
+}
+@Composable
+fun MainDashboardTopBar(
+    username: String,
+    profileImageUri: String?,
+    @DrawableRes userIconRes: Int,
+    onSettingsClick: () -> Unit
+) {
+    val isArabicName = username.any { it in '\u0600'..'\u06FF' }
+    val showAvatarPreview = remember { mutableStateOf(false) }
+    val context = LocalContext.current
+
+    // --- AVATAR PREVIEW WITH BLUR ---
+    if (showAvatarPreview.value) {
+        DisposableEffect(Unit) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                (context as? Activity)?.window?.decorView?.setRenderEffect(
+                    RenderEffect.createBlurEffect(60f, 60f, Shader.TileMode.CLAMP)
+                )
+            }
+            onDispose {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    (context as? Activity)?.window?.decorView?.setRenderEffect(null)
+                }
+            }
+        }
+
+        Dialog(
+            onDismissRequest = { showAvatarPreview.value = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            val view = LocalView.current
+            SideEffect {
+                (view.parent as? DialogWindowProvider)?.window?.setDimAmount(0.1f)
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clickable(
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() }
+                    ) { showAvatarPreview.value = false },
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(250.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFE2E8F0))
+                            .border(3.dp, Color.White.copy(alpha = 0.8f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        val hasValidImage = !profileImageUri.isNullOrEmpty() &&
+                                (profileImageUri.startsWith("http") || File(profileImageUri).exists())
+
+                        if (hasValidImage) {
+                            val imageModel = if (profileImageUri.startsWith("http"))
+                                profileImageUri else File(profileImageUri)
+                            Image(
+                                painter = coil.compose.rememberAsyncImagePainter(imageModel),
+                                contentDescription = "Profile",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape)
+                            )
+                        } else {
+                            Image(
+                                painter = painterResource(id = userIconRes),
+                                contentDescription = "Profile",
+                                modifier = Modifier.size(90.dp)
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = username.ifEmpty { "User" },
+                        color = Color.White,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = if (isArabicName) Tajawal else Poppins
+                    )
+                }
+            }
+        }
+    }
+    // --- TOP BAR ---
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(64.dp),
+        color = V0Surface,
+        shadowElevation = 0.dp
+    ) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Avatar — now clickable
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFE2E8F0))
+                        .clickable { showAvatarPreview.value = true }, // ← tap to preview
+                    contentAlignment = Alignment.Center
+                ) {
+                    val hasValidImage = !profileImageUri.isNullOrEmpty() &&
+                            (profileImageUri.startsWith("http") || File(profileImageUri).exists())
+
+                    if (hasValidImage) {
+                        val imageModel = if (profileImageUri.startsWith("http"))
+                            profileImageUri else File(profileImageUri)
+                        Image(
+                            painter = coil.compose.rememberAsyncImagePainter(imageModel),
+                            contentDescription = "Profile",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape)
+                        )
+                    } else {
+                        Image(
+                            painter = painterResource(id = userIconRes),
+                            contentDescription = "Profile",
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                ) {
+                    Text(
+                        text = "Welcome",
+                        fontSize = 15.sp,
+                        fontFamily = Poppins,
+                        color = V0TextDark,
+                        fontWeight = FontWeight.Normal
+                    )
+                    Text(
+                        text = username.ifEmpty { "User" },
+                        fontFamily = if (isArabicName) Tajawal else Poppins,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        color = V0TextDark,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                IconButton(onClick = onSettingsClick) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_settings),
+                        contentDescription = "Settings",
+                        tint = V0TextDark,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+            }
+
+            HorizontalDivider(thickness = 0.5.dp, color = Color(0xFFE2E8F0))
+        }
+    }
+}
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LiveChatTopBar(
+    otherUserName: String,
+    isOtherUserOnline: Boolean,
+    isTyping: Boolean,
+    onBackClick: () -> Unit,
+    onVideoCallClick: () -> Unit
+) {
+    val showAvatarPreview = remember { mutableStateOf(false) }
+
+    if (showAvatarPreview.value) {
+        val context = LocalContext.current
+
+        DisposableEffect(Unit) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                (context as? Activity)?.window?.decorView?.setRenderEffect(
+                    RenderEffect.createBlurEffect(60f, 60f, Shader.TileMode.CLAMP)
+                )
+            }
+            onDispose {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    (context as? Activity)?.window?.decorView?.setRenderEffect(null)
+                }
+            }
+        }
+
+        Dialog(
+            onDismissRequest = { showAvatarPreview.value = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            val view = LocalView.current
+            SideEffect {
+                (view.parent as? DialogWindowProvider)?.window?.setDimAmount(0.1f)
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clickable(
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() }
+                    ) { showAvatarPreview.value = false },
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(250.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFE2E8F0))
+                            .border(3.dp, Color.White.copy(alpha = 0.8f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = null,
+                            tint = Color(0xFFCBD5E1),
+                            modifier = Modifier.size(72.dp)
+                        )
+                    }
+                    val isArabicText = isArabic(text = otherUserName)
+                    Text(
+                        text = otherUserName,
+                        color = V0TextDark,
+                        fontSize = 20.sp,
+                        fontFamily = if (isArabicText) Tajawal else Poppins,
+                        textAlign = if (isArabicText) TextAlign.End else TextAlign.Start,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+    TopAppBar(
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = V0Surface),
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFE2E8F0))
+                        .clickable { showAvatarPreview.value = true },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = otherUserName.firstOrNull()?.toString()?.uppercase() ?: "?",
+                        fontSize = 17.sp,
+                        fontFamily = Poppins,
+                        fontWeight = FontWeight.Bold,
+                        color = V0TextGray
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(10.dp))
+
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                    horizontalAlignment = Alignment.Start
+                ) {
+                    Text(
+                        text = otherUserName,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = V0TextDark,
+                        fontFamily = Poppins,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = LocalTextStyle.current.copy(
+                            platformStyle = PlatformTextStyle(includeFontPadding = false)
+                        )
+                    )
+
+                    AnimatedContent(
+                        targetState = isTyping,
+                        transitionSpec = {
+                            (fadeIn(tween(200)) + slideInVertically { it }) togetherWith
+                                    (fadeOut(tween(200)) + slideOutVertically { -it })
+                        },
+                        label = "status_anim"
+                    ) { typing ->
+                        if (typing) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                val transition = rememberInfiniteTransition(label = "dots")
+                                for (i in 0 until 3) {
+                                    val alpha by transition.animateFloat(
+                                        initialValue = 0.3f,
+                                        targetValue = 1f,
+                                        animationSpec = infiniteRepeatable(
+                                            animation = tween(500, delayMillis = i * 150),
+                                            repeatMode = RepeatMode.Reverse
+                                        ),
+                                        label = "dot_alpha_$i"
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(4.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(0xFF1976D2).copy(alpha = alpha))
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(2.dp))
+                                Text(
+                                    text = "typing",
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF1976D2),
+                                    fontFamily = Poppins,
+                                    fontWeight = FontWeight.SemiBold,
+                                    style = LocalTextStyle.current.copy(
+                                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                    )
+                                )
+                            }
+                        } else {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(7.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (isOtherUserOnline) V0Emerald else Color.Red
+                                        )
+                                )
+                                Text(
+                                    text = if (isOtherUserOnline) "Online" else "Offline",
+                                    fontSize = 12.sp,
+                                    color = if (isOtherUserOnline) V0Emerald else Color.Red,
+                                    fontFamily = Poppins,
+                                    fontWeight = FontWeight.Normal,
+                                    style = LocalTextStyle.current.copy(
+                                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        navigationIcon = {
+            IconButton(onClick = onBackClick) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = V0TextDark)
+            }
+        },
+        actions = {
+            IconButton(onClick = { }) {
+                Icon(
+                    Icons.Default.PhoneInTalk,
+                    contentDescription = "Voice Call",
+                    tint = V0TextDark
+                )
+            }
+            IconButton(onClick = onVideoCallClick) {
+                Icon(Icons.Default.Videocam, contentDescription = "Video Call", tint = V0TextDark)
+            }
+            IconButton(onClick = { }) {
+                Icon(Icons.Default.MoreVert, contentDescription = "Menu", tint = V0TextDark)
+            }
+        }
+    )
+}
+// ==========================
+// SECTION 3: BUTTONS
 // ==========================
 
 @Composable
@@ -248,7 +769,7 @@ fun SelectorField(
 
 
 // ==========================
-// SECTION 4: ANY CARDS & (RADIOS) & SHAPES
+// SECTION 5: ANY CARDS & (RADIOS) & SHAPES
 // ==========================
 
 @Composable
@@ -288,7 +809,7 @@ fun SelectionCard(
                 Spacer(modifier = Modifier.width(16.dp))
                 Text(
                     text = title,
-                    fontFamily = Quicksand,
+                    fontFamily = Poppins,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
                     color = colorOverride ?: TextDark
@@ -401,7 +922,7 @@ fun ActionTile(title: String, icon: androidx.compose.ui.graphics.vector.ImageVec
                 Icon(icon, null, tint = color)
             }
             Spacer(modifier = Modifier.width(12.dp))
-            Text(title, fontFamily = Poppins, fontWeight = FontWeight.SemiBold)
+            Text(title, fontFamily = Poppins, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -556,116 +1077,11 @@ fun ExerciseCard(
                         text = exercise.description,
                         fontSize = 14.sp,
                         color = Color(0xFF455A64),
-                        fontFamily = NotoSansArabic,
-                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = Tajawal,
+                        fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Start,
                         lineHeight = 26.sp,
                         modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        }
-    }
-}
-@Composable
-fun MainDashboardTopBar(
-    username: String,
-    profileImageUri: String?,
-    @DrawableRes userIconRes: Int,
-    onSettingsClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(68.dp),
-        color = Color.White,
-        shape = RoundedCornerShape(bottomStart = 25.dp, bottomEnd = 25.dp),
-        shadowElevation = 8.dp
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // --- Profile Image ---
-            Box(
-                modifier = Modifier
-                    .size(55.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .border(1.dp, Color(0xFFF0F0F0), RoundedCornerShape(12.dp))
-                    .background(Color(0xFFF8FAFC)),
-                contentAlignment = Alignment.Center
-            ) {
-
-                val hasValidImage = !profileImageUri.isNullOrEmpty() &&
-                        (profileImageUri.startsWith("http") || File(profileImageUri).exists())
-
-                if (hasValidImage) {
-                    val imageModel = if (profileImageUri.startsWith("http")) profileImageUri else File(profileImageUri)
-                    Image(
-                        painter = coil.compose.rememberAsyncImagePainter(imageModel),
-                        contentDescription = "Profile",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    Image(
-                        painter = painterResource(id = userIconRes),
-                        contentDescription = "Profile",
-                        modifier = Modifier.size(38.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(18.dp))
-
-            // --- Username ---
-            val isArabic = username.any { it in '\u0600'..'\u06FF' }
-            Column(
-                modifier = Modifier.weight(1f),
-                // Force both texts to start at the top of the column
-                verticalArrangement = Arrangement.Top
-            ) {
-                Text(
-                    text = "Welcome",
-                    fontSize = 12.sp,
-                    fontFamily = Poppins,
-                    color = Color.Black,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = username.ifEmpty { "User" },
-                    fontFamily = if (isArabic) NotoSansArabic else Poppins,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp, // Slightly smaller text for better fit
-                    color = Color.Black,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    lineHeight = 20.sp,
-                    modifier = Modifier
-                        // 2. This is the magic fix:
-                        // If it's Arabic, we pull the text UP by 4dp to close the gap.
-                        .offset(y = if (isArabic) (-4).dp else 0.dp),
-                    style = LocalTextStyle.current.copy(
-                        platformStyle = PlatformTextStyle(includeFontPadding = false)
-                    )
-                )
-            }
-
-            // --- Settings Icon ---
-            Surface(
-                onClick = onSettingsClick,
-                shape = CircleShape,
-                color = Color(0xFFF5F7FA), // Light background to make the button distinct
-                modifier = Modifier.size(44.dp) // Matches the scale of the profile pic
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_settings),
-                        contentDescription = "Settings",
-                        modifier = Modifier.size(40.dp), // Industry standard icon size
-                        alpha = 0.8f
                     )
                 }
             }
@@ -777,7 +1193,7 @@ fun MainBottomBar(
                     .weight(1f)
                     .fillMaxHeight()
                     .clickable(
-                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                        interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = onHomeClick
                     ), contentAlignment = Alignment.Center) {
@@ -789,7 +1205,7 @@ fun MainBottomBar(
                     .weight(1f)
                     .fillMaxHeight()
                     .clickable(
-                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                        interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = onReportsClick
                     ), contentAlignment = Alignment.Center) {
@@ -801,7 +1217,7 @@ fun MainBottomBar(
                     .weight(1f)
                     .fillMaxHeight()
                     .clickable(
-                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                        interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = onChefClick
                     ), contentAlignment = Alignment.Center) {
@@ -813,7 +1229,7 @@ fun MainBottomBar(
                     .weight(1f)
                     .fillMaxHeight()
                     .clickable(
-                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                        interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = onCoachesClick
                     ), contentAlignment = Alignment.Center) {
@@ -825,7 +1241,7 @@ fun MainBottomBar(
                     .weight(1f)
                     .fillMaxHeight()
                     .clickable(
-                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                        interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = onAboutClick
                     ), contentAlignment = Alignment.Center) {
@@ -886,7 +1302,7 @@ fun PaginationBar(
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Prev", fontFamily = Poppins, fontWeight = FontWeight.SemiBold)
+                        Text("Prev", fontFamily = Poppins, fontWeight = FontWeight.Bold)
                     }
                 } else {
                     Spacer(modifier = Modifier.width(80.dp))
@@ -926,7 +1342,7 @@ fun PaginationBar(
                     modifier = Modifier.height(48.dp),
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
                 ) {
-                    Text("Next", fontFamily = Poppins, fontWeight = FontWeight.SemiBold)
+                    Text("Next", fontFamily = Poppins, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.width(4.dp))
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -1006,63 +1422,8 @@ fun NavigationOptionCard(
 
 
 // ==========================
-// SECTION 5: THE CHAT SCREEN FUNCTIONS
+// SECTION 6: THE CHAT SCREEN FUNCTIONS
 // ==========================
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun LiveChatTopBar(
-    otherUserName: String,
-    isOtherUserOnline: Boolean,
-    isTyping: Boolean,
-    onBackClick: () -> Unit
-) {
-    TopAppBar(
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = V0Surface),
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFE2E8F0)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = otherUserName.firstOrNull()?.toString() ?: "?",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = V0TextGray
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Text(otherUserName, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = V0TextDark)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(if (isOtherUserOnline) V0Emerald else Color.Gray)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = if (isTyping) "Typing..." else if (isOtherUserOnline) "Online" else "Offline",
-                            fontSize = 12.sp,
-                            color = if (isTyping) Color(0xFF1976D2) else V0TextGray,
-                            fontWeight = if (isTyping) FontWeight.Bold else FontWeight.Normal
-                        )
-                    }
-                }
-            }
-        },
-        navigationIcon = {
-            IconButton(onClick = onBackClick) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = V0TextDark)
-            }
-        }
-    )
-}
 
 @Composable
 fun ChatInputBar(
@@ -1078,13 +1439,24 @@ fun ChatInputBar(
     onImageGalleryClick: () -> Unit,
     onVideoGalleryClick: () -> Unit
 ) {
+    val currentText = if (isEditing) editMessageText else messageText
+    val textLayoutDirection = if (currentText.isRtl()) LayoutDirection.Rtl else LayoutDirection.Ltr
     var showAttachmentMenu by remember { mutableStateOf(false) }
 
-    Surface(color = V0Surface, shadowElevation = 4.dp) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.Transparent)
+    ) {
+        HorizontalDivider(
+            thickness = 0.5.dp,
+            color = Color(0xFFE2E8F0)
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 6.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
             // --- ANIMATED ATTACHMENT MENU ---
             AnimatedVisibility(
@@ -1095,31 +1467,23 @@ fun ChatInputBar(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 12.dp),
+                        .padding(bottom = 10.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     AttachmentOption(
                         icon = Icons.Default.PhotoLibrary,
                         label = "Images",
                         color = Color(0xFF3498DB),
-                        onClick = {
-                            showAttachmentMenu = false
-                            onImageGalleryClick()
-                        }
+                        onClick = { showAttachmentMenu = false; onImageGalleryClick() }
                     )
                     AttachmentOption(
                         icon = Icons.Default.Videocam,
                         label = "Video",
                         color = Color(0xFFE91E63),
-                        onClick = {
-                            showAttachmentMenu = false
-                            onVideoGalleryClick()
-                        }
+                        onClick = { showAttachmentMenu = false; onVideoGalleryClick() }
                     )
                 }
             }
-
-            // --- EDITING HEADER ---
             if (isEditing && originalEditMessage != null) {
                 Row(
                     modifier = Modifier
@@ -1146,45 +1510,68 @@ fun ChatInputBar(
                     }
                 }
             }
-
-            // --- TEXT INPUT BAR ---
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = if (isEditing) editMessageText else messageText,
-                    onValueChange = { if (isEditing) onEditMessageChange(it) else onMessageChange(it) },
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 40.dp, max = 120.dp),
-                    shape = RoundedCornerShape(22.dp),
-                    textStyle = LocalTextStyle.current.copy(fontSize = 14.sp),
-                    placeholder = { Text("Message", color = V0TextGray, fontSize = 13.sp) },
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color(0xFFF1F5F9),
-                        unfocusedContainerColor = Color(0xFFF1F5F9),
-                        focusedBorderColor = Color.Transparent,
-                        unfocusedBorderColor = Color.Transparent
-                    ),
-                    trailingIcon = {
-                        Row(modifier = Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = { showAttachmentMenu = !showAttachmentMenu }) {
-                                Icon(Icons.Default.AttachFile, "Attach", tint = Color.Gray, modifier = Modifier.rotate(-45f))
-                            }
-                            IconButton(onClick = {
-                                showAttachmentMenu = false
-                                onCameraClick()
-                            }) {
-                                Icon(Icons.Default.CameraAlt, "Camera", tint = Color.Gray)
-                            }
-                        }
+                        .heightIn(min = 44.dp, max = 120.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .border(
+                            width = 1.dp,
+                            color = Color(0xFFDDE3EA),
+                            shape = RoundedCornerShape(24.dp)
+                        )
+                        .padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CompositionLocalProvider(LocalLayoutDirection provides textLayoutDirection) {
+                        BasicTextField(
+                            value = currentText,
+                            onValueChange = { if (isEditing) onEditMessageChange(it) else onMessageChange(it) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 16.dp, top = 10.dp, bottom = 10.dp),
+                            textStyle = LocalTextStyle.current.copy(
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                textDirection = TextDirection.Content
+                            ),
+                            cursorBrush = SolidColor(V0Emerald),
+                            decorationBox = { inner ->
+                                if (currentText.isEmpty()) {
+                                    Text(
+                                        text = "Message",
+                                        color = Color(0xFFADB5BD),
+                                        fontFamily = Poppins,
+                                        fontSize = 14.sp
+                                    )
+                                }
+                                inner()
+                            },
+                            maxLines = 5
+                        )
                     }
-                )
+
+                    // Attach icon
+                    IconButton(onClick = { showAttachmentMenu = !showAttachmentMenu }) {
+                        Icon(Icons.Default.AttachFile, "Attach", tint = Color(0xFF94A3B8), modifier = Modifier.rotate(-45f))
+                    }
+
+                    // Camera icon
+                    IconButton(onClick = { showAttachmentMenu = false; onCameraClick() }) {
+                        Icon(Icons.Default.CameraAlt, "Camera", tint = Color(0xFF94A3B8))
+                    }
+                }
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                // SEND BUTTON
+                // Send / Confirm button
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(44.dp)
                         .clip(CircleShape)
                         .background(V0Emerald)
                         .clickable { onSendClick() },
@@ -1194,9 +1581,7 @@ fun ChatInputBar(
                         imageVector = if (isEditing) Icons.Default.Check else Icons.AutoMirrored.Filled.Send,
                         contentDescription = "Send",
                         tint = Color.White,
-                        modifier = Modifier
-                            .size(20.dp)
-                            .padding(start = 2.dp, bottom = 2.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -1263,7 +1648,7 @@ fun DirectoryCoachCard(coach: UserModel, onClick: () -> Unit) {
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(coach.name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = V0TextDark)
+                Text(coach.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = V0TextDark)
                 Text(coach.specialty.ifEmpty { "Coach" }, fontSize = 14.sp, color = V0Emerald)
             }
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color.LightGray)
@@ -1319,7 +1704,7 @@ fun InboxChatCard(
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         // Use liveName for the main text
-                        Text(liveName, fontSize = 16.sp, fontWeight = if (myUnreadCount > 0) FontWeight.Bold else FontWeight.SemiBold, color = V0TextDark)
+                        Text(liveName, fontSize = 16.sp, fontWeight = if (myUnreadCount > 0) FontWeight.Bold else FontWeight.Bold, color = V0TextDark)
                         Spacer(modifier = Modifier.width(8.dp))
                         Surface(color = badgeColor.copy(alpha = 0.08f), shape = RoundedCornerShape(8.dp)) {
                             Text(badgeText, color = badgeColor, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
@@ -1362,13 +1747,11 @@ fun InboxChatCard(
         }
     }
 }
-
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun LazyItemScope.ChatMessageItem(
     msg: ChatMessage,
     isMe: Boolean,
-    otherUserName: String,
     timeStr: String,
     isSelectMode: Boolean,
     isSelected: Boolean,
@@ -1400,28 +1783,15 @@ fun LazyItemScope.ChatMessageItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
-                .padding(horizontal = 8.dp, vertical = 4.dp),
+                .padding(
+                    start = if (isMe) 0.dp else 6.dp,
+                    end = if (isMe) 12.dp else 0.dp,
+                    top = 4.dp,
+                    bottom = 4.dp
+                ),
             horizontalArrangement = if (isMe) Arrangement.End else Arrangement.Start,
             verticalAlignment = Alignment.Bottom
         ) {
-            // --- OTHER USER AVATAR ---
-            if (!isMe) {
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFCBD5E1)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = otherUserName.firstOrNull()?.toString() ?: "?",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-            }
 
             // --- MESSAGE CONTENT COLUMN ---
             Column(horizontalAlignment = if (isMe) Alignment.End else Alignment.Start) {
@@ -1434,22 +1804,14 @@ fun LazyItemScope.ChatMessageItem(
                     ),
                     color = bubbleColor,
                     shadowElevation = if (isSelected) 0.dp else 1.dp,
-                    modifier = Modifier.pointerInput(isSelectMode) {
+                    modifier = Modifier.pointerInput(isSelectMode, isSelected) {
                         detectTapGestures(
-                            onLongPress = {
-                                if (!isSelectMode) onLongClick()
-                            },
-                            onTap = {
-                                // FIX 5: Toggle logic (Select / Deselect)
-                                if (isSelectMode) {
-                                    onClick()
-                                }
-                            }
+                            onLongPress = { onLongClick() },
+                            onTap = { if (isSelectMode) onClick() }
                         )
                     }
                 ) {
                     Column {
-                        // 1. MEDIA SECTION
                         if (msg.mediaUrls.isNotEmpty()) {
                             MediaGrid(
                                 urls = msg.mediaUrls,
@@ -1457,19 +1819,18 @@ fun LazyItemScope.ChatMessageItem(
                                 onMediaClick = { clickedIndex ->
                                     if (isSelectMode) onClick() else onMediaClick(clickedIndex, msg)
                                 },
-                                onLongClick = {
-                                    if (!isSelectMode) onLongClick()
-                                }
+                                onLongClick = { onLongClick() }
                             )
                         }
 
-                        // 2. TEXT SECTION
                         if (msg.text.isNotEmpty()) {
+                            val isArabicText = isArabic(msg.text)
                             Text(
                                 text = msg.text,
                                 color = textColor,
-                                fontSize = 15.sp,
-                                fontFamily = Poppins,
+                                fontSize = 16.sp,
+                                fontFamily = if (isArabicText) Tajawal else Poppins,
+                                textAlign = if (isArabicText) TextAlign.End else TextAlign.Start,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                             )
                         }
@@ -1478,21 +1839,19 @@ fun LazyItemScope.ChatMessageItem(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                // --- FOOTER: EDITED TAG + TIME + STATUS ---
+                // --- FOOTER ---
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    // FIX 6: Show "Edited" text
                     if (msg.isEdited) {
-                        Text(text = "Edited • ", fontSize = 10.sp, fontStyle = FontStyle.Italic, color = V0TextGray, fontFamily = Poppins)
+                        Text("Edited • ", fontSize = 10.sp, fontStyle = FontStyle.Italic, color = V0TextGray, fontFamily = Poppins)
                     }
-
-                    Text(text = timeStr, fontSize = 10.sp, color = V0TextGray, fontFamily = Poppins)
+                    Text(timeStr, fontSize = 10.sp, color = V0TextGray, fontFamily = Poppins)
 
                     if (isMe) {
                         Spacer(modifier = Modifier.width(4.dp))
                         when (msg.status) {
-                            0 -> Icon(imageVector = Icons.Default.Check, contentDescription = "Sent", modifier = Modifier.size(13.dp), tint = Color.Gray)
-                            1 -> Icon(imageVector = Icons.Default.DoneAll, contentDescription = "Delivered", modifier = Modifier.size(13.dp), tint = Color.Gray)
-                            2 -> Icon(imageVector = Icons.Default.DoneAll, contentDescription = "Read", modifier = Modifier.size(13.dp), tint = Color(0xFF00B8D4))
+                            0 -> Icon(Icons.Default.Check, "Sent", modifier = Modifier.size(13.dp), tint = Color.Gray)
+                            1 -> Icon(Icons.Default.DoneAll, "Delivered", modifier = Modifier.size(13.dp), tint = Color.Gray)
+                            2 -> Icon(Icons.Default.DoneAll, "Read", modifier = Modifier.size(13.dp), tint = Color(0xFF00B8D4))
                         }
                     }
                 }
@@ -1501,71 +1860,50 @@ fun LazyItemScope.ChatMessageItem(
     }
 }
 @Composable
-fun TypingBubble(otherUserName: String) {
-    // Wrap it in AnimatedVisibility here so it smoothly expands in the list
+fun TypingBubble() {
     AnimatedVisibility(
         visible = true,
         enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
         exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut()
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 4.dp) // Slight padding so it doesn't touch the input bar
+                .padding(start = 0.dp, bottom = 6.dp),
+            contentAlignment = Alignment.BottomStart
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(0.85f),
-                horizontalArrangement = Arrangement.Start,
-                verticalAlignment = Alignment.Bottom
+            Surface(
+                shape = RoundedCornerShape(
+                    topStart = 16.dp,
+                    topEnd = 16.dp,
+                    bottomStart = 4.dp,
+                    bottomEnd = 16.dp
+                ),
+                color = Color(0xFFE2E8F0)
             ) {
-                // Avatar
-                Box(
-                    modifier = Modifier
-                        .size(28.dp) // Shrink avatar slightly from 32dp
-                        .clip(CircleShape)
-                        .background(Color(0xFFCBD5E1)),
-                    contentAlignment = Alignment.Center
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = otherUserName.firstOrNull()?.toString() ?: "?",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                // Bubble
-                Surface(
-                    shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 4.dp, bottomEnd = 16.dp),
-                    color = Color(0xFFE2E8F0)
-                ) {
-                    Row(
-                        // Reduced padding to make the bubble tighter and smaller
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val transition = rememberInfiniteTransition(label = "typing_anim")
-                        for (i in 0 until 3) {
-                            val yOffset by transition.animateFloat(
-                                initialValue = 0f,
-                                targetValue = -5f, // Slightly smaller bounce
-                                animationSpec = infiniteRepeatable(
-                                    animation = tween(durationMillis = 300, delayMillis = i * 150, easing = FastOutSlowInEasing),
-                                    repeatMode = RepeatMode.Reverse
-                                ),
-                                label = "dot_bounce"
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .size(5.dp) // Shrink dots from 6dp to 5dp
-                                    .offset(y = yOffset.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.Gray.copy(alpha = 0.7f))
-                            )
-                        }
+                    val transition = rememberInfiniteTransition(label = "typing_anim")
+                    for (i in 0 until 3) {
+                        val yOffset by transition.animateFloat(
+                            initialValue = 0f,
+                            targetValue = -5f,
+                            animationSpec = infiniteRepeatable(
+                                animation = tween(durationMillis = 300, delayMillis = i * 150, easing = FastOutSlowInEasing),
+                                repeatMode = RepeatMode.Reverse
+                            ),
+                            label = "dot_bounce"
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(5.dp)
+                                .offset(y = yOffset.dp)
+                                .clip(CircleShape)
+                                .background(Color.Gray.copy(alpha = 0.7f))
+                        )
                     }
                 }
             }
@@ -1662,34 +2000,35 @@ fun FullScreenMediaViewer(message: ChatMessage, initialIndex: Int, onDismiss: ()
 
         AnimatedVisibility(
             visible = isVisible,
-            enter = fadeIn(tween(300)) + scaleIn(initialScale = 0.8f, animationSpec = tween(300)),
-            exit = fadeOut(tween(200)) + scaleOut(targetScale = 0.8f, animationSpec = tween(200))
+            enter = fadeIn(tween(300)),
+            exit = fadeOut(tween(200))
         ) {
-            Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+            Box(modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black)) {
 
                 // 2. HorizontalPager for the classic left/right swipe gallery
-                androidx.compose.foundation.pager.HorizontalPager(
+                HorizontalPager(
                     state = pagerState,
                     modifier = Modifier.fillMaxSize(),
                     beyondViewportPageCount = 1
                 ) { page ->
                     val url = message.mediaUrls[page]
                     val isVideo = message.mediaTypes[page] == "video"
+                    val isFocused = pagerState.currentPage == page
 
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         if (isVideo) {
-                            ChatVideoPlayer(videoUrl = url, modifier = Modifier.fillMaxSize())
+                            // 2. Pass the focus state to the player
+                            ChatVideoPlayer(videoUrl = url, isFocused = isFocused, modifier = Modifier.fillMaxSize())
                         } else {
-                            // 👉 RIGHT HERE: Call your new helper component!
-                            // Make sure the package path matches where you saved ZoomableImage.kt
-                            com.example.coach360.utils.ZoomableImage(
+                            ZoomableImage(
                                 filePath = url,
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
                     }
                 }
-
                 // 3. Header Overlay
                 Row(
                     modifier = Modifier
@@ -1705,7 +2044,6 @@ fun FullScreenMediaViewer(message: ChatMessage, initialIndex: Int, onDismiss: ()
                     ) {
                         Icon(Icons.Default.Close, "Close", tint = Color.White)
                     }
-
                     // 4. Accurate numbering
                     Text(
                         text = "${pagerState.currentPage + 1} / ${message.mediaUrls.size}",
@@ -1713,7 +2051,6 @@ fun FullScreenMediaViewer(message: ChatMessage, initialIndex: Int, onDismiss: ()
                         fontFamily = Poppins,
                         fontWeight = FontWeight.Bold
                     )
-
                     IconButton(
                         onClick = {
                             downloadMediaToDevice(
@@ -1757,7 +2094,7 @@ fun UserSearchDialog(
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = { Text("Search by name...", fontFamily = Poppins, color = Color.Gray)},
+                    placeholder = { Text("Search by name", fontFamily = Poppins, color = Color.Gray)},
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp)
                 )
@@ -1947,14 +2284,16 @@ fun MediaGridItem(
             .components { add(VideoFrameDecoder.Factory()) }
             .build()
     }
+    val currentOnClick by rememberUpdatedState(onClick)
+    val currentOnLongClick by rememberUpdatedState(onLongClick)
 
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(4.dp))
             .pointerInput(Unit) {
                 detectTapGestures(
-                    onTap = { onClick() },
-                    onLongPress = { onLongClick() }
+                    onTap = { currentOnClick() },
+                    onLongPress = { currentOnLongClick() }
                 )
             },
         contentAlignment = Alignment.Center
@@ -1982,7 +2321,7 @@ fun MediaGridItem(
 }
 
 // ==========================
-// SECTION 6: Animations & Video Players
+// SECTION 7: Animations & Video Players
 // ==========================
 
 @Composable
@@ -1995,7 +2334,7 @@ fun StaggeredEnterAnimation(
         visible = visible,
         enter = fadeIn(
             animationSpec = tween(800, delayMillis = index * 100)
-        ) + androidx.compose.animation.slideInVertically(
+        ) + slideInVertically(
             initialOffsetY = { -100 },
             animationSpec = tween(800, delayMillis = index * 100)
         )
@@ -2003,10 +2342,9 @@ fun StaggeredEnterAnimation(
         content()
     }
 }
-
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-fun ChatVideoPlayer(videoUrl: String, modifier: Modifier) {
+fun ChatVideoPlayer(videoUrl: String, isFocused: Boolean, modifier: Modifier) {
     val context = LocalContext.current
     val exoPlayer = remember {
         val cache = VideoCache.getInstance(context)
@@ -2015,31 +2353,45 @@ fun ChatVideoPlayer(videoUrl: String, modifier: Modifier) {
             .setUpstreamDataSourceFactory(DefaultHttpDataSource.Factory())
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 
-        ExoPlayer.Builder(context).build().apply {
+        ExoPlayer.Builder(context)
+            .setSeekBackIncrementMs(5000)    // 5-second rewind
+            .setSeekForwardIncrementMs(5000) // 5-second fast-forward
+            .build().apply {
             val mediaItem = MediaItem.fromUri(videoUrl)
             setMediaSource(ProgressiveMediaSource.Factory(cacheDataSourceFactory).createMediaSource(mediaItem))
             prepare()
+        }
+    }
+    // 2. Automatically Play/Pause when swiping
+    LaunchedEffect(isFocused) {
+        if (isFocused) {
+            exoPlayer.play()
+        } else {
+            exoPlayer.pause()
+        }
+    }
+    // 3. Prevent memory leaks and background audio when the user closes the viewer
+    DisposableEffect(Unit) {
+        onDispose {
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                exoPlayer.release()
+            }
         }
     }
     AndroidView(
         factory = { ctx ->
             PlayerView(ctx).apply {
                 player = exoPlayer
-                // FIX: Enable the controller for Play/Pause/Scrubbing/Duration!
                 useController = true
                 setShowNextButton(false)
                 setShowPreviousButton(false)
-                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT // Don't crop videos!
-                layoutParams = FrameLayout.LayoutParams(
-                    MATCH_PARENT,
-                    MATCH_PARENT
-                )
+                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                layoutParams = FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
             }
         },
         modifier = modifier.background(Color.Black)
     )
 }
-
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun SilentVideoPlayer(

@@ -6,7 +6,7 @@ import android.content.pm.PackageManager
 import androidx.exifinterface.media.ExifInterface
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import com.example.coach360.base.BaseActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
@@ -56,6 +55,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.rememberAsyncImagePainter
 import com.example.coach360.R
 import com.example.coach360.data.gallery.ProgressPhotoEntity
+import com.example.coach360.ui.chat.GlobalCallUI
+import com.example.coach360.ui.components.AppTopBar
 import com.example.coach360.ui.components.BluePrimary
 import com.example.coach360.ui.components.LightGrayBg
 import com.example.coach360.ui.components.Poppins
@@ -67,7 +68,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class GalleryActivity : ComponentActivity() {
+class GalleryActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -78,7 +79,9 @@ class GalleryActivity : ComponentActivity() {
         }
 
         setContent {
-            GalleryScreen(onBack = { onBackPressedDispatcher.onBackPressed() })
+            GlobalCallUI {
+                GalleryScreen(onBack = { onBackPressedDispatcher.onBackPressed() })
+            }
         }
     }
 }
@@ -133,13 +136,7 @@ fun GalleryScreen(onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Body Progress", fontFamily = Poppins, fontWeight = FontWeight.Bold, color = TextDark) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = TextDark) }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
-            )
+            AppTopBar(title = "Weight Journey", onBack = onBack)
         },
         floatingActionButton = {
             FloatingActionButton(

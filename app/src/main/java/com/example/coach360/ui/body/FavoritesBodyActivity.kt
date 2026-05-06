@@ -1,7 +1,7 @@
 package com.example.coach360.ui.body
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import com.example.coach360.base.BaseActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,14 +17,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.coach360.data.body.Exercise
+import com.example.coach360.ui.chat.GlobalCallUI
+import com.example.coach360.ui.components.AppTopBar
 import com.example.coach360.ui.components.ExerciseCard
 import com.example.coach360.ui.components.Poppins
 
-class FavoritesActivity : ComponentActivity() {
+class FavoritesActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            FavoritesScreen(onBack = { finish() })
+            GlobalCallUI {
+                FavoritesScreen(onBack = { finish() })
+            }
         }
     }
 }
@@ -40,15 +44,7 @@ fun FavoritesScreen(onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Favorite Workouts", fontFamily = Poppins, fontWeight = FontWeight.Bold,) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
-            )
+            AppTopBar(title = "Favorite Workouts", onBack = onBack)
         },
         containerColor = Color(0xFFF8F9FB)
     ) { padding ->

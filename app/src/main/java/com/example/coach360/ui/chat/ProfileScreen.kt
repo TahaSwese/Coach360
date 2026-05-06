@@ -34,13 +34,13 @@ import kotlinx.coroutines.tasks.await
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CoachProfileScreen(
+fun ProfileScreen(
     coach: UserModel,
     onCloseClick: () -> Unit,
     onMessageClick: () -> Unit // NEW: Callback to open the chat
 ) {
     val currentUserUid = FirebaseAuth.getInstance().currentUser?.uid
-    var myRating by remember { mutableStateOf(0) }
+    var myRating by remember { mutableIntStateOf(0) }
     val firestore = FirebaseFirestore.getInstance()
 
     // Fetch my past rating if any
@@ -52,7 +52,7 @@ fun CoachProfileScreen(
                 if (doc.exists()) {
                     myRating = doc.getLong("rating")?.toInt() ?: 0
                 }
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 // Ignore failure
             }
         }

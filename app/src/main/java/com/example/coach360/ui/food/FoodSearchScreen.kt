@@ -3,7 +3,7 @@ package com.example.coach360.ui.food
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import com.example.coach360.base.BaseActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -49,9 +49,10 @@ import com.example.coach360.R
 import kotlinx.coroutines.flow.first
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.ui.text.style.TextDecoration
-import com.example.coach360.ui.components.NotoSansArabic
+import com.example.coach360.ui.chat.GlobalCallUI
+import com.example.coach360.ui.components.Tajawal
 
-class FoodSearchScreen : ComponentActivity() {
+class FoodSearchScreen : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         onBackPressedDispatcher.addCallback(this) {
@@ -65,6 +66,7 @@ class FoodSearchScreen : ComponentActivity() {
         val factory = FoodViewModelFactory(database.foodDao(), userStore)
 
         setContent {
+            GlobalCallUI {
             val viewModel: FoodViewModel = viewModel(factory = factory)
             val searchResults by viewModel.searchResults.collectAsState()
             val isLoading by viewModel.isLoading.collectAsState()
@@ -79,32 +81,39 @@ class FoodSearchScreen : ComponentActivity() {
                     userStore.setHasShownFoodWelcomePopup(true)
                 }
             }
+                FoodSearchScreenLayout(
+                    screenTitle = "Add Food",
+                    foodList = searchResults,
+                    isLoading = isLoading,
+                    onSearchTriggered = { query -> viewModel.searchFoods(query) },
+                    onNavigateBack = { onBackPressedDispatcher.onBackPressed() },
+                    onFavoriteClick = { food -> viewModel.toggleFavorite(food) },
+                    onAddClick = { },
+                    onOpenFavorites = {
+                        val intent = Intent(context, FavoriteFoodsActivity::class.java)
+                        context.startActivity(intent)
+                    },
+                    onConfirmAdd = { food, amount, isUnit ->
+                        viewModel.addFoodToLog(food, amount, isUnit)
+                    },
+                    onSaveFood = { food -> viewModel.saveOrUpdateFood(food) },
+                    onDeleteFood = { food -> viewModel.deleteFood(food) },
+                    onRestoreDefaults = { viewModel.restoreDefaultDatabase(context) }
+                )
 
-            FoodSearchScreenLayout(
-                screenTitle = "Add Food",
-                foodList = searchResults,
-                isLoading = isLoading,
-                onSearchTriggered = { query -> viewModel.searchFoods(query) },
-                onNavigateBack = { onBackPressedDispatcher.onBackPressed() },
-                onFavoriteClick = { food -> viewModel.toggleFavorite(food) },
-                onAddClick = { },
-                onOpenFavorites = {
-                    val intent = Intent(context, FavoriteFoodsActivity::class.java)
-                    context.startActivity(intent)
-                },
-                onConfirmAdd = { food, amount, isUnit ->
-                    viewModel.addFoodToLog(food, amount, isUnit)
-                },
-                onSaveFood = { food -> viewModel.saveOrUpdateFood(food) },
-                onDeleteFood = { food -> viewModel.deleteFood(food) },
-                onRestoreDefaults = { viewModel.restoreDefaultDatabase(context) }
-            )
             // The one-time welcome popup
             if (showWelcomePopup) {
                 AlertDialog(
-                    onDismissRequest = { showWelcomePopup = false }, // Allows dismissing by clicking outside
+                    onDismissRequest = {
+                        showWelcomePopup = false
+                    }, // Allows dismissing by clicking outside
                     title = { Text("قاعدة بيانات الطعام") },
-                    text = { Text("يمكنك الظعط على 🍗 لاضافة وجبتك الخاصة", fontFamily = NotoSansArabic) },
+                    text = {
+                        Text(
+                            "يمكنك الظعط على 🍗 لاضافة وجبتك الخاصة",
+                            fontFamily = Tajawal
+                        )
+                    },
                     confirmButton = {
                         TextButton(onClick = { showWelcomePopup = false }) {
                             Text("OK")
@@ -113,6 +122,7 @@ class FoodSearchScreen : ComponentActivity() {
                     containerColor = Color.White,
                     shape = RoundedCornerShape(16.dp)
                 )
+                }
             }
         }
     }
@@ -369,13 +379,13 @@ fun FoodRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = food.name, fontWeight = FontWeight.SemiBold, fontFamily = Poppins, color = Color.Black, fontSize = 18.sp)
+                Text(text = food.name, fontWeight = FontWeight.Bold, fontFamily = Poppins, color = Color.Black, fontSize = 18.sp)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "${food.calories.toInt()} kcal",
                         color = Color(0xFFE65100),
                         fontFamily = Poppins,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(

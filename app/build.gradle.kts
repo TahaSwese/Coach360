@@ -7,12 +7,14 @@ plugins {
 
 android {
     namespace = "com.example.coach360"
+    //noinspection GradleDependency
     compileSdk = 36
 
 
     defaultConfig {
         applicationId = "com.example.coach360"
         minSdk = 28
+        //noinspection OldTargetApi
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
@@ -51,51 +53,57 @@ kotlin {
     }
 }
 dependencies {
-    implementation(libs.androidx.navigation.compose)
-    implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.appcompat)
-    implementation(libs.material)
-    implementation(libs.androidx.activity)
-    implementation(libs.androidx.constraintlayout)
-    implementation(libs.lottie)
-    implementation(libs.android.lottie.compose)
-    implementation(libs.androidx.datastore.preferences)
-    implementation(libs.androidx.lifecycle.runtime.ktx)
-    implementation(libs.androidx.core.animation)
-    implementation(libs.androidx.material3)
-    implementation(libs.gson)
-    implementation(libs.androidx.runtime)
-    implementation(libs.material3)
-    implementation(libs.androidx.compose.material)
+    ksp(libs.androidx.room.compiler)
+
     implementation(platform(libs.androidx.compose.bom))
+    implementation(platform(libs.firebase.bom))
+
+    implementation(libs.android.lottie.compose)
+    implementation(libs.androidx.activity)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.compose.animation)
+    implementation(libs.androidx.compose.material)
+    implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
-    implementation(libs.androidx.compose.material.icons.extended)
-    implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.room.ktx)
-    implementation(libs.commons.codec)
-    implementation(libs.konfetti.compose)
-    implementation(libs.generativeai)
-    implementation(libs.coil.compose)
-    implementation(libs.coil.video)
+    implementation(libs.androidx.constraintlayout)
+    implementation(libs.androidx.core.animation)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.exifinterface)
+    implementation(libs.androidx.lifecycle.process)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)
-    implementation(libs.androidx.exifinterface)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.room.ktx)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.runtime)
     implementation(libs.androidx.work.runtime.ktx)
-    implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.auth)
-    implementation(libs.firebase.firestore)
-    implementation(libs.firebase.database)
-    implementation(libs.firebase.storage)
-    implementation(libs.firebase.analytics)
-    implementation(libs.androidx.lifecycle.process)
     implementation(libs.cloudinary.android)
-    implementation(libs.androidx.compose.animation)
-    ksp(libs.androidx.room.compiler)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.video)
+    implementation(libs.commons.codec)
+    implementation(libs.firebase.analytics)
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.database)
+    implementation(libs.firebase.firestore)
+    implementation(libs.firebase.storage)
+    implementation(libs.generativeai)
+    implementation(libs.gson)
+    implementation(libs.konfetti.compose)
+    implementation(libs.livekit.android)
+    implementation(libs.livekit.android.compose.components)
+    implementation(libs.lottie)
+    implementation(libs.material3)
+    implementation(libs.material)
+
     debugImplementation(libs.androidx.compose.ui.tooling)
-    testImplementation(libs.junit)
-    androidTestImplementation(libs.androidx.junit)
+
     androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(libs.androidx.junit)
+
+    testImplementation(libs.junit)
 }

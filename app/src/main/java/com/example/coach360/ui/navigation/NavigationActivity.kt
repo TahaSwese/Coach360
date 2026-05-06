@@ -1,15 +1,12 @@
 package com.example.coach360.ui.navigation
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import com.example.coach360.base.BaseActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -19,13 +16,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.coach360.R
-import com.example.coach360.ui.components.NavigationOptionCard // The component we made in Step 2
-import com.example.coach360.ui.components.NotoSansArabic
+import com.example.coach360.ui.chat.GlobalCallUI
+import com.example.coach360.ui.components.AppTopBar
+import com.example.coach360.ui.components.NavigationOptionCard
 import com.example.coach360.ui.components.Poppins
-import com.example.coach360.ui.components.Quicksand
-import com.example.coach360.utils.NavigationManager // The logic we made in Step 1
+import com.example.coach360.utils.NavigationManager
 
-class NavigationActivity : ComponentActivity() {
+class NavigationActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -36,7 +33,9 @@ class NavigationActivity : ComponentActivity() {
         }
 
         setContent {
-            NavigationScreen(onBack = { onBackPressedDispatcher.onBackPressed() })
+            GlobalCallUI {
+                NavigationScreen(onBack = { onBackPressedDispatcher.onBackPressed() })
+            }
         }
     }
 }
@@ -47,17 +46,9 @@ fun NavigationScreen(onBack: () -> Unit) {
     val context = LocalContext.current
 
     Scaffold(
-        containerColor = Color(0xFFF8F9FB), // Matches your app theme
+        containerColor = Color(0xFFF8F9FB),
         topBar = {
-            TopAppBar(
-                title = { Text("Nearby Locations", fontFamily = Poppins, fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
-            )
+            AppTopBar(title = "Nearby Locations", onBack = onBack)
         }
     ) { padding ->
         Column(
@@ -70,7 +61,7 @@ fun NavigationScreen(onBack: () -> Unit) {
         ) {
             Text(
                 "Explore Your Area",
-                fontFamily = Quicksand,
+                fontFamily = Poppins,
                 fontSize = 16.sp,
                 color = Color.Black,
                 fontWeight = FontWeight.Bold,

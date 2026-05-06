@@ -49,7 +49,6 @@ class ChatViewModel : ViewModel() {
     val currentMessageLimit = _currentMessageLimit.asStateFlow()
 
     private var currentChatId = ""
-
     init {
         if (currentUid.isNotEmpty()) {
             listenToInbox()
@@ -157,7 +156,6 @@ class ChatViewModel : ViewModel() {
 
     fun sendMessage(chatId: String, text: String, otherUid: String, otherUserName: String, myUserName: String) {
         if (text.isBlank() || currentUid.isEmpty()) return
-
         // Send a standard text message (no media)
         saveMessageToFirestore(
             chatId = chatId,
@@ -180,13 +178,10 @@ class ChatViewModel : ViewModel() {
     ) {
         // 1. Validation
         if (currentUid.isEmpty() || filePaths.isEmpty()) return
-
         viewModelScope.launch(Dispatchers.IO) {
             val uploadId = java.util.UUID.randomUUID().toString()
-
             // Calculate total size for meaningful progress tracking
             val totalBytes = filePaths.sumOf { File(it).length() }
-
             // 2. Add the placeholder message to the UI immediately
             val uploadMsg = UploadingMessage(
                 id = uploadId,
@@ -197,33 +192,27 @@ class ChatViewModel : ViewModel() {
                 totalBytes = totalBytes
             )
             _uploadingMessages.value += uploadMsg
-
             // Thread-safe map to track bytes sent per individual file
             val progressMap = java.util.concurrent.ConcurrentHashMap<String, Long>()
-
             // 3. Start the concurrent upload process
             val uploadedUrls = coroutineScope {
                 filePaths.map { path ->
                     async {
                         val file = File(path)
                         if (!file.exists()) return@async null
-
                         // Step A: Compress images locally to save user data and speed up upload
                         val finalPath = if (mediaType == "image") {
                             compressImageLocally(file)
                         } else {
                             file.absolutePath
                         }
-
                         // Step B: Upload to Cloudinary with real-time progress callback
                         val url = uploadFileToCloudinaryAsync(finalPath, mediaType, chatId) { bytes ->
                             // Update progress map for this specific file
                             progressMap[path] = bytes
-
                             // Sum up all currently uploading files in this batch
                             val currentTotal = progressMap.values.sum()
                             val calculatedProgress = currentTotal.toFloat() / totalBytes.toFloat()
-
                             // Update the UI state flow
                             _uploadingMessages.value = _uploadingMessages.value.map {
                                 if (it.id == uploadId) it.copy(
@@ -232,17 +221,14 @@ class ChatViewModel : ViewModel() {
                                 ) else it
                             }
                         }
-
                         // Step C: Cleanup temp compressed file
                         if (finalPath != file.absolutePath) {
                             try { File(finalPath).delete() } catch (_: Exception) {}
                         }
-
                         url // This returns the String URL to the 'async' block
                     }
                 }.awaitAll().filterNotNull() // Wait for EVERY file to finish or fail
             }
-
             // 4. All uploads finished - Save to Firestore
             if (uploadedUrls.isNotEmpty()) {
                 saveMessageToFirestore(
@@ -263,15 +249,12 @@ class ChatViewModel : ViewModel() {
 
     fun markMessagesAsRead(chatId: String, otherUid: String) {
         if (currentUid.isEmpty() || otherUid.isEmpty()) return
-
         // 1. Reset the unread counter on the Chat Room document
         try {
             firestore.collection("Chats").document(chatId).update("unreadCounts.$currentUid", 0)
         } catch (_: Exception) {}
-
         // 2. Find any messages sent by the OTHER person that I haven't read yet (status < 2)
         val unreadMsgs = _messages.value.filter { it.senderId == otherUid && it.status < 2 }
-
         // 3. Mark them all as Read (status = 2) in a batch
         if (unreadMsgs.isNotEmpty()) {
             val batch = firestore.batch()
@@ -347,7 +330,7 @@ class ChatViewModel : ViewModel() {
         batch.set(msgRef, newMessage)
 
         batch.commit().addOnSuccessListener {
-            roomRef.update("unreadCounts.$otherUid", com.google.firebase.firestore.FieldValue.increment(1))
+            roomRef.update("unreadCounts.$otherUid", FieldValue.increment(1))
         }
     }
 
@@ -422,10 +405,8 @@ class ChatViewModel : ViewModel() {
 
         // 1. Tell the cloud we are typing
         typingRef.setValue(true)
-
         // 2. Safety net: If the app crashes while typing, set to false
         typingRef.onDisconnect().setValue(false)
-
         // 3. Start the 1-second countdown to turn it off
         typingResetJob?.cancel() // Cancel the old timer if they typed another letter
         typingResetJob = viewModelScope.launch {
@@ -482,17 +463,16 @@ class ChatViewModel : ViewModel() {
         val firestore = FirebaseFirestore.getInstance()
         val batch = firestore.batch()
 
-        // 1. Update the message itself
         val msgRef = firestore.collection("Chats").document(chatId)
             .collection("Messages").document(messageId)
         batch.update(msgRef, mapOf("text" to newText.trim(), "isEdited" to true))
 
-        // 2. FIX 7: Update the parent "Chats" document so the Inbox sees it
         val roomRef = firestore.collection("Chats").document(chatId)
         batch.update(roomRef, "lastMessage", newText.trim())
 
         batch.commit()
     }
+
     fun closeChat() {
         messagesListener?.remove()
         statusListener?.remove()

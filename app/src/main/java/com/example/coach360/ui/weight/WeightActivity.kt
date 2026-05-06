@@ -3,7 +3,7 @@ package com.example.coach360.ui.weight
 import android.annotation.SuppressLint
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import com.example.coach360.base.BaseActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -55,8 +55,10 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 import com.example.coach360.R
+import com.example.coach360.ui.chat.GlobalCallUI
+import com.example.coach360.ui.components.AppTopBar
 
-class WeightActivity : ComponentActivity() {
+class WeightActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -72,54 +74,61 @@ class WeightActivity : ComponentActivity() {
         val factory = WeightViewModelFactory(userStore, db.dailyLogDao())
 
         setContent {
-            val viewModel: ViewModel = viewModel(factory = factory)
-            val weightViewModel = viewModel as WeightViewModel
+            GlobalCallUI {
+                val viewModel: ViewModel = viewModel(factory = factory)
+                val weightViewModel = viewModel as WeightViewModel
 
-            val userState by weightViewModel.userState.collectAsState()
-            val context = LocalContext.current
+                val userState by weightViewModel.userState.collectAsState()
+                val context = LocalContext.current
 
-            // 2. Effects State
-            var showCelebrationDialog by remember { mutableStateOf(false) }
-            var confettiState by remember { mutableStateOf<List<Party>>(emptyList()) }
+                // 2. Effects State
+                var showCelebrationDialog by remember { mutableStateOf(false) }
+                var confettiState by remember { mutableStateOf<List<Party>>(emptyList()) }
 
-            // 3. Event Listener
-            LaunchedEffect(true) {
-                weightViewModel.uiEvent.collect { event ->
-                    when(event) {
-                        is WeightUiEvent.ShowToast -> {
-                            Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
-                        }
-                        is WeightUiEvent.ShowCelebration -> {
-                            showCelebrationDialog = true
-                            confettiState = partyExplosion()
+                // 3. Event Listener
+                LaunchedEffect(true) {
+                    weightViewModel.uiEvent.collect { event ->
+                        when (event) {
+                            is WeightUiEvent.ShowToast -> {
+                                Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                            }
+
+                            is WeightUiEvent.ShowCelebration -> {
+                                showCelebrationDialog = true
+                                confettiState = partyExplosion()
+                            }
                         }
                     }
                 }
-            }
 
-            // 4. Auto-Clean Confetti
-            LaunchedEffect(confettiState) {
-                if (confettiState.isNotEmpty()) {
-                    delay(5000)
-                    confettiState = emptyList()
+                // 4. Auto-Clean Confetti
+                LaunchedEffect(confettiState) {
+                    if (confettiState.isNotEmpty()) {
+                        delay(5000)
+                        confettiState = emptyList()
+                    }
                 }
+                WeightScreenContent(
+                    userState = userState,
+                    confettiParties = confettiState,
+                    showDialog = showCelebrationDialog,
+                    onDismissDialog = { showCelebrationDialog = false },
+                    onBack = { onBackPressedDispatcher.onBackPressed() },
+                    onSetGoal = { weightViewModel.setGoalWeight(it) },
+                    onWeighIn = { weightViewModel.updateCurrentWeight(it) },
+                    onEndDay = {
+                        DayCycleManager.manualEndDay(
+                            context,
+                            userStore,
+                            db.dailyLogDao()
+                        )
+                    }
+                )
             }
-
-            WeightScreenContent(
-                userState = userState,
-                confettiParties = confettiState,
-                showDialog = showCelebrationDialog,
-                onDismissDialog = { showCelebrationDialog = false },
-                onBack = { onBackPressedDispatcher.onBackPressed() },
-                onSetGoal = { weightViewModel.setGoalWeight(it) },
-                onWeighIn = { weightViewModel.updateCurrentWeight(it) },
-                onEndDay = { DayCycleManager.manualEndDay(context, userStore, db.dailyLogDao()) }
-            )
         }
     }
 }
 
-// --- KONFETTI PRESET ---
 fun partyExplosion() : List<Party> {
     return listOf(
         Party(
@@ -157,17 +166,7 @@ fun WeightScreenContent(
         Scaffold(
             containerColor = Color(0xFFF4F6F9),
             topBar = {
-                CenterAlignedTopAppBar(
-                    title = { Text("Weight Journey", fontWeight = FontWeight.SemiBold) },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color(0xFFF4F6F9)
-                    )
-                )
+                AppTopBar(title = "Weight Journey", onBack = onBack)
             }
         ) { padding ->
             Column(
@@ -230,7 +229,7 @@ fun WeightScreenContent(
                 Spacer(modifier = Modifier.height(40.dp))
 
                 // ACTIONS SECTION
-                Text("Update Log", fontSize = 16.sp, color = Color.Gray, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.Start))
+                Text("Update Log", fontSize = 16.sp, color = Color.Gray, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Start))
                 Spacer(modifier = Modifier.height(16.dp))
 
                 ModernActionButton(
@@ -254,7 +253,7 @@ fun WeightScreenContent(
                 Spacer(modifier = Modifier.height(40.dp))
 
                 // === NEW SECTION: DAY MANAGEMENT ===
-                Text("Day Management", fontSize = 16.sp, color = Color.Gray, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.Start))
+                Text("Day Management", fontSize = 16.sp, color = Color.Gray, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Start))
 
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -372,7 +371,7 @@ fun WeightStatCard(
                         fontWeight = FontWeight.Bold,
                         color = Color.Blue
                     )
-                    Text(subText, color = accentColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(subText, color = accentColor, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

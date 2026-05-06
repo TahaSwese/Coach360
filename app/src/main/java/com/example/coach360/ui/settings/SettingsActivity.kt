@@ -6,13 +6,12 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import com.example.coach360.base.BaseActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.FormatColorText
@@ -35,93 +34,144 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.example.coach360.R
+import com.example.coach360.ui.chat.GlobalCallUI
+import com.example.coach360.ui.components.AppTopBar
+import com.example.coach360.ui.components.Tajawal
 import com.example.coach360.ui.components.Poppins
 import com.example.coach360.utils.UserData
 import com.example.coach360.utils.UserStore
 import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await // <-- THIS FIXES THE AWAIT() ERROR
+import kotlinx.coroutines.tasks.await
 
-class SettingsActivity : ComponentActivity() {
+class SettingsActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val userStore = UserStore(this)
         @Suppress("DEPRECATION")
         setContent {
-            SettingsScreen(
-                onBack = {
-                    finish()
-                    overridePendingTransition(R.anim.stay_still, R.anim.slide_out_right)
-                         },
-                onProfileClick = {
-                    startActivity(Intent(this, EditProfileActivity::class.java))
-                    overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
-                },
-                onNotificationClick = {
-                    startActivity(Intent(this, NotificationsActivity::class.java))
-                    overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
-                },
-                onSignOutClick = { onFailure ->
-                    val auth = FirebaseAuth.getInstance()
-                    val uid = auth.currentUser?.uid
+            GlobalCallUI {
+                SettingsScreen(
+                    onBack = {
+                        finish()
+                        overridePendingTransition(R.anim.stay_still, R.anim.slide_out_right)
+                    },
+                    onProfileClick = {
+                        startActivity(Intent(this, EditProfileActivity::class.java))
+                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+                    },
+                    onNotificationClick = {
+                        startActivity(Intent(this, NotificationsActivity::class.java))
+                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+                    },
+                    onSignOutClick = { onFailure ->
+                        val auth = FirebaseAuth.getInstance()
+                        val uid = auth.currentUser?.uid
 
-                    val signOutAction = {
-                        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                            try {
-                                // 1. THE ULTIMATE SAFETY NET: Wait up to 10s for offline cache to upload
-                                kotlinx.coroutines.withTimeout(10000) {
-                                    com.google.firebase.firestore.FirebaseFirestore.getInstance()
-                                        .waitForPendingWrites()
-                                        .await() // Now works perfectly because of the new import!
-                                }
+                        val signOutAction = {
+                            lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                                try {
+                                    // 1. Start the sync process asynchronously
+                                    val syncJob = async {
+                                        com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                                            .waitForPendingWrites()
+                                            .await()
+                                    }
 
-                                // 2. Safe to wipe local DB
-                                val db = com.example.coach360.database.AppDatabase.getDatabase(this@SettingsActivity)
-                                val sqliteDb = db.openHelper.writableDatabase
-                                sqliteDb.execSQL("DELETE FROM daily_logs")
-                                sqliteDb.execSQL("DELETE FROM food_logs")
-                                sqliteDb.execSQL("DELETE FROM favorite_exercises")
-                                sqliteDb.execSQL("DELETE FROM chef_archives")
-                                sqliteDb.execSQL("DELETE FROM progress_photos")
-                                sqliteDb.execSQL("UPDATE foods SET isFavorite = 0")
-                                sqliteDb.execSQL("DELETE FROM foods WHERE isCustom = 1")
+                                    // 2. The "Watchdog": Monitor connection while syncing
+                                    while (syncJob.isActive) {
+                                        if (!isInternetAvailable(this@SettingsActivity)) {
+                                            // If internet drops completely, cancel the sync immediately
+                                            syncJob.cancel(
+                                                java.util.concurrent.CancellationException(
+                                                    "Connection lost"
+                                                )
+                                            )
+                                            break
+                                        }
+                                        kotlinx.coroutines.delay(1000) // Check every 1 second
+                                    }
 
-                                userStore.updateUserData { UserData() } // Wipe local memory
-                                auth.signOut() // Sign out
+                                    // 3. Wait for the sync to complete.
+                                    // If the Watchdog canceled it, this will throw an exception and jump to catch block.
+                                    syncJob.await()
 
-                                // 3. Navigate to Auth Screen
-                                launch(kotlinx.coroutines.Dispatchers.Main) {
-                                    val intent = Intent(this@SettingsActivity, com.example.coach360.ui.auth.AuthActivity::class.java)
-                                    intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                                    startActivity(intent)
-                                    overridePendingTransition(0, 0)
-                                    finish()
-                                }
-                            } catch (_: Exception) {
-                                // IF THE UPLOAD FAILS/TIMEOUTS: Abort Sign Out to protect data!
-                                launch(kotlinx.coroutines.Dispatchers.Main) {
-                                    onFailure() // This reaches back into the UI and resets the spinner!
-                                    Toast.makeText(
-                                        this@SettingsActivity,
-                                        "Sync incomplete! Connection lost. Please try again.",
-                                        Toast.LENGTH_LONG
-                                    ).show()
+                                    // ==========================================
+                                    // SUCCESS: Data is safely in the cloud
+                                    // ==========================================
+
+                                    val db =
+                                        com.example.coach360.database.AppDatabase.getDatabase(this@SettingsActivity)
+                                    val sqliteDb = db.openHelper.writableDatabase
+                                    sqliteDb.execSQL("DELETE FROM daily_logs")
+                                    sqliteDb.execSQL("DELETE FROM food_logs")
+                                    sqliteDb.execSQL("DELETE FROM favorite_exercises")
+                                    sqliteDb.execSQL("DELETE FROM chef_archives")
+                                    sqliteDb.execSQL("DELETE FROM progress_photos")
+                                    sqliteDb.execSQL("UPDATE foods SET isFavorite = 0")
+                                    sqliteDb.execSQL("DELETE FROM foods WHERE isCustom = 1")
+
+                                    // Wipe the ExoPlayer offline video cache!
+                                    try {
+                                        val videoCacheDir = java.io.File(
+                                            this@SettingsActivity.cacheDir,
+                                            "video_cache"
+                                        )
+                                        if (videoCacheDir.exists()) {
+                                            videoCacheDir.deleteRecursively()
+                                        }
+                                    } catch (e: Exception) {
+                                        e.printStackTrace()
+                                    }
+
+                                    userStore.updateUserData { UserData() } // Wipe local memory
+                                    auth.signOut() // Sign out
+
+                                    // Navigate to Auth Screen
+                                    launch(kotlinx.coroutines.Dispatchers.Main) {
+                                        val intent = Intent(
+                                            this@SettingsActivity,
+                                            com.example.coach360.ui.auth.AuthActivity::class.java
+                                        )
+                                        intent.flags =
+                                            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                                        startActivity(intent)
+                                        overridePendingTransition(0, 0)
+                                        finish()
+                                    }
+
+                                } catch (e: Exception) {
+                                    // ==========================================
+                                    // FAILED / DISCONNECTED: Abort Sign Out
+                                    // Local SQLite DB deletion is skipped, so data is saved!
+                                    // ==========================================
+                                    launch(kotlinx.coroutines.Dispatchers.Main) {
+                                        onFailure() // Re-enables the UI and stops the loading spinner
+                                        Toast.makeText(
+                                            this@SettingsActivity,
+                                            "Sync aborted! Connection lost. Your data is safely saved on this device.",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    }
                                 }
                             }
                         }
+
+                        if (uid != null) {
+                            // Tell RTDB we are offline when we log out
+                            com.google.firebase.database.FirebaseDatabase.getInstance()
+                                .getReference("status/$uid")
+                                .setValue(false)
+                                .addOnCompleteListener {
+                                    signOutAction()
+                                }
+                        } else {
+                            signOutAction()
+                        }
                     }
-                    if (uid != null) {
-                        // WE TELL RTDB WE ARE OFFLINE WHEN WE LOG OUT
-                        com.google.firebase.database.FirebaseDatabase.getInstance().getReference("status/$uid")
-                            .setValue(false)
-                            .addOnCompleteListener {
-                                signOutAction()
-                            }
-                    } else {
-                        signOutAction()
-                    }
-                }
-            )
+                )
+            }
         }
     }
     @Suppress("DEPRECATION")
@@ -145,24 +195,18 @@ class SettingsActivity : ComponentActivity() {
 
         Scaffold(
             topBar = {
-                TopAppBar(
-                    title = { Text("Settings", fontFamily = Poppins, fontWeight = FontWeight.Bold) },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
-                )
+                AppTopBar(title = "Settings", onBack = onBack)
             },
             containerColor = Color(0xFFF8F9FA)
         ) { padding ->
             Column(
                 modifier = Modifier.padding(padding).fillMaxSize().padding(24.dp)
             ) {
-                Text("Account", color = Color.Black, fontSize = 16.sp, fontFamily = Poppins, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 12.dp))
+                Text("Account", color = Color.Black, fontSize = 16.sp, fontFamily = Poppins, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 12.dp))
                 SettingsItem("Personal Information", "Edit Profile", Icons.Default.Person, onProfileClick)
                 Spacer(modifier = Modifier.height(16.dp))
 
-                Text("General", color = Color.Black, fontSize = 16.sp, fontFamily = Poppins, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 12.dp))
+                Text("General", color = Color.Black, fontSize = 16.sp, fontFamily = Poppins, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 12.dp))
                 SettingsItem("Notifications", "Reminders & Alerts", Icons.Default.Notifications, onNotificationClick)
                 Spacer(modifier = Modifier.height(10.dp))
                 SettingsItem("Languages", "Change App Display Language", Icons.Default.FormatColorText, onClick = { Toast.makeText(context, "Arabic coming soon!", Toast.LENGTH_SHORT).show() })
@@ -229,18 +273,19 @@ class SettingsActivity : ComponentActivity() {
         if (showNoInternetDialog) {
             AlertDialog(
                 onDismissRequest = { showNoInternetDialog = false },
-                title = { Text("Internet Required", fontFamily = Poppins, fontWeight = FontWeight.Bold) },
+                title = { Text("لا يوجد اتصال", fontFamily = Tajawal, fontWeight = FontWeight.Bold) },
                 text = {
                     Text(
-                        "Please connect to the internet to safely back up your data before signing out.",
-                        fontFamily = Poppins
+                        "لا يمكنك تسجيل الخروج\nيجب ان يكون لديك اتصال بالانترنت لتتمكن من تسجيل الخروج وحفظ بياناتك",
+                        fontFamily = Tajawal,
+                        fontWeight = FontWeight.Bold
                     )
                 },
                 confirmButton = {
                     TextButton(
                         onClick = { showNoInternetDialog = false }
                     ) {
-                        Text("Ok", fontFamily = Poppins, fontWeight = FontWeight.Bold)
+                        Text("موافق", fontFamily = Tajawal, fontWeight = FontWeight.Bold)
                     }
                 },
                 containerColor = Color.White,

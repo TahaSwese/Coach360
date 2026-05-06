@@ -4,7 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Paint
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import com.example.coach360.base.BaseActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
@@ -51,6 +50,8 @@ import com.example.coach360.database.AppDatabase
 import com.example.coach360.ui.about.AboutActivity
 import com.example.coach360.ui.ai.ChefActivity
 import com.example.coach360.ui.chat.ChatScreen
+import com.example.coach360.ui.chat.GlobalCallUI
+import com.example.coach360.ui.components.AppTopBar
 import com.example.coach360.ui.components.BottomNavScreen
 import com.example.coach360.ui.components.MainBottomBar
 import com.example.coach360.ui.components.Poppins
@@ -75,7 +76,7 @@ object ReportsUIState {
     val collapsedDates = mutableSetOf<String>()
 }
 
-class ReportsActivity : ComponentActivity() {
+class ReportsActivity : BaseActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -87,308 +88,361 @@ class ReportsActivity : ComponentActivity() {
         @Suppress("DEPRECATION")
 
         setContent {
-            val context = LocalContext.current
-            val userData by userStore.userFlow.collectAsState(initial = com.example.coach360.utils.UserData())
+            GlobalCallUI {
+                val context = LocalContext.current
+                val userData by userStore.userFlow.collectAsState(initial = com.example.coach360.utils.UserData())
 
-            // --- NAVIGATION LOGIC ---
-            fun navToHome() {
-                val intent = Intent(context, MainActivity::class.java)
-                intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                context.startActivity(intent)
-                (context as? ComponentActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
-            }
-            fun navToChef() {
-                val intent = Intent(context, ChefActivity::class.java)
-                intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                context.startActivity(intent)
-                overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
-            }
-            fun navToAbout() {
-                val intent = Intent(context, AboutActivity::class.java)
-                intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                context.startActivity(intent)
-                (context as? ComponentActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
-            }
-            fun navToCoaches() {
-                val intent = Intent(context, ChatScreen::class.java)
-                intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                startActivity(intent)
-                overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
-            }
-            fun navToReports() { /* Already Here */ }
-
-            // --- HANDLE SYSTEM BACK BUTTON ---
-            BackHandler {
-                navToHome()
-            }
-
-            // TABS STATE
-            var selectedTab by remember { mutableIntStateOf(0) }
-            val tabs = listOf("Calories", "Weight", "Macros")
-
-            // Data State for DATABASE logs
-            var dbDailyLogs by remember { mutableStateOf<List<DailyLogEntity>>(emptyList()) }
-            var allFoodHistory by remember { mutableStateOf<List<FoodLogEntry>>(emptyList()) }
-            var selectedRange by remember { mutableStateOf(DateRange.Week) }
-
-            // Load data from DB (History)
-            LaunchedEffect(Unit) {
-                withContext(Dispatchers.IO) {
-                    dbDailyLogs = logDao.getAllLogs() // Keep raw DB logs separate
-                    allFoodHistory = foodDao.getAllFoodLogs().sortedByDescending { it.date }
-                }
-            }
-
-            // 3. MERGING LOGIC: Combine DB History + Live UserStore Data
-            val allDailyLogs = remember(dbDailyLogs, userData) {
-                val todayDate = LocalDate.now().toString()
-
-                // A. Get existing saved data for today (if any)
-                val todayInDb = dbDailyLogs.find { it.date == todayDate }
-
-                // B. Calculate Total Values (DB + Live Store)
-                val totalCalories = (todayInDb?.calories ?: 0) + userData.consumedCalories
-                val totalProtein = (todayInDb?.protein ?: 0.0) + userData.consumedProtein
-                val totalCarbs = (todayInDb?.carbs ?: 0.0) + userData.consumedCarbs
-                val totalFats = (todayInDb?.fats ?: 0.0) + userData.consumedFats
-
-                // C. Weight Logic
-                val currentWeight = if (userData.weight > 0.1) userData.weight else (todayInDb?.weight ?: 0.0)
-
-                // D. Create the "Synthetic" Today Entry
-                val liveTodayLog = DailyLogEntity(
-                    date = todayDate,
-                    weight = currentWeight,
-                    calories = totalCalories,
-                    protein = totalProtein,
-                    carbs = totalCarbs,
-                    fats = totalFats
-                )
-
-                // E. Return List: (History without Today) + (Live Today)
-                val history = dbDailyLogs.filter { it.date != todayDate }
-                (history + liveTodayLog).sortedBy { it.date }
-            }
-
-            // --- FILTERING LOGIC ---
-            val limitDate = remember(selectedRange) {
-                if (selectedRange == DateRange.All) LocalDate.MIN
-                else LocalDate.now().minusDays(selectedRange.daysBack.toLong())
-            }
-
-            val displayedCharts = remember(allDailyLogs, limitDate) {
-                if (selectedRange == DateRange.Today) {
-                    val today = LocalDate.now().toString()
-                    allDailyLogs.filter { it.date == today }
-                } else {
-                    allDailyLogs.filter {
-                        try {
-                            val logDate = LocalDate.parse(it.date)
-                            !logDate.isBefore(limitDate)
-                        } catch (_: Exception) { false }
-                    }
-                }
-            }
-
-            val displayedFoods = remember(allFoodHistory, limitDate) {
-                if (selectedRange == DateRange.Today) {
-                    val today = LocalDate.now().toString()
-                    allFoodHistory.filter { it.date == today }
-                } else {
-                    allFoodHistory.filter {
-                        try {
-                            val logDate = LocalDate.parse(it.date)
-                            !logDate.isBefore(limitDate)
-                        } catch (_: Exception) { false }
-                    }
-                }
-            }
-
-            Scaffold(
-                containerColor = Color(0xFFF2F5F8),
-                topBar = {
-                    TopAppBar(
-                        title = { Text("Reports", fontFamily = Poppins, fontWeight = FontWeight.Bold,fontSize = 20.sp) },
-                        navigationIcon = {
-                            IconButton(onClick = { navToHome() }) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
-                            }
-                        },
-                        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                // --- NAVIGATION LOGIC ---
+                fun navToHome() {
+                    val intent = Intent(context, MainActivity::class.java)
+                    intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    context.startActivity(intent)
+                    (context as? BaseActivity)?.overridePendingTransition(
+                        R.anim.fade_in,
+                        R.anim.fade_out
                     )
-                },
-                contentWindowInsets = WindowInsets.safeDrawing,
-                bottomBar = {
-                    Box(modifier = Modifier.navigationBarsPadding()) {
-                        MainBottomBar(
-                            currentScreen = BottomNavScreen.REPORTS,
-                            onHomeClick = { navToHome() },
-                            onReportsClick = { navToReports() },
-                            onChefClick = { navToChef() },
-                            onCoachesClick = { navToCoaches() },
-                            onAboutClick = { navToAbout() }
-                        )
+                }
+
+                fun navToChef() {
+                    val intent = Intent(context, ChefActivity::class.java)
+                    intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    context.startActivity(intent)
+                    overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+                }
+
+                fun navToAbout() {
+                    val intent = Intent(context, AboutActivity::class.java)
+                    intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    context.startActivity(intent)
+                    (context as? BaseActivity)?.overridePendingTransition(
+                        R.anim.fade_in,
+                        R.anim.fade_out
+                    )
+                }
+
+                fun navToCoaches() {
+                    val intent = Intent(context, ChatScreen::class.java)
+                    intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    startActivity(intent)
+                    overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+                }
+
+                fun navToReports() { /* Already Here */
+                }
+
+                // --- HANDLE SYSTEM BACK BUTTON ---
+                BackHandler {
+                    navToHome()
+                }
+
+                // TABS STATE
+                var selectedTab by remember { mutableIntStateOf(0) }
+                val tabs = listOf("Calories", "Weight", "Macros")
+
+                // Data State for DATABASE logs
+                var dbDailyLogs by remember { mutableStateOf<List<DailyLogEntity>>(emptyList()) }
+                var allFoodHistory by remember { mutableStateOf<List<FoodLogEntry>>(emptyList()) }
+                var selectedRange by remember { mutableStateOf(DateRange.Week) }
+
+                // Load data from DB (History)
+                LaunchedEffect(Unit) {
+                    withContext(Dispatchers.IO) {
+                        dbDailyLogs = logDao.getAllLogs() // Keep raw DB logs separate
+                        allFoodHistory = foodDao.getAllFoodLogs().sortedByDescending { it.date }
                     }
                 }
-            ) { paddingValues ->
-                Column(
-                    modifier = Modifier
-                        .padding(paddingValues)
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                ) {
 
-                    if (selectedTab != 2) {
-                        TimeRangeSelector(selectedRange) { selectedRange = it }
+                // 3. MERGING LOGIC: Combine DB History + Live UserStore Data
+                val allDailyLogs = remember(dbDailyLogs, userData) {
+                    val todayDate = LocalDate.now().toString()
+
+                    // A. Get existing saved data for today (if any)
+                    val todayInDb = dbDailyLogs.find { it.date == todayDate }
+
+                    // B. Calculate Total Values (DB + Live Store)
+                    val totalCalories = (todayInDb?.calories ?: 0) + userData.consumedCalories
+                    val totalProtein = (todayInDb?.protein ?: 0.0) + userData.consumedProtein
+                    val totalCarbs = (todayInDb?.carbs ?: 0.0) + userData.consumedCarbs
+                    val totalFats = (todayInDb?.fats ?: 0.0) + userData.consumedFats
+
+                    // C. Weight Logic
+                    val currentWeight =
+                        if (userData.weight > 0.1) userData.weight else (todayInDb?.weight ?: 0.0)
+
+                    // D. Create the "Synthetic" Today Entry
+                    val liveTodayLog = DailyLogEntity(
+                        date = todayDate,
+                        weight = currentWeight,
+                        calories = totalCalories,
+                        protein = totalProtein,
+                        carbs = totalCarbs,
+                        fats = totalFats
+                    )
+
+                    // E. Return List: (History without Today) + (Live Today)
+                    val history = dbDailyLogs.filter { it.date != todayDate }
+                    (history + liveTodayLog).sortedBy { it.date }
+                }
+
+                // --- FILTERING LOGIC ---
+                val limitDate = remember(selectedRange) {
+                    if (selectedRange == DateRange.All) LocalDate.MIN
+                    else LocalDate.now().minusDays(selectedRange.daysBack.toLong())
+                }
+
+                val displayedCharts = remember(allDailyLogs, limitDate) {
+                    if (selectedRange == DateRange.Today) {
+                        val today = LocalDate.now().toString()
+                        allDailyLogs.filter { it.date == today }
+                    } else {
+                        allDailyLogs.filter {
+                            try {
+                                val logDate = LocalDate.parse(it.date)
+                                !logDate.isBefore(limitDate)
+                            } catch (_: Exception) {
+                                false
+                            }
+                        }
                     }
+                }
 
-                    // Custom TabRow
-                    TabRow(
-                        selectedTabIndex = selectedTab,
-                        containerColor = Color.White,
-                        contentColor = Color(0xFF1976D2),
-                        indicator = { tabPositions ->
-                            TabRowDefaults.Indicator(
-                                modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                                color = Color(0xFF1976D2),
-                                height = 3.dp
+                val displayedFoods = remember(allFoodHistory, limitDate) {
+                    if (selectedRange == DateRange.Today) {
+                        val today = LocalDate.now().toString()
+                        allFoodHistory.filter { it.date == today }
+                    } else {
+                        allFoodHistory.filter {
+                            try {
+                                val logDate = LocalDate.parse(it.date)
+                                !logDate.isBefore(limitDate)
+                            } catch (_: Exception) {
+                                false
+                            }
+                        }
+                    }
+                }
+
+                Scaffold(
+                    containerColor = Color(0xFFF2F5F8),
+                    topBar = {
+                        AppTopBar(title = "Reports", onBack = { navToHome() })
+                    },
+                    contentWindowInsets = WindowInsets.safeDrawing,
+                    bottomBar = {
+                        Box(modifier = Modifier.navigationBarsPadding()) {
+                            MainBottomBar(
+                                currentScreen = BottomNavScreen.REPORTS,
+                                onHomeClick = { navToHome() },
+                                onReportsClick = { navToReports() },
+                                onChefClick = { navToChef() },
+                                onCoachesClick = { navToCoaches() },
+                                onAboutClick = { navToAbout() }
                             )
                         }
-                    ) {
-                        tabs.forEachIndexed { index, title ->
-                            Tab(
-                                selected = selectedTab == index,
-                                onClick = { selectedTab = index },
-                                text = { Text(title, fontFamily = Poppins, fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Medium) },
-                                unselectedContentColor = Color.Gray,
-                                selectedContentColor = Color(0xFF1976D2)
-                            )
-                        }
                     }
-
+                ) { paddingValues ->
                     Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(20.dp)
+                        modifier = Modifier
+                            .padding(paddingValues)
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
                     ) {
-                        when (selectedTab) {
-                            0 -> { // CALORIES TAB
-                                ChartCard(title = "Calorie Intake Log", subtitle = selectedRange.label) {
-                                    if (displayedCharts.isEmpty()) {
-                                        EmptyState("No logs available")
-                                    } else {
-                                        ModernCalorieBarChart(displayedCharts)
-                                    }
-                                }
-                                
-                                if (displayedCharts.isNotEmpty()) {
-                                    SummaryStatsCalories(displayedCharts)
-                                }
 
-                                Spacer(modifier = Modifier.height(10.dp))
+                        if (selectedTab != 2) {
+                            TimeRangeSelector(selectedRange) { selectedRange = it }
+                        }
 
-                                Text(
-                                    text = "Food History",
-                                    fontFamily = Poppins,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp,
-                                    color = Color.Black
+                        // Custom TabRow
+                        TabRow(
+                            selectedTabIndex = selectedTab,
+                            containerColor = Color.White,
+                            contentColor = Color(0xFF1976D2),
+                            indicator = { tabPositions ->
+                                TabRowDefaults.Indicator(
+                                    modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
+                                    color = Color(0xFF1976D2),
+                                    height = 3.dp
                                 )
-
-                                if (displayedFoods.isEmpty()) {
-                                    EmptyState("No foods recorded for this period")
-                                } else {
-                                    FoodHistoryList(displayedFoods)
-                                }
                             }
-                            1 -> { // WEIGHT TAB
-                                ChartCard(title = "Weight Log", subtitle = selectedRange.label) {
-                                    if (displayedCharts.isEmpty()) {
-                                        EmptyState("No weight data available")
-                                    } else {
-                                        ModernWeightLineChart(displayedCharts)
-                                    }
-                                }
-
-                                if (displayedCharts.isNotEmpty()) {
-                                    SummaryStatsWeight(displayedCharts)
-                                }
-                            }
-                            2 -> { // MACROS TAB
-                                // 1. Calculate Valid Dates (Today, Yesterday, and any day with food logged)
-                                val validDates = remember(allDailyLogs) {
-                                    val today = LocalDate.now()
-                                    val yesterday = today.minusDays(1)
-                                    val logsDates = allDailyLogs
-                                        .filter { it.carbs > 0 || it.protein > 0 || it.fats > 0 }
-                                        .mapNotNull {
-                                            try { LocalDate.parse(it.date) } catch(_: Exception) { null }
-                                        }
-
-                                    (logsDates + listOf(today, yesterday)).distinct().sortedDescending()
-                                }
-
-                                var currentDateIndex by remember { mutableIntStateOf(0) }
-                                val macroSelectedDate = validDates.getOrElse(currentDateIndex) { LocalDate.now() }
-
-                                val dateStr = when (macroSelectedDate) {
-                                    LocalDate.now() -> "Today"
-                                    LocalDate.now().minusDays(1) -> "Yesterday"
-                                    else -> macroSelectedDate.format(DateTimeFormatter.ofPattern("MMM dd, yyyy", Locale.getDefault()))
-                                }
-
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = Color.White,
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 8.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        IconButton(
-                                            onClick = { currentDateIndex++ },
-                                            enabled = currentDateIndex < validDates.size - 1
-                                        ) {
-                                            Icon(
-                                                Icons.Default.KeyboardArrowLeft,
-                                                contentDescription = "Previous Day",
-                                                tint = if (currentDateIndex < validDates.size - 1) Color.Gray else Color.LightGray
-                                            )
-                                        }
-
-                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                Text("Day View", color = Color.Gray, fontSize = 12.sp, fontFamily = Poppins)
-                                                Spacer(modifier = Modifier.width(4.dp))
-                                                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(14.dp))
-                                            }
-                                            Text(dateStr, fontWeight = FontWeight.Bold, fontSize = 16.sp, fontFamily = Poppins, color = Color.Black)
-                                        }
-
-                                        IconButton(
-                                            onClick = { currentDateIndex-- },
-                                            enabled = currentDateIndex > 0
-                                        ) {
-                                            Icon(
-                                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                                contentDescription = "Next Day",
-                                                tint = if (currentDateIndex > 0) Color.Gray else Color.LightGray
-                                            )
-                                        }
-                                    }
-                                }
-
-                                val logForDate = allDailyLogs.find { it.date == macroSelectedDate.toString() }
-                                if (logForDate != null && (logForDate.carbs > 0 || logForDate.protein > 0 || logForDate.fats > 0)) {
-                                    MacrosPieChartTab(logForDate)
-                                } else {
-                                    EmptyState("No macro data available for $dateStr")
-                                }
+                        ) {
+                            tabs.forEachIndexed { index, title ->
+                                Tab(
+                                    selected = selectedTab == index,
+                                    onClick = { selectedTab = index },
+                                    text = {
+                                        Text(
+                                            title,
+                                            fontFamily = Poppins,
+                                            fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Medium
+                                        )
+                                    },
+                                    unselectedContentColor = Color.Gray,
+                                    selectedContentColor = Color(0xFF1976D2)
+                                )
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(30.dp))
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(20.dp)
+                        ) {
+                            when (selectedTab) {
+                                0 -> { // CALORIES TAB
+                                    ChartCard(
+                                        title = "Calorie Intake Log",
+                                        subtitle = selectedRange.label
+                                    ) {
+                                        if (displayedCharts.isEmpty()) {
+                                            EmptyState("No logs available")
+                                        } else {
+                                            ModernCalorieBarChart(displayedCharts)
+                                        }
+                                    }
+
+                                    if (displayedCharts.isNotEmpty()) {
+                                        SummaryStatsCalories(displayedCharts)
+                                    }
+
+                                    Spacer(modifier = Modifier.height(10.dp))
+
+                                    Text(
+                                        text = "Food History",
+                                        fontFamily = Poppins,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 18.sp,
+                                        color = Color.Black
+                                    )
+
+                                    if (displayedFoods.isEmpty()) {
+                                        EmptyState("No foods recorded for this period")
+                                    } else {
+                                        FoodHistoryList(displayedFoods)
+                                    }
+                                }
+
+                                1 -> { // WEIGHT TAB
+                                    ChartCard(
+                                        title = "Weight Log",
+                                        subtitle = selectedRange.label
+                                    ) {
+                                        if (displayedCharts.isEmpty()) {
+                                            EmptyState("No weight data available")
+                                        } else {
+                                            ModernWeightLineChart(displayedCharts)
+                                        }
+                                    }
+
+                                    if (displayedCharts.isNotEmpty()) {
+                                        SummaryStatsWeight(displayedCharts)
+                                    }
+                                }
+
+                                2 -> { // MACROS TAB
+                                    // 1. Calculate Valid Dates (Today, Yesterday, and any day with food logged)
+                                    val validDates = remember(allDailyLogs) {
+                                        val today = LocalDate.now()
+                                        val yesterday = today.minusDays(1)
+                                        val logsDates = allDailyLogs
+                                            .filter { it.carbs > 0 || it.protein > 0 || it.fats > 0 }
+                                            .mapNotNull {
+                                                try {
+                                                    LocalDate.parse(it.date)
+                                                } catch (_: Exception) {
+                                                    null
+                                                }
+                                            }
+
+                                        (logsDates + listOf(today, yesterday)).distinct()
+                                            .sortedDescending()
+                                    }
+
+                                    var currentDateIndex by remember { mutableIntStateOf(0) }
+                                    val macroSelectedDate =
+                                        validDates.getOrElse(currentDateIndex) { LocalDate.now() }
+
+                                    val dateStr = when (macroSelectedDate) {
+                                        LocalDate.now() -> "Today"
+                                        LocalDate.now().minusDays(1) -> "Yesterday"
+                                        else -> macroSelectedDate.format(
+                                            DateTimeFormatter.ofPattern(
+                                                "MMM dd, yyyy",
+                                                Locale.getDefault()
+                                            )
+                                        )
+                                    }
+
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = Color.White,
+                                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth()
+                                                .padding(vertical = 12.dp, horizontal = 8.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            IconButton(
+                                                onClick = { currentDateIndex++ },
+                                                enabled = currentDateIndex < validDates.size - 1
+                                            ) {
+                                                Icon(
+                                                    Icons.Default.KeyboardArrowLeft,
+                                                    contentDescription = "Previous Day",
+                                                    tint = if (currentDateIndex < validDates.size - 1) Color.Gray else Color.LightGray
+                                                )
+                                            }
+
+                                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    Text(
+                                                        "Day View",
+                                                        color = Color.Gray,
+                                                        fontSize = 12.sp,
+                                                        fontFamily = Poppins
+                                                    )
+                                                    Spacer(modifier = Modifier.width(4.dp))
+                                                    Icon(
+                                                        Icons.Default.KeyboardArrowDown,
+                                                        contentDescription = null,
+                                                        tint = Color.Gray,
+                                                        modifier = Modifier.size(14.dp)
+                                                    )
+                                                }
+                                                Text(
+                                                    dateStr,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 16.sp,
+                                                    fontFamily = Poppins,
+                                                    color = Color.Black
+                                                )
+                                            }
+
+                                            IconButton(
+                                                onClick = { currentDateIndex-- },
+                                                enabled = currentDateIndex > 0
+                                            ) {
+                                                Icon(
+                                                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                                    contentDescription = "Next Day",
+                                                    tint = if (currentDateIndex > 0) Color.Gray else Color.LightGray
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    val logForDate =
+                                        allDailyLogs.find { it.date == macroSelectedDate.toString() }
+                                    if (logForDate != null && (logForDate.carbs > 0 || logForDate.protein > 0 || logForDate.fats > 0)) {
+                                        MacrosPieChartTab(logForDate)
+                                    } else {
+                                        EmptyState("No macro data available for $dateStr")
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(30.dp))
+                        }
                     }
                 }
             }
@@ -985,7 +1039,7 @@ fun TimeRangeSelector(selectedRange: DateRange, onRangeSelected: (DateRange) -> 
                     color = txtColor,
                     fontSize = 13.sp,
                     fontFamily = Poppins,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Bold
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))

@@ -3,7 +3,7 @@ package com.example.coach360.ui.welcome
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import com.example.coach360.base.BaseActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -29,7 +29,7 @@ import com.example.coach360.utils.UserStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-class WelcomeFour : ComponentActivity() {
+class WelcomeFour : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -102,7 +102,7 @@ class WelcomeFour : ComponentActivity() {
                     color = Color.Gray,
                     fontSize = 12.sp,
                     fontFamily = Poppins,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Bold
                 )
 
                 // --- Logo ---

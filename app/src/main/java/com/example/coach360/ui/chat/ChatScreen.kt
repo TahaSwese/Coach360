@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import com.example.coach360.base.BaseActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -20,8 +20,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,12 +27,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -54,16 +49,26 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.example.coach360.data.models.ChatMessage
-import com.example.coach360.data.models.ChatRoom
 import com.example.coach360.utils.copyUriToFile
-import com.example.coach360.utils.isVideoUnder30Seconds
+import com.example.coach360.utils.checkVideoDuration
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
+import android.Manifest
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.FileProvider
+import com.example.coach360.utils.CallManager
 
 @Suppress("DEPRECATION")
 
-class ChatScreen : ComponentActivity() {
+class ChatScreen : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -71,30 +76,33 @@ class ChatScreen : ComponentActivity() {
 
         setContent {
             MaterialTheme {
-                var currentUserName by remember { mutableStateOf("User") }
-                var isCoach by remember { mutableStateOf(false) }
+                GlobalCallUI {
+                    var currentUserName by remember { mutableStateOf("User") }
+                    var isCoach by remember { mutableStateOf(false) }
 
-                LaunchedEffect(Unit) {
-                    val data = userStore.userFlow.first()
-                    currentUserName = data.username
-                    isCoach = data.role == "coach"
+                    LaunchedEffect(Unit) {
+                        val data = userStore.userFlow.first()
+                        currentUserName = data.username
+                        isCoach = data.role == "coach"
+                    }
+
+                    MainChatScreen(
+                        currentUserName = currentUserName,
+                        isCoach = isCoach,
+                        onBackClick = {
+                            val intent = Intent(this, MainActivity::class.java)
+                            intent.flags =
+                                Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                            startActivity(intent)
+                            overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+                            finish()
+                        },
+                        onNavigateHome = { nav(MainActivity::class.java) },
+                        onNavigateReports = { nav(ReportsActivity::class.java) },
+                        onNavigateAbout = { nav(AboutActivity::class.java) },
+                        onNavigateChef = { nav(ChefActivity::class.java) }
+                    )
                 }
-
-                CoachesScreen(
-                    currentUserName = currentUserName,
-                    isCoach = isCoach,
-                    onBackClick = {
-                        val intent = Intent(this, MainActivity::class.java)
-                        intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                        startActivity(intent)
-                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
-                        finish()
-                    },
-                    onNavigateHome = { nav(MainActivity::class.java) },
-                    onNavigateReports = { nav(ReportsActivity::class.java) },
-                    onNavigateAbout = { nav(AboutActivity::class.java) },
-                    onNavigateChef = { nav(ChefActivity::class.java) }
-                )
             }
         }
     }
@@ -112,7 +120,7 @@ class ChatScreen : ComponentActivity() {
 // ==============================================
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CoachesScreen(
+fun MainChatScreen(
     currentUserName: String,
     isCoach: Boolean,
     onBackClick: () -> Unit,
@@ -181,39 +189,10 @@ fun CoachesScreen(
         Scaffold(
             containerColor = V0Background,
             topBar = {
-                TopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = V0Surface),
-                    title = {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.offset(x = (-4).dp)) {
-                            Box(
-                                modifier = Modifier
-                                    .size(50.dp)
-                                    .clip(CircleShape)
-                                    .background(V0Emerald.copy(alpha = 0.1f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = "Messages", tint = V0Emerald)
-                            }
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column {
-                                Text("Messages",fontFamily = Poppins, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = V0TextDark)
-                                Text(if (isCoach) "Coach Dashboard" else "User Dashboard",fontFamily = Poppins, fontSize = 14.sp, color = V0TextGray)
-                            }
-                        }
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = onBackClick) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = V0TextDark)
-                        }
-                    },
-                    actions = {
-                        // User Search Icon (Only for regular users)
-                        if (!isCoach) {
-                            IconButton(onClick = { showUserSearchDialog = true }) {
-                                Icon(Icons.Default.PersonSearch, contentDescription = "Find Users", tint = BluePrimary, modifier = Modifier.scale(1.5f))
-                            }
-                        }
-                    }
+                ChatListTopBar(
+                    isCoach = isCoach,
+                    onBackClick = onBackClick,
+                    onSearchClick = { showUserSearchDialog = true }
                 )
             },
             contentWindowInsets = WindowInsets.safeDrawing,
@@ -234,7 +213,7 @@ fun CoachesScreen(
                 .fillMaxSize()
                 .padding(paddingValues)) {
 
-                // --- TOGGLE TABS (ONLY FOR COMMUNITY USERS) ---
+                // --- TOGGLE TABS (ONLY FOR USERS) ---
                 if (!isCoach) {
                     Row(
                         modifier = Modifier
@@ -270,7 +249,7 @@ fun CoachesScreen(
                     modifier = Modifier
                         .fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
-                    placeholder = { Text("Search...",fontFamily = Poppins, color = V0TextGray, fontSize = 14.sp) },
+                    placeholder = { Text("Search",fontFamily = Poppins, color = V0TextGray, fontSize = 14.sp) },
                     leadingIcon = { Icon(Icons.Default.Search, "Search", tint = V0TextGray) },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = V0Surface, unfocusedContainerColor = V0Surface,
@@ -339,12 +318,12 @@ fun CoachesScreen(
     if (selectedCoachProfile != null) {
         Dialog(
             onDismissRequest = { selectedCoachProfile = null },
-            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+            properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {
             Surface(modifier = Modifier
                 .fillMaxWidth(0.92f)
                 .fillMaxHeight(0.9f), shape = RoundedCornerShape(16.dp)) {
-                CoachProfileScreen(
+                ProfileScreen(
                     coach = selectedCoachProfile!!,
                     onCloseClick = { selectedCoachProfile = null },
                     onMessageClick = {
@@ -375,7 +354,7 @@ fun CoachesScreen(
     if (selectedUserProfile != null) {
         Dialog(
             onDismissRequest = { selectedUserProfile = null },
-            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+            properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {
             Surface(modifier = Modifier
                 .fillMaxWidth(0.92f)
@@ -397,7 +376,7 @@ fun CoachesScreen(
 }
 fun launchCamera(
     context: Context,
-    cameraLauncher: androidx.activity.result.ActivityResultLauncher<android.net.Uri>,
+    cameraLauncher: ActivityResultLauncher<Uri>,
     onFileCreated: (File) -> Unit
 ) {
     try {
@@ -410,7 +389,7 @@ fun launchCamera(
         onFileCreated(file)
 
         // 2. Get the Uri for the file using FileProvider
-        val uri = androidx.core.content.FileProvider.getUriForFile(
+        val uri = FileProvider.getUriForFile(
             context,
             "${context.packageName}.provider",
             file
@@ -418,7 +397,7 @@ fun launchCamera(
 
         // 3. Launch the camera
         cameraLauncher.launch(uri)
-    } catch (e: Exception) {
+    } catch (_: Exception) {
         Toast.makeText(context, "Could not create file for photo", Toast.LENGTH_SHORT).show()
     }
 }
@@ -439,14 +418,17 @@ fun LiveChatScreen(
     onBackClick: () -> Unit
 ) {
     val currentUid = FirebaseAuth.getInstance().currentUser?.uid ?: ""
-    val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
+    val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
-    // --- SELECTION & UI STATES ---
+    // ==========================================
+    // 1. UI & SELECTION STATES
+    // ==========================================
     var selectedIds by remember { mutableStateOf(setOf<String>()) }
     val isSelectMode by remember { derivedStateOf { selectedIds.isNotEmpty() } }
+    var showNoInternetDialog by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var hasUnseenMessages by remember { mutableStateOf(false) }
     var wasAtBottomBeforeUpdate by remember { mutableStateOf(true) }
@@ -457,14 +439,14 @@ fun LiveChatScreen(
     var messageToEdit by remember { mutableStateOf<ChatMessage?>(null) }
     var editMessageText by remember { mutableStateOf("") }
     var tempCameraFile by remember { mutableStateOf<File?>(null) }
-
-    // ViewModel States
+    // ==========================================
+    // 2. VIEWMODEL STATES
+    // ==========================================
     val messages by viewModel.messages.collectAsState()
     val isOtherUserOnline by viewModel.otherUserStatus.collectAsState()
     val isTyping by viewModel.isOtherUserTyping.collectAsState()
     val messageLimit by viewModel.currentMessageLimit.collectAsState()
     val uploadingMessages by viewModel.uploadingMessages.collectAsState()
-
 
     val areAllSelectedMine by remember(selectedIds, messages) {
         derivedStateOf {
@@ -473,24 +455,20 @@ fun LiveChatScreen(
         }
     }
 
-    // --- EFFECTS ---
+    // ==========================================
+    // 3. EFFECTS & LISTENERS
+    // ==========================================
     LaunchedEffect(chatId) {
         viewModel.listenToMessages(chatId)
         viewModel.listenToOtherUserOnlineStatus(otherUid)
         viewModel.listenToTypingStatus(chatId, otherUid)
         viewModel.markMessagesAsRead(chatId, otherUid)
     }
-    // ─── AUTO-SCROLL & BADGE LOGIC ──
 
-// Continuously track scroll position so we know where the user WAS
-// before each new message arrives.
     LaunchedEffect(Unit) {
         snapshotFlow { listState.firstVisibleItemIndex }
             .collect { index ->
-                // <= 1: covers index 0 (at bottom) and index 1
-                // (the brief shift that happens when a new item is inserted at 0)
                 wasAtBottomBeforeUpdate = (index <= 1)
-                // Auto-clear the badge when the user scrolls all the way down
                 if (index == 0) hasUnseenMessages = false
             }
     }
@@ -511,7 +489,6 @@ fun LiveChatScreen(
         }
     }
 
-    // Handle System Back Button
     BackHandler {
         if (isSelectMode) {
             selectedIds = emptySet()
@@ -521,18 +498,16 @@ fun LiveChatScreen(
         }
     }
 
-    // --- ATTACHMENT LAUNCHERS (Your existing logic kept intact) ---
-    val cameraLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.TakePicture()
-    ) { success ->
+    // ==========================================
+    // 4. ATTACHMENT LAUNCHERS
+    // ==========================================
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
         if (success && tempCameraFile != null) {
             viewModel.sendMediaMessages(chatId, listOf(tempCameraFile!!.absolutePath), "image", otherUid, otherUserName, myUserName)
         }
     }
 
-    val cameraPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
         if (isGranted) {
             launchCamera(context, cameraLauncher) { file -> tempCameraFile = file }
         } else {
@@ -540,46 +515,31 @@ fun LiveChatScreen(
         }
     }
 
-    val galleryImageLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia(maxItems = 20) // set your limit here
-    ) { uris ->
+    val galleryImageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(maxItems = 10)) { uris ->
         if (uris.isNotEmpty()) {
             val paths = uris.mapNotNull { copyUriToFile(context, it, "chat_img_", ".jpg") }
             viewModel.sendMediaMessages(chatId, paths, "image", otherUid, otherUserName, myUserName)
         }
     }
 
-    val galleryVideoLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia(maxItems = 10) // Set your limit here
-    ) { uris ->
+    val galleryVideoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(maxItems = 8)) { uris ->
         if (uris.isNotEmpty()) {
             val validPaths = mutableListOf<String>()
             var skippedCount = 0
-
-            // Loop through all selected videos to process them
             for (uri in uris) {
-                if (isVideoUnder30Seconds(context, uri)) {
+                if (checkVideoDuration(context, uri)) {
                     val path = copyUriToFile(context, uri, "chat_vid_${System.currentTimeMillis()}_", ".mp4")
-                    if (path != null) {
-                        validPaths.add(path)
-                    }
-                } else {
-                    skippedCount++
-                }
+                    if (path != null) validPaths.add(path)
+                } else skippedCount++
             }
-
-            // Show a warning if some videos were too long
-            if (skippedCount > 0) {
-                Toast.makeText(context, "$skippedCount video(s) skipped (must be 15s or less)", Toast.LENGTH_LONG).show()
-            }
-
-            // Send all valid videos as a batch!
-            if (validPaths.isNotEmpty()) {
-                viewModel.sendMediaMessages(chatId, validPaths, "video", otherUid, otherUserName, myUserName)
-            }
+            if (skippedCount > 0) Toast.makeText(context, "$skippedCount video(s) skipped (must be 15s or less)", Toast.LENGTH_LONG).show()
+            if (validPaths.isNotEmpty()) viewModel.sendMediaMessages(chatId, validPaths, "video", otherUid, otherUserName, myUserName)
         }
     }
 
+    // ==========================================
+    // 5. MAIN UI LAYOUT
+    // ==========================================
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             Modifier.imePadding(),
@@ -593,9 +553,7 @@ fun LiveChatScreen(
                     TopAppBar(
                         colors = TopAppBarDefaults.topAppBarColors(containerColor = V0Surface),
                         navigationIcon = {
-                            IconButton(onClick = { selectedIds = emptySet() }) {
-                                Icon(Icons.Default.Close, "Cancel", tint = V0TextDark)
-                            }
+                            IconButton(onClick = { selectedIds = emptySet() }) { Icon(Icons.Default.Close, "Cancel", tint = V0TextDark) }
                         },
                         title = { Text("${selectedIds.size}", fontWeight = FontWeight.Bold) },
                         actions = {
@@ -616,125 +574,130 @@ fun LiveChatScreen(
                                 }) { Icon(Icons.Default.Edit, "Edit") }
                             }
                             if (areAllSelectedMine) {
-                                IconButton(onClick = { showDeleteConfirm = true }) {
-                                    Icon(Icons.Default.Delete, "Delete", tint = Color.Red)
-                                }
+                                IconButton(onClick = { showDeleteConfirm = true }) { Icon(Icons.Default.Delete, "Delete", tint = Color.Red) }
                             }
                         }
                     )
                 } else {
-                    LiveChatTopBar(otherUserName, isOtherUserOnline, isTyping, onBackClick = { viewModel.closeChat(); onBackClick() })
+                    LiveChatTopBar(
+                        otherUserName = otherUserName,
+                        isOtherUserOnline = isOtherUserOnline,
+                        isTyping = isTyping,
+                        onBackClick = { viewModel.closeChat(); onBackClick() },
+                        onVideoCallClick = {
+                            // CHECK INTERNET FIRST
+                            if (!CallManager.isInternetAvailable(context)) {
+                                showNoInternetDialog = true
+                                return@LiveChatTopBar
+                            }
+                            val roomName = "room_${if (currentUid < otherUid) "${currentUid}_$otherUid" else "${otherUid}_$currentUid"}"
+                            Toast.makeText(context, "Connecting...", Toast.LENGTH_SHORT).show()
+                            scope.launch {
+                                val token = CallManager.fetchLiveKitToken(roomName)
+                                if (token != null) {
+                                    CallManager.activeToken = token
+                                    CallManager.startCall(otherUid, otherUserName, myUserName)
+                                } else {
+                                    Toast.makeText(context, "Failed to start call", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
+                    )
                 }
             },
             bottomBar = {
                 AnimatedVisibility(visible = !isSelectMode) {
-                    ChatInputBar(
-                        messageText = messageText,
-                        editMessageText = editMessageText,
-                        isEditing = messageToEdit != null,
-                        originalEditMessage = messageToEdit?.text,
-                        onMessageChange = { messageText = it; viewModel.userIsTyping(chatId) },
-                        onEditMessageChange = { editMessageText = it; viewModel.userIsTyping(chatId) },
-                        onCancelEdit = { messageToEdit = null; editMessageText = "" },
-                        onSendClick = {
-                            if (messageToEdit != null && editMessageText.isNotBlank()) {
-                                viewModel.editMessage(chatId, messageToEdit!!.messageId, editMessageText)
-                                messageToEdit = null
-                                editMessageText = ""
-                            } else if (messageText.isNotBlank()) {
-                                viewModel.sendMessage(chatId, messageText, otherUid, otherUserName, myUserName)
-                                messageText = ""
-                            }
-                        },
-                        onCameraClick = {
-                            val permission = android.Manifest.permission.CAMERA
-                            if (androidx.core.content.ContextCompat.checkSelfPermission(context, permission) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                                launchCamera(context, cameraLauncher) { file -> tempCameraFile = file }
-                            } else cameraPermissionLauncher.launch(permission)
-                        },
-                        onImageGalleryClick = { galleryImageLauncher.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                        onVideoGalleryClick = { galleryVideoLauncher.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly)) }
-                    )
+                    Box(modifier = Modifier.navigationBarsPadding()) {
+                        ChatInputBar(
+                            messageText = messageText,
+                            editMessageText = editMessageText,
+                            isEditing = messageToEdit != null,
+                            originalEditMessage = messageToEdit?.text,
+                            onMessageChange = { messageText = it; viewModel.userIsTyping(chatId) },
+                            onEditMessageChange = { editMessageText = it; viewModel.userIsTyping(chatId) },
+                            onCancelEdit = { messageToEdit = null; editMessageText = "" },
+                            onSendClick = {
+                                if (messageToEdit != null && editMessageText.isNotBlank()) {
+                                    viewModel.editMessage(chatId, messageToEdit!!.messageId, editMessageText)
+                                    messageToEdit = null
+                                    editMessageText = ""
+                                } else if (messageText.isNotBlank()) {
+                                    viewModel.sendMessage(chatId, messageText, otherUid, otherUserName, myUserName)
+                                    messageText = ""
+                                }
+                            },
+                            onCameraClick = {
+                                val permission = Manifest.permission.CAMERA
+                                if (androidx.core.content.ContextCompat.checkSelfPermission(context, permission) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                                    launchCamera(context, cameraLauncher) { file -> tempCameraFile = file }
+                                } else cameraPermissionLauncher.launch(permission)
+                            },
+                            onImageGalleryClick = { galleryImageLauncher.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                            onVideoGalleryClick = { galleryVideoLauncher.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) }
+                        )
+                    }
                 }
             }
         ) { paddingValues ->
             LazyColumn(
                 state = listState,
                 reverseLayout = true,
-                modifier = Modifier.fillMaxSize().padding(paddingValues),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-
-                // 1. UPLOADING ITEMS
+                // Uploading Spinners
                 items(uploadingMessages, key = { it.id }) { upload -> MediaLoadingSpinner(upload) }
-                // 2. ACTUAL MESSAGES (Reversed list because LazyColumn is reverseLayout)
+                // Actual Messages
                 val displayMessages = messages.reversed()
                 items(displayMessages, key = { it.messageId }) { msg ->
                     val isMe = msg.senderId == currentUid
                     val isSelected = selectedIds.contains(msg.messageId)
                     val trueTime = msg.createdAt?.time ?: msg.timestamp
-                    val timeStr =
-                        SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date(trueTime))
-                    val msgDate = java.time.Instant.ofEpochMilli(trueTime)
-                        .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
-                    // Date Header Logic
+                    val timeStr = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date(trueTime))
+                    val msgDate = java.time.Instant.ofEpochMilli(trueTime).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+
                     val msgIndex = displayMessages.indexOf(msg)
-                    val prevMsg =
-                        if (msgIndex < displayMessages.size - 1) displayMessages[msgIndex + 1] else null
-                    val prevDate = prevMsg?.let {
-                        java.time.Instant.ofEpochMilli(
-                            it.createdAt?.time ?: it.timestamp
-                        ).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
-                    }
+                    val prevMsg = if (msgIndex < displayMessages.size - 1) displayMessages[msgIndex + 1] else null
+                    val prevDate = prevMsg?.let { java.time.Instant.ofEpochMilli(it.createdAt?.time ?: it.timestamp).atZone(java.time.ZoneId.systemDefault()).toLocalDate() }
                     val showDateHeader = prevMsg == null || msgDate != prevDate
 
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .animateItem(placementSpec = tween(500))
-                    ) {
+                    Column(modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem(placementSpec = tween(500))) {
                         if (showDateHeader) MessageDateHeader(msgDate)
                         Box(modifier = Modifier.animateItem(
                             fadeInSpec = tween(300),
-                            placementSpec = androidx.compose.animation.core.spring(
-                                stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow,
-                                visibilityThreshold = androidx.compose.ui.unit.IntOffset.VisibilityThreshold
-                            )
+                            placementSpec = androidx.compose.animation.core.spring(stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow, visibilityThreshold = androidx.compose.ui.unit.IntOffset.VisibilityThreshold)
                         )) {
                             ChatMessageItem(
                                 msg = msg,
                                 isMe = isMe,
-                                otherUserName = otherUserName,
                                 timeStr = timeStr,
                                 isSelectMode = isSelectMode,
                                 isSelected = isSelected,
                                 onLongClick = {
-                                    selectedIds = if (!isSelectMode) {
-                                        setOf(msg.messageId)
-                                    } else {
-                                        if (isSelected) selectedIds - msg.messageId else selectedIds + msg.messageId
-                                    }
+                                    selectedIds = if (!isSelectMode) setOf(msg.messageId)
+                                    else if (isSelected) selectedIds - msg.messageId
+                                    else selectedIds + msg.messageId
                                 },
                                 onClick = {
-                                    if (isSelectMode) {
-                                        selectedIds =
-                                            if (isSelected) selectedIds - msg.messageId else selectedIds + msg.messageId
-                                    }
+                                    if (isSelectMode) selectedIds = if (isSelected) selectedIds - msg.messageId else selectedIds + msg.messageId
                                 },
                                 onMediaClick = { idx, m ->
                                     if (!isSelectMode) {
                                         selectedMediaIndex = idx; selectedMediaMessage = m
                                     } else {
-                                        selectedIds =
-                                            if (isSelected) selectedIds - m.messageId else selectedIds + m.messageId
+                                        selectedIds = if (isSelected) selectedIds - m.messageId else selectedIds + m.messageId
                                     }
                                 }
                             )
                         }
                     }
                 }
-                // 3. LOAD MORE
+                // Load More Button
                 if (messages.size >= messageLimit) {
                     item {
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -747,38 +710,32 @@ fun LiveChatScreen(
             }
         }
 
-        // --- NEW: FLOATING TYPING BUBBLE OVERLAY ---
-        // This sits outside the Scaffold so it's always on top of the list,
-        // but it's positioned using Alignment.BottomStart.
+        // ==========================================
+        // 6. OVERLAYS
+        // ==========================================
+
+        // Typing Bubble
         AnimatedVisibility(
             visible = isTyping,
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                // Use imePadding to ensure the bubble moves up with the keyboard
                 .imePadding()
-                // 80dp padding-bottom to sit just above the ChatInputBar
                 .padding(start = 24.dp, bottom = 80.dp),
             enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it },
             exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { it }
         ) {
-            TypingBubble(otherUserName = otherUserName)
+            TypingBubble()
         }
 
-        // --- FLOATING SCROLL TO BOTTOM BUTTON ---
-
+        // Scroll to Bottom Button
         if (showScrollButton) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(bottom = 82.dp, end = 16.dp)
-            ) {
+            Box(modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(bottom = 75.dp, end = 16.dp)) {
                 FloatingActionButton(
                     onClick = {
                         scope.launch {
-                            val currentIndex = listState.firstVisibleItemIndex
-                            if (currentIndex > 20) {
-                                listState.scrollToItem(3)
-                            }
+                            if (listState.firstVisibleItemIndex > 20) listState.scrollToItem(3)
                             listState.animateScrollToItem(0)
                             hasUnseenMessages = false
                         }
@@ -790,40 +747,145 @@ fun LiveChatScreen(
                 ) {
                     Icon(Icons.Default.KeyboardArrowDown, contentDescription = null)
                 }
-
-                // Red badge dot
                 if (hasUnseenMessages) {
-                    Box(
-                        modifier = Modifier
-                            .size(12.dp)
-                            .background(Color.Red, CircleShape)
-                            .align(Alignment.TopEnd)
-                    )
+                    Box(modifier = Modifier
+                        .size(12.dp)
+                        .background(Color.Red, CircleShape)
+                        .align(Alignment.TopEnd))
                 }
             }
         }
 
-        // --- MEDIA VIEWER & DELETE DIALOG (Existing) ---
+        // Media Viewer Dialog
         if (selectedMediaMessage != null) {
-            FullScreenMediaViewer(message = selectedMediaMessage!!, initialIndex = selectedMediaIndex, onDismiss = { selectedMediaMessage = null })
+            FullScreenMediaViewer(
+                message = selectedMediaMessage!!,
+                initialIndex = selectedMediaIndex,
+                onDismiss = { selectedMediaMessage = null }
+            )
         }
 
+        // Delete Confirmation Dialog
         if (showDeleteConfirm) {
-            AlertDialog(
-                onDismissRequest = { showDeleteConfirm = false },
-                title = { Text("Delete Messages?", fontWeight = FontWeight.Bold) },
-                text = { Text("Are you sure you want to delete ${selectedIds.size} message${if (selectedIds.size > 1) "s" else ""} ? ") },
-                confirmButton = {
-                    Button(colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
-                        onClick = { viewModel.deleteMessagesForEveryone(chatId, selectedIds.toList()); selectedIds = emptySet(); showDeleteConfirm = false }
-                    ) { Text("Delete", color = Color.White) }
-                },
-                dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") } },
-                containerColor = Color.White, shape = RoundedCornerShape(16.dp)
-            )
+            Dialog(onDismissRequest = { showDeleteConfirm = false }) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth(0.95f)
+                            .wrapContentHeight(),
+                        shape = RoundedCornerShape(20.dp),
+                        color = Color.White
+                    ) {
+                        Column(modifier = Modifier.padding(20.dp)) {
+                            // Header
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = null,
+                                    tint = Color.Red,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(
+                                    text = "حذف الرسائل", // "Delete Messages" in Arabic
+                                    fontFamily = Tajawal,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 22.sp
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            Text(
+                                text = "هل أنت متأكد من حذف ${selectedIds.size} رسالة؟",
+                                fontSize = 14.sp,
+                                fontFamily = Tajawal,
+                                fontWeight = FontWeight.Medium,
+                                color = Color.Black
+                            )
+
+                            Spacer(modifier = Modifier.height(20.dp))
+
+                            // Buttons Row
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
+                                TextButton(onClick = { showDeleteConfirm = false }) {
+                                    Text("إلغاء", color = Color.Gray, fontFamily = Tajawal, fontWeight = FontWeight.Bold)
+                                }
+                                TextButton(
+                                    onClick = {
+                                        viewModel.deleteMessagesForEveryone(chatId, selectedIds.toList())
+                                        selectedIds = emptySet()
+                                        showDeleteConfirm = false
+                                    }
+                                ) {
+                                    Text("حذف", color = Color.Red, fontFamily = Tajawal, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // No Internet Dialog
+        if (showNoInternetDialog) {
+            MaterialTheme {
+                Dialog(onDismissRequest = { showNoInternetDialog = false }) {
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth(0.95f)
+                                .wrapContentHeight(),
+                            shape = RoundedCornerShape(20.dp),
+                            color = Color.White
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(20.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.WifiOff,
+                                        contentDescription = null,
+                                        tint = Color.Red,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Text(
+                                        text = "لا يوجد اتصال",
+                                        fontFamily = Tajawal,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 22.sp
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Text(
+                                    text = "يجب الاتصال بالانترنت لاجراء المكالمات",
+                                    fontSize = 14.sp,
+                                    fontFamily = Tajawal,
+                                    fontWeight = FontWeight.Medium,
+                                    color = Color.Black
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                TextButton(
+                                    onClick = { showNoInternetDialog = false },
+                                    modifier = Modifier.align(Alignment.Start)
+                                ) {
+                                    Text("موافق", color = V0Emerald, fontFamily = Tajawal, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
+
 // ==============================================
 // 4. PREVIEWS
 // ==============================================
@@ -850,4 +912,5 @@ fun InboxChatCardPreview() {
             onClick = { _, _ -> }
         )
     }
-}*/
+}
+*/

@@ -8,7 +8,6 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.widget.ImageView
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -24,8 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -42,7 +39,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.coach360.R
+import com.example.coach360.base.BaseActivity
 import com.example.coach360.ui.ai.ChefActivity
+import com.example.coach360.ui.chat.GlobalCallUI
+import com.example.coach360.ui.components.AppTopBar
 import com.example.coach360.ui.components.BottomNavScreen
 import com.example.coach360.ui.components.MainBottomBar
 import com.example.coach360.ui.components.Poppins
@@ -51,18 +51,20 @@ import com.example.coach360.ui.reports.ReportsActivity
 
 private const val TAG = "COACH_DEBUG"
 
-class AboutActivity : ComponentActivity() {
+class AboutActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            AboutScreenContent(onBack = {
-                val intent = Intent(this, MainActivity::class.java)
-                intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                startActivity(intent)
-                overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
-                finish()
-            })
+            GlobalCallUI {
+                AboutScreenContent(onBack = {
+                    val intent = Intent(this, MainActivity::class.java)
+                    intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    startActivity(intent)
+                    overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+                    finish()
+                })
+            }
         }
     }
 }
@@ -84,15 +86,7 @@ fun AboutScreenContent(onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("About", fontFamily = Poppins, fontWeight = FontWeight.Bold,fontSize = 20.sp) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFF8F9FB))
-            )
+            AppTopBar(title = "About", onBack = onBack)
         },
         contentWindowInsets = WindowInsets.safeDrawing,
         bottomBar = {
@@ -105,7 +99,7 @@ fun AboutScreenContent(onBack: () -> Unit) {
                             intent.flags =
                                 Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                             context.startActivity(intent)
-                            (context as? ComponentActivity)?.overridePendingTransition(
+                            (context as? BaseActivity)?.overridePendingTransition(
                                 R.anim.fade_in,
                                 R.anim.fade_out
                             )
@@ -117,7 +111,7 @@ fun AboutScreenContent(onBack: () -> Unit) {
                             intent.flags =
                                 Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                             context.startActivity(intent)
-                            (context as? ComponentActivity)?.overridePendingTransition(
+                            (context as? BaseActivity)?.overridePendingTransition(
                                 R.anim.fade_in,
                                 R.anim.fade_out
                             )
@@ -129,7 +123,7 @@ fun AboutScreenContent(onBack: () -> Unit) {
                             intent.flags =
                                 Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                             context.startActivity(intent)
-                            (context as? ComponentActivity)?.overridePendingTransition(
+                            (context as? BaseActivity)?.overridePendingTransition(
                                 R.anim.fade_in,
                                 R.anim.fade_out
                             )
@@ -142,7 +136,7 @@ fun AboutScreenContent(onBack: () -> Unit) {
                             intent.flags =
                                 Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                             context.startActivity(intent)
-                            (context as? ComponentActivity)?.overridePendingTransition(
+                            (context as? BaseActivity)?.overridePendingTransition(
                                 R.anim.fade_in,
                                 R.anim.fade_out
                             )
@@ -233,7 +227,7 @@ fun AboutScreenContent(onBack: () -> Unit) {
             // 5. SOCIAL ICONS
             EntranceAnimation(delay = 400, name = "SocialIcons") {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Follow The Developer", fontFamily = Poppins, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.Gray)
+                    Text("Follow The Developer", fontFamily = Poppins, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Row(

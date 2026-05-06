@@ -11,16 +11,16 @@ import java.io.File
 import java.io.FileOutputStream
 
 /**
- * Checks if a selected video URI has a duration of 15 seconds or less. تقدر تغير لو تبي
+ * Checks if a selected video URI has a duration of 20 seconds or less. تقدر تغير لو تبي
  */
-fun isVideoUnder30Seconds(context: Context, uri: Uri): Boolean {
+fun checkVideoDuration(context: Context, uri: Uri): Boolean {
     return try {
         val retriever = MediaMetadataRetriever()
         retriever.setDataSource(context, uri)
         val timeStr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
         val durationMs = timeStr?.toLong() ?: 0L
         retriever.release()
-        durationMs <= 15000L // 15 seconds
+        durationMs <= 20000L // 20 seconds
     } catch (_: Exception) {
         false
     }

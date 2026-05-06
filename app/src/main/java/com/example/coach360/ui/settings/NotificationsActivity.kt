@@ -5,7 +5,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import com.example.coach360.base.BaseActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MonitorWeight
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.*
@@ -41,21 +40,25 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.material.icons.filled.CheckCircle
+import com.example.coach360.ui.chat.GlobalCallUI
+import com.example.coach360.ui.components.AppTopBar
 import kotlinx.coroutines.delay
 
-class NotificationsActivity : ComponentActivity() {
+class NotificationsActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val userStore = UserStore(this)
 
         setContent {
-            NotificationsScreen(
-                userStore = userStore,
-                onBack = {
-                    finish()
-                    overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
-                }
-            )
+            GlobalCallUI {
+                NotificationsScreen(
+                    userStore = userStore,
+                    onBack = {
+                        finish()
+                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+                    }
+                )
+            }
         }
     }
 }
@@ -123,15 +126,7 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Notifications", fontFamily = Poppins, fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
-            )
+            AppTopBar(title = "Notifications", onBack = onBack)
         },
         containerColor = Color(0xFFF8F9FB)
     ) { padding ->
@@ -141,7 +136,7 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
                 .padding(20.dp)
         ) {
 
-            Text("General", fontSize = 14.sp, color = Color.Gray, fontFamily = Poppins, fontWeight = FontWeight.SemiBold)
+            Text("General", fontSize = 14.sp, color = Color.Gray, fontFamily = Poppins, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(10.dp))
 
             // 1. FOOD CARD
@@ -155,7 +150,7 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
             )
 
             Spacer(modifier = Modifier.height(24.dp))
-            Text("Tracking", fontSize = 14.sp, color = Color.Gray, fontFamily = Poppins, fontWeight = FontWeight.SemiBold)
+            Text("Tracking", fontSize = 14.sp, color = Color.Gray, fontFamily = Poppins, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(10.dp))
 
             // 2. WEIGHT CARD
@@ -326,7 +321,7 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
                     Spacer(Modifier.height(20.dp))
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Enable", modifier = Modifier.weight(1f), fontFamily = Poppins, fontWeight = FontWeight.SemiBold)
+                        Text("Enable", modifier = Modifier.weight(1f), fontFamily = Poppins, fontWeight = FontWeight.Bold)
                         Switch(
                             checked = weightNotifEnabled,
                             onCheckedChange = { isChecked ->

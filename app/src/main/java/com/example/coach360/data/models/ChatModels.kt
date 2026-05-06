@@ -1,5 +1,6 @@
-    package com.example.coach360.data.models
+package com.example.coach360.data.models
 
+import com.google.firebase.firestore.PropertyName
 import com.google.firebase.firestore.ServerTimestamp
 import java.util.Date
 
@@ -21,7 +22,9 @@ import java.util.Date
         val timestamp: Long = 0L,
         @ServerTimestamp val createdAt: Date? = null,
         val status: Int = 0,
-        val isEdited: Boolean = false
+        @get:PropertyName("isEdited")
+        @set:PropertyName("isEdited")
+        var isEdited: Boolean = false
 
 )
 

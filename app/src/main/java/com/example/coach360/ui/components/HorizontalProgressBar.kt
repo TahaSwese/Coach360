@@ -72,7 +72,7 @@ fun HorizontalProgressBar(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.width(85.dp)
     ) {
-        Text(text = label, fontSize = 14.sp, color = labelColor, fontWeight = FontWeight.SemiBold)
+        Text(text = label, fontSize = 14.sp, color = labelColor, fontFamily = Poppins, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(6.dp))
 
         // Background Track
@@ -119,7 +119,7 @@ fun HorizontalProgressBar(
         }
 
         Spacer(modifier = Modifier.height(6.dp))
-        Text(text = "$value / ${max}g", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.Black)    }
+        Text(text = "$value / ${max}g", fontSize = 13.sp, fontFamily = Poppins, fontWeight = FontWeight.Bold, color = Color.Black)    }
 }
 
 @Preview(showBackground = true)

@@ -2,7 +2,7 @@ package com.example.coach360.ui.body
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import com.example.coach360.base.BaseActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,10 +31,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.coach360.R
 import com.example.coach360.data.body.BodyViewType
-import com.example.coach360.ui.components.NotoSansArabic
+import com.example.coach360.ui.chat.GlobalCallUI
+import com.example.coach360.ui.components.AppTopBar
+import com.example.coach360.ui.components.Tajawal
 import com.example.coach360.ui.components.Poppins
 
-class BodyActivity : ComponentActivity() {
+class BodyActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         onBackPressedDispatcher.addCallback(this) {
@@ -42,10 +45,12 @@ class BodyActivity : ComponentActivity() {
             overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
         }
         setContent {
-            BodyScreen(onBack = { onBackPressedDispatcher.onBackPressed() })
+                GlobalCallUI {
+                    BodyScreen(onBack = { onBackPressedDispatcher.onBackPressed() })
+                }
+            }
         }
     }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,35 +62,21 @@ fun BodyScreen(onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Human Body", fontFamily = Poppins, fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
+            AppTopBar(
+                title = "Human Body",
+                onBack = onBack,
                 actions = {
-                    Box(
-                        modifier = Modifier
-                            .padding(end = 18.dp)
-                            .size(40.dp)
-                            .border(width = 2.dp, color = Color.Black, shape = RoundedCornerShape(8.dp))
-                            .background(Color(0xFFFFCDD2), shape = RoundedCornerShape(8.dp))
-                            .clickable {
-                                val intent = Intent(context, FavoritesActivity::class.java)
-                                context.startActivity(intent)
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
+                    IconButton(onClick = {
+                        val intent = Intent(context, FavoritesActivity::class.java)
+                        context.startActivity(intent)
+                    }) {
                         Icon(
-                            imageVector = Icons.Default.Favorite,
-                            contentDescription = "View Favorites",
-                            tint = Color.Red,
-                            modifier = Modifier.size(32.dp)
+                            Icons.Default.FavoriteBorder,
+                            contentDescription = "Favorites",
+                            tint = Color(0xFFE57373)
                         )
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                }
             )
         }
     ) { padding ->
@@ -254,7 +245,7 @@ fun BodyScreen(onBack: () -> Unit) {
                 }
             }
 
-            Text("انقر على عضلة لعرض التمارين", color = Color.Black, fontSize = 18.sp, fontFamily = NotoSansArabic, fontWeight = FontWeight.Bold, modifier = Modifier.padding(24.dp))
+            Text("انقر على عضلة لعرض التمارين", color = Color.Black, fontSize = 18.sp, fontFamily = Tajawal, fontWeight = FontWeight.Bold, modifier = Modifier.padding(24.dp))
         }
     }
 }
@@ -274,7 +265,7 @@ fun ViewToggleOption(text: String, isSelected: Boolean, onClick: () -> Unit) {
             .clickable { onClick() }
             .padding(horizontal = 24.dp, vertical = 8.dp)
     ) {
-        Text(text, color = if (isSelected) Color.White else Color.Black, fontWeight = FontWeight.SemiBold)
+        Text(text, color = if (isSelected) Color.White else Color.Black, fontWeight = FontWeight.Bold)
     }
 }
 

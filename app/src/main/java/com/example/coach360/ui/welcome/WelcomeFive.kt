@@ -2,7 +2,7 @@ package com.example.coach360.ui.welcome
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import com.example.coach360.base.BaseActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -37,7 +37,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-class WelcomeFive : ComponentActivity() {
+class WelcomeFive : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -154,7 +154,7 @@ fun WelcomeFiveScreen(
                         color = Color.Gray,
                         fontSize = 12.sp,
                         fontFamily = Poppins,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(36.dp))
                     Text(
@@ -274,7 +274,7 @@ fun ModernActivityCard(
             ) {
                 Text(
                     text = data.title,
-                    fontFamily = Quicksand,
+                    fontFamily = Poppins,
                     fontWeight = FontWeight.Bold,
                     fontSize = 17.sp,
                     color = Color.Black
