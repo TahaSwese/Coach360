@@ -11,9 +11,9 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ error: 'Missing roomName or participantName' });
   }
 
-  // YOUR SECRETS HERE - DO NOT FORGET TO CHANGE THESE!
-  const apiKey = "API9gCKMkATUcYU";
-  const apiSecret = "eWD5enQooHRuxQPfdbsuDEGYp34CWWvsDDXyK7ArzENB";
+  // YOUR SECRETS
+  const apiKey = process.env.LIVEKIT_API_KEY;
+  const apiSecret = process.env.LIVEKIT_API_SECRET;
 
   try {
     const at = new AccessToken(apiKey, apiSecret, {

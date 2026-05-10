@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "builds": [
+    { "src": "api/token.js", "use": "@vercel/node" },
+    { "src": "api/notify.js", "use": "@vercel/node" }
+  ],
+  "routes": [
+    { "src": "/api/token", "dest": "api/token.js" },
+    { "src": "/api/notify", "dest": "api/notify.js" }
+  ]
+}
