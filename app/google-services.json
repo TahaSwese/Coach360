@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "422101836227",
+    "firebase_url": "https://coach360-2049b-default-rtdb.europe-west1.firebasedatabase.app",
+    "project_id": "coach360-2049b",
+    "storage_bucket": "coach360-2049b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:422101836227:android:2753e4d28dde014a335d76",
+        "android_client_info": {
+          "package_name": "com.example.coach360"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCbIy_CWkknFg6Tmp6iUc273iq-ndk5dF4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,916 @@
+package com.example.coach360.ui.chat
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.widget.Toast
+import com.example.coach360.base.BaseActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.coach360.R
+import com.example.coach360.data.models.UserModel
+import com.example.coach360.ui.about.AboutActivity
+import com.example.coach360.ui.ai.ChefActivity
+import com.example.coach360.ui.components.*
+import com.example.coach360.ui.components.Poppins
+import com.example.coach360.ui.dashboard.MainActivity
+import com.example.coach360.ui.reports.ReportsActivity
+import com.example.coach360.utils.UserStore
+import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.flow.first
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import com.example.coach360.data.models.ChatMessage
+import com.example.coach360.utils.copyUriToFile
+import com.example.coach360.utils.checkVideoDuration
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.io.File
+import android.Manifest
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.FileProvider
+import com.example.coach360.utils.CallManager
+
+@Suppress("DEPRECATION")
+
+class ChatScreen : BaseActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        val userStore = UserStore(this)
+
+        setContent {
+            MaterialTheme {
+                GlobalCallUI {
+                    var currentUserName by remember { mutableStateOf("User") }
+                    var isCoach by remember { mutableStateOf(false) }
+
+                    LaunchedEffect(Unit) {
+                        val data = userStore.userFlow.first()
+                        currentUserName = data.username
+                        isCoach = data.role == "coach"
+                    }
+
+                    MainChatScreen(
+                        currentUserName = currentUserName,
+                        isCoach = isCoach,
+                        onBackClick = {
+                            val intent = Intent(this, MainActivity::class.java)
+                            intent.flags =
+                                Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                            startActivity(intent)
+                            overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+                            finish()
+                        },
+                        onNavigateHome = { nav(MainActivity::class.java) },
+                        onNavigateReports = { nav(ReportsActivity::class.java) },
+                        onNavigateAbout = { nav(AboutActivity::class.java) },
+                        onNavigateChef = { nav(ChefActivity::class.java) }
+                    )
+                }
+            }
+        }
+    }
+
+    private fun <T> nav(clazz: Class<T>) {
+        val intent = Intent(this, clazz)
+        intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        startActivity(intent)
+        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+    }
+}
+
+// ==============================================
+// 1. MAIN SCREEN
+// ==============================================
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MainChatScreen(
+    currentUserName: String,
+    isCoach: Boolean,
+    onBackClick: () -> Unit,
+    onNavigateHome: () -> Unit,
+    onNavigateReports: () -> Unit,
+    onNavigateAbout: () -> Unit,
+    onNavigateChef: () -> Unit
+) {
+    val chatViewModel: ChatViewModel = viewModel()
+    val inbox by chatViewModel.inbox.collectAsState()
+    val availableCoaches by chatViewModel.availableCoaches.collectAsState()
+    val availableUsers by chatViewModel.availableUsers.collectAsState()
+    val currentUid = FirebaseAuth.getInstance().currentUser?.uid ?: ""
+
+    // UI States
+    var showFindCoaches by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+
+    // Dialog & Profile States
+    var selectedCoachProfile by remember { mutableStateOf<UserModel?>(null) }
+    var showUserSearchDialog by remember { mutableStateOf(false) }
+    var selectedUserProfile by remember { mutableStateOf<UserModel?>(null) }
+
+    // Active Chat State
+    var activeChatRoomId by remember { mutableStateOf<String?>(null) }
+    var activeChatOtherUserName by remember { mutableStateOf("") }
+    var activeChatOtherUserUid by remember { mutableStateOf("") }
+
+    // Fetch data immediately if it's a regular user
+    LaunchedEffect(isCoach) {
+        if (!isCoach) {
+            chatViewModel.fetchAvailableCoaches()
+            chatViewModel.fetchAvailableUsers()
+        }
+    }
+
+    // --- HANDLE BACK PRESS ---
+    BackHandler {
+        if (activeChatRoomId != null) {
+            chatViewModel.closeChat()
+            activeChatRoomId = null
+        } else if (selectedCoachProfile != null) {
+            selectedCoachProfile = null
+        } else if (selectedUserProfile != null) {
+            selectedUserProfile = null
+        } else if (showUserSearchDialog) {
+            showUserSearchDialog = false
+        } else {
+            onBackClick()
+        }
+    }
+
+    // --- VIEW ROUTING ---
+    if (activeChatRoomId != null) {
+        // SHOW LIVE CHAT SCREEN
+        LiveChatScreen(
+            chatId = activeChatRoomId!!,
+            otherUid = activeChatOtherUserUid,
+            otherUserName = activeChatOtherUserName,
+            myUserName = currentUserName,
+            viewModel = chatViewModel,
+            onBackClick = { activeChatRoomId = null }
+        )
+    } else {
+        // SHOW MAIN INBOX / DIRECTORY
+        Scaffold(
+            containerColor = V0Background,
+            topBar = {
+                ChatListTopBar(
+                    isCoach = isCoach,
+                    onBackClick = onBackClick,
+                    onSearchClick = { showUserSearchDialog = true }
+                )
+            },
+            contentWindowInsets = WindowInsets.safeDrawing,
+            bottomBar = {
+                Box(modifier = Modifier.navigationBarsPadding()) {
+                    MainBottomBar(
+                        BottomNavScreen.COACHES,
+                        onNavigateHome,
+                        onNavigateReports,
+                        onNavigateChef,
+                        {},
+                        onNavigateAbout
+                    )
+                }
+            }
+        ) { paddingValues ->
+            Column(modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)) {
+
+                // --- TOGGLE TABS (ONLY FOR USERS) ---
+                if (!isCoach) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(V0Surface)
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = { showFindCoaches = false },
+                            colors = ButtonDefaults.buttonColors(containerColor = if (!showFindCoaches) V0Emerald else Color(0xFFE2E8F0)),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(45.dp),
+                            shape = RoundedCornerShape(12.dp)
+                        ) { Text("My Chats",fontFamily = Poppins, color = if (!showFindCoaches) V0Surface else V0TextDark) }
+
+                        Button(
+                            onClick = { showFindCoaches = true },
+                            colors = ButtonDefaults.buttonColors(containerColor = if (showFindCoaches) V0Emerald else Color(0xFFE2E8F0)),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(45.dp),
+                            shape = RoundedCornerShape(12.dp)
+                        ) { Text("Find Coaches",fontFamily = Poppins, color = if (showFindCoaches) V0Surface else V0TextDark) }
+                    }
+                }
+
+                // --- SEARCH BAR ---
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    modifier = Modifier
+                        .fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    placeholder = { Text("Search",fontFamily = Poppins, color = V0TextGray, fontSize = 14.sp) },
+                    leadingIcon = { Icon(Icons.Default.Search, "Search", tint = V0TextGray) },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = V0Surface, unfocusedContainerColor = V0Surface,
+                        focusedBorderColor = V0Emerald, unfocusedBorderColor = Color(0xFFE2E8F0)
+                    )
+                )
+
+                // --- LISTS ---
+                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (showFindCoaches) {
+                        // SHOW DIRECTORY (Find Coaches)
+                        val filteredCoaches = availableCoaches.filter { it.name.contains(searchQuery, true) }
+                        items(filteredCoaches) { coach ->
+                            DirectoryCoachCard(coach = coach, onClick = { selectedCoachProfile = coach })
+                        }
+                    } else {
+                        // SHOW INBOX (My Chats)
+
+                        // 1. Combine all users to get their LIVE profile names
+                        val allUsers = availableCoaches + availableUsers
+
+                        val filteredInbox = inbox.filter { room ->
+                            val otherUid = room.participants.find { it != currentUid } ?: ""
+                            val liveUser = allUsers.find { it.uid == otherUid }
+                            val otherName = liveUser?.name ?: room.participantNames.find { name -> name != currentUserName } ?: "Unknown"
+                            otherName.contains(searchQuery, true)
+                        }
+
+                        if (filteredInbox.isEmpty()) {
+                            item {
+                                Text("No messages yet", color = Color.Gray, modifier = Modifier.padding(16.dp))
+                            }
+                        } else {
+                            items(filteredInbox) { room ->
+                                val otherUid = room.participants.find { it != currentUid } ?: ""
+                                val isCoachContact = availableCoaches.any { it.uid == otherUid }
+
+                                // 2. Grab the live updated name to pass into the card
+                                val liveUser = allUsers.find { it.uid == otherUid }
+                                val liveName = liveUser?.name ?: room.participantNames.find { it != currentUserName } ?: "User"
+
+                                InboxChatCard(
+                                    room = room,
+                                    currentUid = currentUid,
+                                    isCoachContact = isCoachContact,
+                                    liveName = liveName, // 3. Passing the Live Name
+                                    onClick = { clickedUid, clickedName ->
+                                        activeChatOtherUserUid = clickedUid
+                                        activeChatOtherUserName = clickedName
+                                        activeChatRoomId = room.chatId
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ==============================================
+    // 2. DIALOGS & OVERLAYS
+    // ==============================================
+
+    // Coach Profile Overlay
+    if (selectedCoachProfile != null) {
+        Dialog(
+            onDismissRequest = { selectedCoachProfile = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Surface(modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .fillMaxHeight(0.9f), shape = RoundedCornerShape(16.dp)) {
+                ProfileScreen(
+                    coach = selectedCoachProfile!!,
+                    onCloseClick = { selectedCoachProfile = null },
+                    onMessageClick = {
+                        val chatId = chatViewModel.generateChatId(selectedCoachProfile!!.uid)
+                        activeChatOtherUserUid = selectedCoachProfile!!.uid
+                        activeChatOtherUserName = selectedCoachProfile!!.name
+                        activeChatRoomId = chatId
+                        selectedCoachProfile = null
+                    }
+                )
+            }
+        }
+    }
+
+    // User Search Dialog
+    if (showUserSearchDialog) {
+        UserSearchDialog(
+            users = availableUsers,
+            onDismiss = { showUserSearchDialog = false },
+            onUserClick = { clickedUser ->
+                selectedUserProfile = clickedUser
+                showUserSearchDialog = false
+            }
+        )
+    }
+
+    // User Profile Overlay
+    if (selectedUserProfile != null) {
+        Dialog(
+            onDismissRequest = { selectedUserProfile = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Surface(modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .fillMaxHeight(0.6f), shape = RoundedCornerShape(16.dp)) {
+                UserProfileScreen(
+                    user = selectedUserProfile!!,
+                    onCloseClick = { selectedUserProfile = null },
+                    onMessageClick = {
+                        val chatId = chatViewModel.generateChatId(selectedUserProfile!!.uid)
+                        activeChatOtherUserUid = selectedUserProfile!!.uid
+                        activeChatOtherUserName = selectedUserProfile!!.name
+                        activeChatRoomId = chatId
+                        selectedUserProfile = null
+                    }
+                )
+            }
+        }
+    }
+}
+fun launchCamera(
+    context: Context,
+    cameraLauncher: ActivityResultLauncher<Uri>,
+    onFileCreated: (File) -> Unit
+) {
+    try {
+        // 1. Create a temporary file to store the photo
+        val file = File.createTempFile(
+            "camera_${System.currentTimeMillis()}",
+            ".jpg",
+            context.externalCacheDir
+        )
+        onFileCreated(file)
+
+        // 2. Get the Uri for the file using FileProvider
+        val uri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.provider",
+            file
+        )
+
+        // 3. Launch the camera
+        cameraLauncher.launch(uri)
+    } catch (_: Exception) {
+        Toast.makeText(context, "Could not create file for photo", Toast.LENGTH_SHORT).show()
+    }
+}
+
+
+// ==============================================
+// 3. THE REAL-TIME CHAT SCREEN
+// ==============================================
+@SuppressLint("FrequentlyChangingValue")
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun LiveChatScreen(
+    chatId: String,
+    otherUid: String,
+    otherUserName: String,
+    myUserName: String,
+    viewModel: ChatViewModel,
+    onBackClick: () -> Unit
+) {
+    val currentUid = FirebaseAuth.getInstance().currentUser?.uid ?: ""
+    val clipboardManager = LocalClipboardManager.current
+    val context = LocalContext.current
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+
+    // ==========================================
+    // 1. UI & SELECTION STATES
+    // ==========================================
+    var selectedIds by remember { mutableStateOf(setOf<String>()) }
+    val isSelectMode by remember { derivedStateOf { selectedIds.isNotEmpty() } }
+    var showNoInternetDialog by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    var hasUnseenMessages by remember { mutableStateOf(false) }
+    var wasAtBottomBeforeUpdate by remember { mutableStateOf(true) }
+    var messageText by remember { mutableStateOf("") }
+    val showScrollButton by remember { derivedStateOf { listState.firstVisibleItemIndex > 1 } }
+    var selectedMediaMessage by remember { mutableStateOf<ChatMessage?>(null) }
+    var selectedMediaIndex by remember { mutableIntStateOf(0) }
+    var messageToEdit by remember { mutableStateOf<ChatMessage?>(null) }
+    var editMessageText by remember { mutableStateOf("") }
+    var tempCameraFile by remember { mutableStateOf<File?>(null) }
+    // ==========================================
+    // 2. VIEWMODEL STATES
+    // ==========================================
+    val messages by viewModel.messages.collectAsState()
+    val isOtherUserOnline by viewModel.otherUserStatus.collectAsState()
+    val isTyping by viewModel.isOtherUserTyping.collectAsState()
+    val messageLimit by viewModel.currentMessageLimit.collectAsState()
+    val uploadingMessages by viewModel.uploadingMessages.collectAsState()
+
+    val areAllSelectedMine by remember(selectedIds, messages) {
+        derivedStateOf {
+            val selectedMsgs = messages.filter { it.messageId in selectedIds }
+            selectedMsgs.isNotEmpty() && selectedMsgs.all { it.senderId == currentUid }
+        }
+    }
+
+    // ==========================================
+    // 3. EFFECTS & LISTENERS
+    // ==========================================
+    LaunchedEffect(chatId) {
+        viewModel.listenToMessages(chatId)
+        viewModel.listenToOtherUserOnlineStatus(otherUid)
+        viewModel.listenToTypingStatus(chatId, otherUid)
+        viewModel.markMessagesAsRead(chatId, otherUid)
+    }
+
+    LaunchedEffect(Unit) {
+        snapshotFlow { listState.firstVisibleItemIndex }
+            .collect { index ->
+                wasAtBottomBeforeUpdate = (index <= 1)
+                if (index == 0) hasUnseenMessages = false
+            }
+    }
+
+    val latestMessageId = messages.lastOrNull()?.messageId
+    val uploadCount = uploadingMessages.size
+
+    LaunchedEffect(latestMessageId, uploadCount) {
+        if (messages.isEmpty() && uploadingMessages.isEmpty()) return@LaunchedEffect
+        delay(100)
+
+        val isMyNewMessage = messages.lastOrNull()?.senderId == currentUid || uploadingMessages.isNotEmpty()
+        if (isMyNewMessage || wasAtBottomBeforeUpdate) {
+            listState.animateScrollToItem(0)
+            hasUnseenMessages = false
+        } else {
+            hasUnseenMessages = true
+        }
+    }
+
+    BackHandler {
+        if (isSelectMode) {
+            selectedIds = emptySet()
+        } else {
+            viewModel.closeChat()
+            onBackClick()
+        }
+    }
+
+    // ==========================================
+    // 4. ATTACHMENT LAUNCHERS
+    // ==========================================
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        if (success && tempCameraFile != null) {
+            viewModel.sendMediaMessages(chatId, listOf(tempCameraFile!!.absolutePath), "image", otherUid, otherUserName, myUserName)
+        }
+    }
+
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+        if (isGranted) {
+            launchCamera(context, cameraLauncher) { file -> tempCameraFile = file }
+        } else {
+            Toast.makeText(context, "Camera permission denied", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val galleryImageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(maxItems = 10)) { uris ->
+        if (uris.isNotEmpty()) {
+            val paths = uris.mapNotNull { copyUriToFile(context, it, "chat_img_", ".jpg") }
+            viewModel.sendMediaMessages(chatId, paths, "image", otherUid, otherUserName, myUserName)
+        }
+    }
+
+    val galleryVideoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(maxItems = 8)) { uris ->
+        if (uris.isNotEmpty()) {
+            val validPaths = mutableListOf<String>()
+            var skippedCount = 0
+            for (uri in uris) {
+                if (checkVideoDuration(context, uri)) {
+                    val path = copyUriToFile(context, uri, "chat_vid_${System.currentTimeMillis()}_", ".mp4")
+                    if (path != null) validPaths.add(path)
+                } else skippedCount++
+            }
+            if (skippedCount > 0) Toast.makeText(context, "$skippedCount video(s) skipped (must be 15s or less)", Toast.LENGTH_LONG).show()
+            if (validPaths.isNotEmpty()) viewModel.sendMediaMessages(chatId, validPaths, "video", otherUid, otherUserName, myUserName)
+        }
+    }
+
+    // ==========================================
+    // 5. MAIN UI LAYOUT
+    // ==========================================
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            Modifier.imePadding(),
+            containerColor = Color(0xFFF8FAFC),
+            topBar = {
+                if (isSelectMode) {
+                    val selectedMessages = messages.filter { it.messageId in selectedIds }
+                    val canEdit = selectedIds.size == 1 && selectedMessages.all { it.senderId == currentUid && it.mediaUrls.isEmpty() }
+                    val canCopy = selectedMessages.any { it.text.isNotEmpty() }
+
+                    TopAppBar(
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = V0Surface),
+                        navigationIcon = {
+                            IconButton(onClick = { selectedIds = emptySet() }) { Icon(Icons.Default.Close, "Cancel", tint = V0TextDark) }
+                        },
+                        title = { Text("${selectedIds.size}", fontWeight = FontWeight.Bold) },
+                        actions = {
+                            if (canCopy) {
+                                IconButton(onClick = {
+                                    val combinedText = selectedMessages.joinToString("\n") { it.text }
+                                    clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(combinedText))
+                                    selectedIds = emptySet()
+                                    Toast.makeText(context, "Copied!", Toast.LENGTH_SHORT).show()
+                                }) { Icon(Icons.Default.ContentCopy, "Copy") }
+                            }
+                            if (canEdit) {
+                                IconButton(onClick = {
+                                    val msg = selectedMessages.first()
+                                    messageToEdit = msg
+                                    editMessageText = msg.text
+                                    selectedIds = emptySet()
+                                }) { Icon(Icons.Default.Edit, "Edit") }
+                            }
+                            if (areAllSelectedMine) {
+                                IconButton(onClick = { showDeleteConfirm = true }) { Icon(Icons.Default.Delete, "Delete", tint = Color.Red) }
+                            }
+                        }
+                    )
+                } else {
+                    LiveChatTopBar(
+                        otherUserName = otherUserName,
+                        isOtherUserOnline = isOtherUserOnline,
+                        isTyping = isTyping,
+                        onBackClick = { viewModel.closeChat(); onBackClick() },
+                        onVideoCallClick = {
+                            // CHECK INTERNET FIRST
+                            if (!CallManager.isInternetAvailable(context)) {
+                                showNoInternetDialog = true
+                                return@LiveChatTopBar
+                            }
+                            val roomName = "room_${if (currentUid < otherUid) "${currentUid}_$otherUid" else "${otherUid}_$currentUid"}"
+                            Toast.makeText(context, "Connecting...", Toast.LENGTH_SHORT).show()
+                            scope.launch {
+                                val token = CallManager.fetchLiveKitToken(roomName)
+                                if (token != null) {
+                                    CallManager.activeToken = token
+                                    CallManager.startCall(otherUid, otherUserName, myUserName)
+                                } else {
+                                    Toast.makeText(context, "Failed to start call", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
+                    )
+                }
+            },
+            bottomBar = {
+                AnimatedVisibility(visible = !isSelectMode) {
+                    Box(modifier = Modifier.navigationBarsPadding()) {
+                        ChatInputBar(
+                            messageText = messageText,
+                            editMessageText = editMessageText,
+                            isEditing = messageToEdit != null,
+                            originalEditMessage = messageToEdit?.text,
+                            onMessageChange = { messageText = it; viewModel.userIsTyping(chatId) },
+                            onEditMessageChange = { editMessageText = it; viewModel.userIsTyping(chatId) },
+                            onCancelEdit = { messageToEdit = null; editMessageText = "" },
+                            onSendClick = {
+                                if (messageToEdit != null && editMessageText.isNotBlank()) {
+                                    viewModel.editMessage(chatId, messageToEdit!!.messageId, editMessageText)
+                                    messageToEdit = null
+                                    editMessageText = ""
+                                } else if (messageText.isNotBlank()) {
+                                    viewModel.sendMessage(chatId, messageText, otherUid, otherUserName, myUserName)
+                                    messageText = ""
+                                }
+                            },
+                            onCameraClick = {
+                                val permission = Manifest.permission.CAMERA
+                                if (androidx.core.content.ContextCompat.checkSelfPermission(context, permission) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                                    launchCamera(context, cameraLauncher) { file -> tempCameraFile = file }
+                                } else cameraPermissionLauncher.launch(permission)
+                            },
+                            onImageGalleryClick = { galleryImageLauncher.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                            onVideoGalleryClick = { galleryVideoLauncher.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) }
+                        )
+                    }
+                }
+            }
+        ) { paddingValues ->
+            LazyColumn(
+                state = listState,
+                reverseLayout = true,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Uploading Spinners
+                items(uploadingMessages, key = { it.id }) { upload -> MediaLoadingSpinner(upload) }
+                // Actual Messages
+                val displayMessages = messages.reversed()
+                items(displayMessages, key = { it.messageId }) { msg ->
+                    val isMe = msg.senderId == currentUid
+                    val isSelected = selectedIds.contains(msg.messageId)
+                    val trueTime = msg.createdAt?.time ?: msg.timestamp
+                    val timeStr = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date(trueTime))
+                    val msgDate = java.time.Instant.ofEpochMilli(trueTime).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+
+                    val msgIndex = displayMessages.indexOf(msg)
+                    val prevMsg = if (msgIndex < displayMessages.size - 1) displayMessages[msgIndex + 1] else null
+                    val prevDate = prevMsg?.let { java.time.Instant.ofEpochMilli(it.createdAt?.time ?: it.timestamp).atZone(java.time.ZoneId.systemDefault()).toLocalDate() }
+                    val showDateHeader = prevMsg == null || msgDate != prevDate
+
+                    Column(modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem(placementSpec = tween(500))) {
+                        if (showDateHeader) MessageDateHeader(msgDate)
+                        Box(modifier = Modifier.animateItem(
+                            fadeInSpec = tween(300),
+                            placementSpec = androidx.compose.animation.core.spring(stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow, visibilityThreshold = androidx.compose.ui.unit.IntOffset.VisibilityThreshold)
+                        )) {
+                            ChatMessageItem(
+                                msg = msg,
+                                isMe = isMe,
+                                timeStr = timeStr,
+                                isSelectMode = isSelectMode,
+                                isSelected = isSelected,
+                                onLongClick = {
+                                    selectedIds = if (!isSelectMode) setOf(msg.messageId)
+                                    else if (isSelected) selectedIds - msg.messageId
+                                    else selectedIds + msg.messageId
+                                },
+                                onClick = {
+                                    if (isSelectMode) selectedIds = if (isSelected) selectedIds - msg.messageId else selectedIds + msg.messageId
+                                },
+                                onMediaClick = { idx, m ->
+                                    if (!isSelectMode) {
+                                        selectedMediaIndex = idx; selectedMediaMessage = m
+                                    } else {
+                                        selectedIds = if (isSelected) selectedIds - m.messageId else selectedIds + m.messageId
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+                // Load More Button
+                if (messages.size >= messageLimit) {
+                    item {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            TextButton(onClick = { viewModel.loadMoreMessages() }) {
+                                Text("Load Older Messages", fontWeight = FontWeight.Bold, color = V0Emerald)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ==========================================
+        // 6. OVERLAYS
+        // ==========================================
+
+        // Typing Bubble
+        AnimatedVisibility(
+            visible = isTyping,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .imePadding()
+                .padding(start = 24.dp, bottom = 80.dp),
+            enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it },
+            exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { it }
+        ) {
+            TypingBubble()
+        }
+
+        // Scroll to Bottom Button
+        if (showScrollButton) {
+            Box(modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(bottom = 75.dp, end = 16.dp)) {
+                FloatingActionButton(
+                    onClick = {
+                        scope.launch {
+                            if (listState.firstVisibleItemIndex > 20) listState.scrollToItem(3)
+                            listState.animateScrollToItem(0)
+                            hasUnseenMessages = false
+                        }
+                    },
+                    containerColor = Color.White,
+                    contentColor = V0Emerald,
+                    shape = CircleShape,
+                    modifier = Modifier.size(42.dp)
+                ) {
+                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = null)
+                }
+                if (hasUnseenMessages) {
+                    Box(modifier = Modifier
+                        .size(12.dp)
+                        .background(Color.Red, CircleShape)
+                        .align(Alignment.TopEnd))
+                }
+            }
+        }
+
+        // Media Viewer Dialog
+        if (selectedMediaMessage != null) {
+            FullScreenMediaViewer(
+                message = selectedMediaMessage!!,
+                initialIndex = selectedMediaIndex,
+                onDismiss = { selectedMediaMessage = null }
+            )
+        }
+
+        // Delete Confirmation Dialog
+        if (showDeleteConfirm) {
+            Dialog(onDismissRequest = { showDeleteConfirm = false }) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth(0.95f)
+                            .wrapContentHeight(),
+                        shape = RoundedCornerShape(20.dp),
+                        color = Color.White
+                    ) {
+                        Column(modifier = Modifier.padding(20.dp)) {
+                            // Header
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = null,
+                                    tint = Color.Red,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(
+                                    text = "حذف الرسائل", // "Delete Messages" in Arabic
+                                    fontFamily = Tajawal,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 22.sp
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            Text(
+                                text = "هل أنت متأكد من حذف ${selectedIds.size} رسالة؟",
+                                fontSize = 14.sp,
+                                fontFamily = Tajawal,
+                                fontWeight = FontWeight.Medium,
+                                color = Color.Black
+                            )
+
+                            Spacer(modifier = Modifier.height(20.dp))
+
+                            // Buttons Row
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
+                                TextButton(onClick = { showDeleteConfirm = false }) {
+                                    Text("إلغاء", color = Color.Gray, fontFamily = Tajawal, fontWeight = FontWeight.Bold)
+                                }
+                                TextButton(
+                                    onClick = {
+                                        viewModel.deleteMessagesForEveryone(chatId, selectedIds.toList())
+                                        selectedIds = emptySet()
+                                        showDeleteConfirm = false
+                                    }
+                                ) {
+                                    Text("حذف", color = Color.Red, fontFamily = Tajawal, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // No Internet Dialog
+        if (showNoInternetDialog) {
+            MaterialTheme {
+                Dialog(onDismissRequest = { showNoInternetDialog = false }) {
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth(0.95f)
+                                .wrapContentHeight(),
+                            shape = RoundedCornerShape(20.dp),
+                            color = Color.White
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(20.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.WifiOff,
+                                        contentDescription = null,
+                                        tint = Color.Red,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Text(
+                                        text = "لا يوجد اتصال",
+                                        fontFamily = Tajawal,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 22.sp
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Text(
+                                    text = "يجب الاتصال بالانترنت لاجراء المكالمات",
+                                    fontSize = 14.sp,
+                                    fontFamily = Tajawal,
+                                    fontWeight = FontWeight.Medium,
+                                    color = Color.Black
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                TextButton(
+                                    onClick = { showNoInternetDialog = false },
+                                    modifier = Modifier.align(Alignment.Start)
+                                ) {
+                                    Text("موافق", color = V0Emerald, fontFamily = Tajawal, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ==============================================
+// 4. PREVIEWS
+// ==============================================
+/*
+@Preview(showBackground = true, name = "Inbox Item Preview")
+@Composable
+fun InboxChatCardPreview() {
+    MaterialTheme {
+        val mockRoom = ChatRoom(
+            chatId = "123",
+            participants = listOf("me", "other"),
+            participantNames = listOf("John Doe", "Coach Fathi"),
+            lastMessage = "Hello! Are we still training today?",
+            lastMessageTime = System.currentTimeMillis(),
+            lastMessageSenderId = "other",
+            unreadCounts = mapOf("me" to 121)
+        )
+
+        InboxChatCard(
+            room = mockRoom,
+            currentUid = "me",
+            isCoachContact = true,
+            liveName = "Coach Fathi",
+            onClick = { _, _ -> }
+        )
+    }
+}
+*/
