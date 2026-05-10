@@ -15,19 +15,21 @@ module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   if (req.method !== 'POST') return res.status(405).send('Use POST method');
 
-  const { fcmToken, callerName, callerImage, roomName, callerId } = req.body;
+  const { fcmToken, callerName, callerImage, roomName, callerId, type } = req.body;
 
-  // Validation: Ensure we at least have the token to send the notification
+  // Validation: Ensure we at least have the token
   if (!fcmToken) {
     return res.status(400).json({ error: 'Missing fcmToken' });
   }
 
   try {
+    // 2. Create the Data Payload 
     const message = {
       token: fcmToken,
       data: {
-        type: 'incoming_call',
-        callerName: callerName || "Someone",
+        // Use the type from request body, or default to 'incoming_call'
+        type: type || 'incoming_call', 
+        callerName: callerName || "",
         callerImage: callerImage || "",
         roomName: roomName || "",
         callerId: callerId || ""
