@@ -18,6 +18,9 @@ module.exports = async function handler(req, res) {
 
   if (!fcmToken) return res.status(400).json({ error: 'Missing fcmToken' });
 
+  // Strictly check for the string "false"
+  const isVideoStr = (isVideoCall === false || isVideoCall === 'false') ? "false" : "true";
+
   try {
     const message = {
       token: fcmToken,
@@ -27,7 +30,7 @@ module.exports = async function handler(req, res) {
         callerImage: callerImage || "",
         roomName: roomName || "",
         callerId: callerId || "",
-        isVideoCall: String(isVideoCall !== false)
+        isVideoCall: isVideoStr
       },
       android: { priority: 'high' }
     };
