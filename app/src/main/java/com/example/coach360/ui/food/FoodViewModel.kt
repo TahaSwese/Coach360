@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.coach360.data.food.FoodDao
 import com.example.coach360.data.food.FoodEntity
-import com.example.coach360.utils.UserStore
+import com.example.coach360.utils.app.UserStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow

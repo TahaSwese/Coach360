@@ -43,13 +43,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.coach360.database.AppDatabase
 import com.example.coach360.data.food.FoodEntity
 import com.example.coach360.ui.components.Poppins
-import com.example.coach360.utils.UserStore
+import com.example.coach360.utils.app.UserStore
 import androidx.compose.ui.res.painterResource
 import com.example.coach360.R
 import kotlinx.coroutines.flow.first
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.ui.text.style.TextDecoration
-import com.example.coach360.ui.chat.GlobalCallUI
 import com.example.coach360.ui.components.Tajawal
 
 class FoodSearchScreen : BaseActivity() {
@@ -66,7 +65,9 @@ class FoodSearchScreen : BaseActivity() {
         val factory = FoodViewModelFactory(database.foodDao(), userStore)
 
         setContent {
-            GlobalCallUI {
+            MaterialTheme {
+            SessionExpiredHandler()
+
             val viewModel: FoodViewModel = viewModel(factory = factory)
             val searchResults by viewModel.searchResults.collectAsState()
             val isLoading by viewModel.isLoading.collectAsState()
@@ -81,25 +82,25 @@ class FoodSearchScreen : BaseActivity() {
                     userStore.setHasShownFoodWelcomePopup(true)
                 }
             }
-                FoodSearchScreenLayout(
-                    screenTitle = "Add Food",
-                    foodList = searchResults,
-                    isLoading = isLoading,
-                    onSearchTriggered = { query -> viewModel.searchFoods(query) },
-                    onNavigateBack = { onBackPressedDispatcher.onBackPressed() },
-                    onFavoriteClick = { food -> viewModel.toggleFavorite(food) },
-                    onAddClick = { },
-                    onOpenFavorites = {
-                        val intent = Intent(context, FavoriteFoodsActivity::class.java)
-                        context.startActivity(intent)
-                    },
-                    onConfirmAdd = { food, amount, isUnit ->
-                        viewModel.addFoodToLog(food, amount, isUnit)
-                    },
-                    onSaveFood = { food -> viewModel.saveOrUpdateFood(food) },
-                    onDeleteFood = { food -> viewModel.deleteFood(food) },
-                    onRestoreDefaults = { viewModel.restoreDefaultDatabase(context) }
-                )
+            FoodSearchScreenLayout(
+                screenTitle = "Add Food",
+                foodList = searchResults,
+                isLoading = isLoading,
+                onSearchTriggered = { query -> viewModel.searchFoods(query) },
+                onNavigateBack = { onBackPressedDispatcher.onBackPressed() },
+                onFavoriteClick = { food -> viewModel.toggleFavorite(food) },
+                onAddClick = { },
+                onOpenFavorites = {
+                    val intent = Intent(context, FavoriteFoodsActivity::class.java)
+                    context.startActivity(intent)
+                },
+                onConfirmAdd = { food, amount, isUnit ->
+                    viewModel.addFoodToLog(food, amount, isUnit)
+                },
+                onSaveFood = { food -> viewModel.saveOrUpdateFood(food) },
+                onDeleteFood = { food -> viewModel.deleteFood(food) },
+                onRestoreDefaults = { viewModel.restoreDefaultDatabase(context) }
+            )
 
             // The one-time welcome popup
             if (showWelcomePopup) {
@@ -107,21 +108,22 @@ class FoodSearchScreen : BaseActivity() {
                     onDismissRequest = {
                         showWelcomePopup = false
                     }, // Allows dismissing by clicking outside
-                    title = { Text("قاعدة بيانات الطعام") },
+                    title = { Text("قاعدة بيانات الطعام",fontFamily = Tajawal, fontWeight = FontWeight.Bold) },
                     text = {
                         Text(
                             "يمكنك الظعط على 🍗 لاضافة وجبتك الخاصة",
-                            fontFamily = Tajawal
+                            fontFamily = Tajawal,
+                            fontWeight = FontWeight.Bold
                         )
                     },
                     confirmButton = {
                         TextButton(onClick = { showWelcomePopup = false }) {
-                            Text("OK")
+                            Text("موافق",fontFamily = Tajawal, fontWeight = FontWeight.Bold)
                         }
                     },
                     containerColor = Color.White,
                     shape = RoundedCornerShape(16.dp)
-                )
+                    )
                 }
             }
         }

@@ -80,7 +80,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.Dialog
 import com.example.coach360.data.models.ChatMessage
 import com.example.coach360.data.models.UserModel
-import com.example.coach360.utils.downloadMediaToDevice
+import com.example.coach360.utils.media.downloadMediaToDevice
 import kotlin.OptIn
 import kotlin.text.ifEmpty
 import androidx.compose.animation.AnimatedVisibility
@@ -115,7 +115,7 @@ import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import com.example.coach360.data.models.ChatRoom
 import com.example.coach360.data.models.UploadingMessage
-import com.example.coach360.utils.ZoomableImage
+import com.example.coach360.utils.media.ZoomableImage
 import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -466,7 +466,7 @@ fun LiveChatTopBar(
     isOtherUserOnline: Boolean,
     isTyping: Boolean,
     onBackClick: () -> Unit,
-    onVideoCallClick: () -> Unit
+    onVideoCallClick: (Boolean) -> Unit
 ) {
     val showAvatarPreview = remember { mutableStateOf(false) }
 
@@ -654,14 +654,10 @@ fun LiveChatTopBar(
             }
         },
         actions = {
-            IconButton(onClick = { }) {
-                Icon(
-                    Icons.Default.PhoneInTalk,
-                    contentDescription = "Voice Call",
-                    tint = V0TextDark
-                )
+            IconButton(onClick = { onVideoCallClick(false) }) {
+                Icon(Icons.Default.PhoneInTalk, contentDescription = "Voice Call", tint = V0TextDark)
             }
-            IconButton(onClick = onVideoCallClick) {
+            IconButton(onClick = { onVideoCallClick(true) }) {
                 Icon(Icons.Default.Videocam, contentDescription = "Video Call", tint = V0TextDark)
             }
             IconButton(onClick = { }) {

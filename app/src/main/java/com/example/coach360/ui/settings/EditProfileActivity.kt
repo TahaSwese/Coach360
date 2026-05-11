@@ -63,8 +63,8 @@ import androidx.lifecycle.lifecycleScope
 import coil.compose.rememberAsyncImagePainter
 import com.example.coach360.R
 import com.example.coach360.ui.components.Poppins
-import com.example.coach360.utils.UserData
-import com.example.coach360.utils.UserStore
+import com.example.coach360.utils.app.UserData
+import com.example.coach360.utils.app.UserStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -76,7 +76,6 @@ import com.cloudinary.android.MediaManager
 import com.cloudinary.android.callback.UploadCallback
 import com.cloudinary.android.callback.ErrorInfo
 import com.example.coach360.base.BaseActivity
-import com.example.coach360.ui.chat.GlobalCallUI
 import com.example.coach360.ui.components.EditProfileTopBar
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -87,7 +86,6 @@ class EditProfileActivity : BaseActivity() {
         val userStore = UserStore(this)
 
         setContent {
-            GlobalCallUI {
             val userState = remember { mutableStateOf(UserData()) }
 
             LaunchedEffect(Unit) {
@@ -175,7 +173,6 @@ class EditProfileActivity : BaseActivity() {
                         }
                     }
                 )
-            }
         }
     }
     suspend fun uploadToCloudinary(filePath: String, presetName: String, folderName: String): String? =

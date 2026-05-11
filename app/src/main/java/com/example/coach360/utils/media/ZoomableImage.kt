@@ -1,4 +1,4 @@
-package com.example.coach360.utils
+package com.example.coach360.utils.media
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween

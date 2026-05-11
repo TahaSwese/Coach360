@@ -5,7 +5,6 @@ import android.os.Bundle
 import com.example.coach360.base.BaseActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
-import androidx.appcompat.app.AlertDialog
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -28,7 +27,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.example.coach360.R
 import com.example.coach360.ui.components.*
-import com.example.coach360.utils.UserStore
+import com.example.coach360.utils.app.UserStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 

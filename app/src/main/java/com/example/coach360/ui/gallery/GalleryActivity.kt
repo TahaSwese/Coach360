@@ -55,7 +55,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.rememberAsyncImagePainter
 import com.example.coach360.R
 import com.example.coach360.data.gallery.ProgressPhotoEntity
-import com.example.coach360.ui.chat.GlobalCallUI
 import com.example.coach360.ui.components.AppTopBar
 import com.example.coach360.ui.components.BluePrimary
 import com.example.coach360.ui.components.LightGrayBg
@@ -79,7 +78,8 @@ class GalleryActivity : BaseActivity() {
         }
 
         setContent {
-            GlobalCallUI {
+            MaterialTheme {
+                SessionExpiredHandler()
                 GalleryScreen(onBack = { onBackPressedDispatcher.onBackPressed() })
             }
         }

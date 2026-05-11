@@ -16,11 +16,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.coach360.R
-import com.example.coach360.ui.chat.GlobalCallUI
 import com.example.coach360.ui.components.AppTopBar
 import com.example.coach360.ui.components.NavigationOptionCard
 import com.example.coach360.ui.components.Poppins
-import com.example.coach360.utils.NavigationManager
+import com.example.coach360.utils.app.NavigationManager
 
 class NavigationActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -33,7 +32,8 @@ class NavigationActivity : BaseActivity() {
         }
 
         setContent {
-            GlobalCallUI {
+            MaterialTheme {
+                SessionExpiredHandler()
                 NavigationScreen(onBack = { onBackPressedDispatcher.onBackPressed() })
             }
         }

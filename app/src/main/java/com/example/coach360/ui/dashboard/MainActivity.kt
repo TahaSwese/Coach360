@@ -16,17 +16,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
-import androidx.lifecycle.lifecycleScope
 import com.example.coach360.R
 import com.example.coach360.database.AppDatabase
 import com.example.coach360.ui.about.AboutActivity
 import com.example.coach360.ui.ai.ChefActivity
 import com.example.coach360.ui.body.BodyActivity
 import com.example.coach360.ui.chat.ChatScreen
-import com.example.coach360.ui.chat.GlobalCallUI
 import com.example.coach360.ui.components.*
 import com.example.coach360.ui.food.FoodSearchScreen
 import com.example.coach360.ui.gallery.GalleryActivity
@@ -34,18 +29,17 @@ import com.example.coach360.ui.navigation.NavigationActivity
 import com.example.coach360.ui.reports.ReportsActivity
 import com.example.coach360.ui.settings.SettingsActivity
 import com.example.coach360.ui.weight.WeightActivity
-import com.example.coach360.utils.CallManager
-import com.example.coach360.utils.CalorieEngine
-import com.example.coach360.utils.DayCycleManager
-import com.example.coach360.utils.UserData
-import com.example.coach360.utils.UserStore
+import com.example.coach360.utils.calls.CallManager
+import com.example.coach360.utils.app.CalorieEngine
+import com.example.coach360.utils.app.DayCycleManager
+import com.example.coach360.utils.app.UserData
+import com.example.coach360.utils.app.UserStore
+import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 class MainActivity : BaseActivity() {
-    private val _showKickOutDialog = kotlinx.coroutines.flow.MutableStateFlow(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -56,29 +50,9 @@ class MainActivity : BaseActivity() {
         val auth = com.google.firebase.auth.FirebaseAuth.getInstance()
         CallManager.listenForCalls()
 
-        // 1. DEVICE ANOTHER LOGIN DETECTION
+        // GLOBAL DELIVERY LISTENER
         auth.currentUser?.uid?.let { uid ->
-            com.google.firebase.firestore.FirebaseFirestore.getInstance()
-                .collection("Users").document(uid)
-                .addSnapshotListener { snapshot, error ->
-                    if (error != null) return@addSnapshotListener
-                    // Ignore cache to prevent false alarms
-                    if (snapshot != null && snapshot.metadata.isFromCache) return@addSnapshotListener
-
-                    val cloudSessionId = snapshot?.getString("sessionId") ?: return@addSnapshotListener
-
-                    lifecycleScope.launch {
-                        val localSessionId = userStore.userFlow.first().sessionId
-                        if (localSessionId.isNotEmpty() && cloudSessionId != localSessionId) {
-                            // SHOW THE DISCONNECT DIALOG ON THE DASHBOARD!
-                            _showKickOutDialog.value = true
-                        }
-                    }
-                }
-        }
-        // 2. GLOBAL DELIVERY LISTENER
-        auth.currentUser?.uid?.let { uid ->
-            com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("Chats")
+                FirebaseFirestore.getInstance().collection("Chats")
                 .whereArrayContains("participants", uid)
                 .addSnapshotListener { snapshot, _ ->
                     snapshot?.documents?.forEach { roomDoc ->
@@ -86,7 +60,7 @@ class MainActivity : BaseActivity() {
                             .whereEqualTo("status", 0) // Sent but not delivered
                             .get()
                             .addOnSuccessListener { msgSnap ->
-                                val batch = com.google.firebase.firestore.FirebaseFirestore.getInstance().batch()
+                                val batch = FirebaseFirestore.getInstance().batch()
                                 msgSnap.documents.forEach { msgDoc ->
                                     if (msgDoc.getString("senderId") != uid) { // If I received it
                                         batch.update(msgDoc.reference, "status", 1) // Mark Delivered!
@@ -94,22 +68,15 @@ class MainActivity : BaseActivity() {
                                 }
                                 batch.commit()
                             }
+                        }
                     }
                 }
-        }
-        // 3. HIDE STATUS BAR ACROSS THE ENTIRE APP
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        val controller = WindowCompat.getInsetsController(window, window.decorView)
-        controller.hide(WindowInsetsCompat.Type.statusBars())
-        controller.systemBarsBehavior =
-            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-
-        // 4. Remove the annoying deprecation message
+        // Remove the annoying deprecation message
         @Suppress("DEPRECATION")
 
         setContent {
             MaterialTheme {
-                GlobalCallUI {
+                SessionExpiredHandler()
                     val userState by userStore.userFlow.collectAsState(initial = UserData())
                     val targets by remember {
                         derivedStateOf {
@@ -119,61 +86,8 @@ class MainActivity : BaseActivity() {
                         }
                     }
                     val context = LocalContext.current
-                    val showKickDialog by _showKickOutDialog.collectAsState()
 
-                    // Same account login detection
-                    if (showKickDialog) {
-                        AlertDialog(
-                            onDismissRequest = { /* Do nothing. Forces them to click OK */ },  //todo خليها لكل الصفحات مش ماين اكتيفيتي بس
-                            title = {
-                                Text(
-                                    "انتهت صلاحية الجلسة",
-                                    fontFamily = Tajawal,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            },
-                            text = {
-                                Text(
-                                    "تم رصد عملية تسجيل دخول اخرى \nانقر على موافق للمتابعة",
-                                    fontFamily = Tajawal,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            },
-                            confirmButton = {
-                                Button(
-                                    onClick = {
-                                        // NOW we sign them out and kick them to Auth
-                                        auth.signOut()
-                                        lifecycleScope.launch(Dispatchers.IO) {
-                                            userStore.updateUserData { UserData() } // Wipe local memory
-                                            launch(Dispatchers.Main) {
-                                                val intent = Intent(
-                                                    this@MainActivity,
-                                                    com.example.coach360.ui.auth.AuthActivity::class.java
-                                                )
-                                                intent.flags =
-                                                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                                                // Sends the signal to AuthActivity to show the Toast!
-                                                intent.putExtra("KICKED_OUT", true)
-                                                startActivity(intent)
-                                                finish()
-                                            }
-                                        }
-                                    },
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = Color(
-                                            0xFFD32F2F
-                                        )
-                                    )
-                                ) {
-                                    Text("موافق", fontFamily = Tajawal, color = Color.White)
-                                }
-                            },
-                            containerColor = Color.White
-                        )
-                    }
-
-                    MainDashboardScreen(
+                MainDashboardScreen(
                         username = userState.username,
                         profileImageUri = userState.profileImageUri,
                         gender = userState.gender,
@@ -264,9 +178,8 @@ class MainActivity : BaseActivity() {
             }
         }
     }
-}
 
-// --- COMPOSE SCREEN ---
+// --- MAIN SCREEN ---
 @Composable
 fun MainDashboardScreen(
     username: String,

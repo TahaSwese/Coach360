@@ -4,13 +4,14 @@ import android.app.Activity
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.coach360.Coach360App
-import com.example.coach360.utils.UserStore
+import com.example.coach360.utils.app.CloudSyncManager
+import com.example.coach360.utils.app.UserStore
 import com.google.firebase.FirebaseException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.PhoneAuthCredential
 import com.google.firebase.auth.PhoneAuthOptions
 import com.google.firebase.auth.PhoneAuthProvider
+import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,15 +43,6 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
     var storedVerificationId: String = ""
 
-    fun checkCurrentUser() {
-        val currentUser = auth.currentUser
-        if (currentUser != null) {
-            viewModelScope.launch { checkIfProfileExists(currentUser.uid) }
-        } else {
-            _authState.value = AuthState.Idle
-        }
-    }
-
     // --- EMAIL AUTHENTICATION ---
     fun signWithEmail(email: String, pass: String, isLogin: Boolean) {
         viewModelScope.launch {
@@ -60,7 +52,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                     val result = auth.signInWithEmailAndPassword(email, pass).await()
                     checkIfProfileExists(result.user!!.uid)
                 } else {
-                    val result = auth.createUserWithEmailAndPassword(email, pass).await()
+                    auth.createUserWithEmailAndPassword(email, pass).await()
                     _authState.value = AuthState.NeedsProfileSetup
                 }
             } catch (e: Exception) {
@@ -98,7 +90,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         try {
             val credential = PhoneAuthProvider.getCredential(storedVerificationId, code)
             signInWithPhoneAuthCredential(credential)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             _authState.value = AuthState.Error("Invalid Code Format")
         }
     }
@@ -164,11 +156,16 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                         "isOnline" to true,
                         "sessionId" to newSessionId
                     )
-                ).await() // Wait for this to finish
+                ).await()
+
+                FirebaseDatabase.getInstance()
+                    .getReference("users/$uid/sessionId")
+                    .setValue(newSessionId)
+                    .await()
 
             // 6. RESTORE HEAVY DATA FIRST (Block the UI with Loading state)
                 withContext(Dispatchers.IO) {
-                    com.example.coach360.utils.CloudSyncManager.restoreAll(getApplication(), userStore)
+                    CloudSyncManager.restoreAll(getApplication(), userStore)
                 }
 
             // 7. SAVE TO LOCAL MEMORY AFTER RESTORE IS DONE
@@ -226,6 +223,15 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                     "createdAt" to System.currentTimeMillis()
                 )
                 firestore.collection("Users").document(uid).set(userToSave).await()
+
+                FirebaseDatabase.getInstance()
+                    .getReference("users/$uid/sessionId")
+                    .setValue(newSessionId)
+
+                userStore.updateUserData { it.copy(sessionId = newSessionId) }
+                _authState.value = AuthState.Authenticated
+                onSuccess()
+
                 userStore.updateUserData { it.copy(sessionId = newSessionId) }
                 _authState.value = AuthState.Authenticated
                 onSuccess()

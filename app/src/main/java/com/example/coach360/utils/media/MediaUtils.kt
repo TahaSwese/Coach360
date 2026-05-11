@@ -1,4 +1,4 @@
-package com.example.coach360.utils
+package com.example.coach360.utils.media
 
 import android.app.DownloadManager
 import android.content.Context

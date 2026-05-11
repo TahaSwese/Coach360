@@ -32,7 +32,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import com.example.coach360.R
 import com.example.coach360.ui.components.Poppins
-import com.example.coach360.utils.UserStore
+import com.example.coach360.utils.app.UserStore
 import com.example.coach360.notifications.NotificationScheduler
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -40,7 +40,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.material.icons.filled.CheckCircle
-import com.example.coach360.ui.chat.GlobalCallUI
 import com.example.coach360.ui.components.AppTopBar
 import kotlinx.coroutines.delay
 
@@ -50,7 +49,6 @@ class NotificationsActivity : BaseActivity() {
         val userStore = UserStore(this)
 
         setContent {
-            GlobalCallUI {
                 NotificationsScreen(
                     userStore = userStore,
                     onBack = {
@@ -58,7 +56,6 @@ class NotificationsActivity : BaseActivity() {
                         overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                     }
                 )
-            }
         }
     }
 }

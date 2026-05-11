@@ -30,7 +30,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.coach360.R
 import com.example.coach360.ui.components.*
 import com.example.coach360.ui.dashboard.MainActivity
-import com.example.coach360.utils.UserStore
+import com.example.coach360.utils.app.UserStore
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.delay

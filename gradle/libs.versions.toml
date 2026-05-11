@@ -8,6 +8,7 @@ commonsCodec = "1.21.0"
 composeBom = "2026.03.01"
 datastorePreferences = "1.2.1"
 firebaseBom = "34.12.0"
+firebaseMessaging = "25.0.2"
 generativeai = "0.9.0"
 gson = "2.13.2"
 konfettiCompose = "2.0.5"
@@ -70,6 +71,7 @@ firebase-auth = { module = "com.google.firebase:firebase-auth" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
 firebase-database = { module = "com.google.firebase:firebase-database" }
 firebase-firestore = { module = "com.google.firebase:firebase-firestore" }
+firebase-messaging = { module = "com.google.firebase:firebase-messaging", version.ref = "firebaseMessaging" }
 firebase-storage = { module = "com.google.firebase:firebase-storage" }
 generativeai = { module = "com.google.ai.client.generativeai:generativeai", version.ref = "generativeai" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }

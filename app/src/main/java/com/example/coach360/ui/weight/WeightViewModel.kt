@@ -5,8 +5,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.coach360.data.weightlog.DailyLogDao
 import com.example.coach360.data.weightlog.DailyLogEntity
-import com.example.coach360.utils.UserData
-import com.example.coach360.utils.UserStore
+import com.example.coach360.utils.app.UserData
+import com.example.coach360.utils.app.UserStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import kotlin.math.abs
 
 class WeightViewModel(
     private val userStore: UserStore,

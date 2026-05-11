@@ -42,15 +42,15 @@ import com.example.coach360.ui.components.*
 import com.example.coach360.ui.components.Poppins
 import com.example.coach360.ui.dashboard.MainActivity
 import com.example.coach360.ui.reports.ReportsActivity
-import com.example.coach360.utils.UserStore
+import com.example.coach360.utils.app.UserStore
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.flow.first
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.example.coach360.data.models.ChatMessage
-import com.example.coach360.utils.copyUriToFile
-import com.example.coach360.utils.checkVideoDuration
+import com.example.coach360.utils.media.copyUriToFile
+import com.example.coach360.utils.media.checkVideoDuration
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
@@ -59,12 +59,22 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
-import com.example.coach360.utils.CallManager
+import com.example.coach360.utils.calls.CallManager
+import java.time.Instant.ofEpochMilli
+import java.time.ZoneId.systemDefault
 
 @Suppress("DEPRECATION")
 
@@ -76,7 +86,8 @@ class ChatScreen : BaseActivity() {
 
         setContent {
             MaterialTheme {
-                GlobalCallUI {
+                SessionExpiredHandler()
+
                     var currentUserName by remember { mutableStateOf("User") }
                     var isCoach by remember { mutableStateOf(false) }
 
@@ -105,8 +116,6 @@ class ChatScreen : BaseActivity() {
                 }
             }
         }
-    }
-
     private fun <T> nav(clazz: Class<T>) {
         val intent = Intent(this, clazz)
         intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -407,7 +416,7 @@ fun launchCamera(
 // 3. THE REAL-TIME CHAT SCREEN
 // ==============================================
 @SuppressLint("FrequentlyChangingValue")
-@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun LiveChatScreen(
     chatId: String,
@@ -430,6 +439,7 @@ fun LiveChatScreen(
     val isSelectMode by remember { derivedStateOf { selectedIds.isNotEmpty() } }
     var showNoInternetDialog by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showUserBusyDialog by remember { mutableStateOf(false) }
     var hasUnseenMessages by remember { mutableStateOf(false) }
     var wasAtBottomBeforeUpdate by remember { mutableStateOf(true) }
     var messageText by remember { mutableStateOf("") }
@@ -584,19 +594,33 @@ fun LiveChatScreen(
                         isOtherUserOnline = isOtherUserOnline,
                         isTyping = isTyping,
                         onBackClick = { viewModel.closeChat(); onBackClick() },
-                        onVideoCallClick = {
-                            // CHECK INTERNET FIRST
+                        onVideoCallClick = { isVideoCall ->
                             if (!CallManager.isInternetAvailable(context)) {
                                 showNoInternetDialog = true
                                 return@LiveChatTopBar
                             }
                             val roomName = "room_${if (currentUid < otherUid) "${currentUid}_$otherUid" else "${otherUid}_$currentUid"}"
-                            Toast.makeText(context, "Connecting...", Toast.LENGTH_SHORT).show()
                             scope.launch {
+                                // 1. Check if targeted user is busy or no
+                                val isBusy = CallManager.isUserBusy(otherUid)
+                                if (isBusy) {
+                                    showUserBusyDialog = true
+                                    return@launch // Stop the call from starting!
+                                }
+                                // 2. If they are free proceed to call
                                 val token = CallManager.fetchLiveKitToken(roomName)
                                 if (token != null) {
                                     CallManager.activeToken = token
-                                    CallManager.startCall(otherUid, otherUserName, myUserName)
+                                    CallManager.startCall(otherUid, otherUserName, myUserName, "", isVideoCall)
+                                    val intent = Intent(context, CallActivity::class.java).apply {
+                                        putExtra("CALLER_NAME", otherUserName)
+                                        putExtra("CALLER_IMAGE", "")
+                                        putExtra("ROOM_NAME", roomName)
+                                        putExtra("CALLER_ID", otherUid)
+                                        putExtra("ACTION", "OUTGOING")
+                                        putExtra("IS_VIDEO_CALL", isVideoCall)
+                                    }
+                                    context.startActivity(intent)
                                 } else {
                                     Toast.makeText(context, "Failed to start call", Toast.LENGTH_SHORT).show()
                                 }
@@ -657,11 +681,11 @@ fun LiveChatScreen(
                     val isSelected = selectedIds.contains(msg.messageId)
                     val trueTime = msg.createdAt?.time ?: msg.timestamp
                     val timeStr = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date(trueTime))
-                    val msgDate = java.time.Instant.ofEpochMilli(trueTime).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                    val msgDate = ofEpochMilli(trueTime).atZone(systemDefault()).toLocalDate()
 
                     val msgIndex = displayMessages.indexOf(msg)
                     val prevMsg = if (msgIndex < displayMessages.size - 1) displayMessages[msgIndex + 1] else null
-                    val prevDate = prevMsg?.let { java.time.Instant.ofEpochMilli(it.createdAt?.time ?: it.timestamp).atZone(java.time.ZoneId.systemDefault()).toLocalDate() }
+                    val prevDate = prevMsg?.let { ofEpochMilli(it.createdAt?.time ?: it.timestamp).atZone(systemDefault()).toLocalDate() }
                     val showDateHeader = prevMsg == null || msgDate != prevDate
 
                     Column(modifier = Modifier
@@ -670,7 +694,7 @@ fun LiveChatScreen(
                         if (showDateHeader) MessageDateHeader(msgDate)
                         Box(modifier = Modifier.animateItem(
                             fadeInSpec = tween(300),
-                            placementSpec = androidx.compose.animation.core.spring(stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow, visibilityThreshold = androidx.compose.ui.unit.IntOffset.VisibilityThreshold)
+                            placementSpec = spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold)
                         )) {
                             ChatMessageItem(
                                 msg = msg,
@@ -721,8 +745,8 @@ fun LiveChatScreen(
                 .align(Alignment.BottomStart)
                 .imePadding()
                 .padding(start = 24.dp, bottom = 80.dp),
-            enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it },
-            exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { it }
+            enter = fadeIn() + slideInVertically { it },
+            exit = fadeOut() + slideOutVertically { it }
         ) {
             TypingBubble()
         }
@@ -787,7 +811,7 @@ fun LiveChatScreen(
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Text(
-                                    text = "حذف الرسائل", // "Delete Messages" in Arabic
+                                    text = "حذف الرسائل",
                                     fontFamily = Tajawal,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 22.sp
@@ -867,7 +891,7 @@ fun LiveChatScreen(
                                     text = "يجب الاتصال بالانترنت لاجراء المكالمات",
                                     fontSize = 14.sp,
                                     fontFamily = Tajawal,
-                                    fontWeight = FontWeight.Medium,
+                                    fontWeight = FontWeight.Bold,
                                     color = Color.Black
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
@@ -883,6 +907,37 @@ fun LiveChatScreen(
                 }
             }
         }
+        // User Busy Dialog
+        if (showUserBusyDialog) {
+            MaterialTheme {
+                Dialog(onDismissRequest = { showUserBusyDialog = false }) {
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth(0.95f)
+                                .wrapContentHeight(),
+                            shape = RoundedCornerShape(20.dp),
+                            color = Color.White
+                        ) {
+                            Column(modifier = Modifier.padding(20.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Call, null, tint = Color.Red, modifier = Modifier.size(24.dp))
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Text("المستخدم مشغول", fontFamily = Tajawal, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                                }
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Text("$otherUserName حالياً في مكالمة أخرى", fontSize = 14.sp, fontFamily = Tajawal, color = Color.Black)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                TextButton(onClick = { showUserBusyDialog = false }, modifier = Modifier.align(Alignment.Start)) {
+                                    Text("موافق", color = V0Emerald, fontFamily = Tajawal, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }
 

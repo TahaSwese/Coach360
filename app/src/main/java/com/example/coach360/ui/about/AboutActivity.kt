@@ -3,10 +3,8 @@ package com.example.coach360.ui.about
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.util.Log
 import android.widget.ImageView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -41,34 +39,39 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.example.coach360.R
 import com.example.coach360.base.BaseActivity
 import com.example.coach360.ui.ai.ChefActivity
-import com.example.coach360.ui.chat.GlobalCallUI
 import com.example.coach360.ui.components.AppTopBar
 import com.example.coach360.ui.components.BottomNavScreen
 import com.example.coach360.ui.components.MainBottomBar
 import com.example.coach360.ui.components.Poppins
 import com.example.coach360.ui.dashboard.MainActivity
 import com.example.coach360.ui.reports.ReportsActivity
-
-private const val TAG = "COACH_DEBUG"
+import androidx.core.net.toUri
+import com.example.coach360.ui.chat.ChatScreen
 
 class AboutActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            GlobalCallUI {
-                AboutScreenContent(onBack = {
+            MaterialTheme {
+                SessionExpiredHandler()
+                @Suppress("DEPRECATION")
+
+                AboutScreenContent(
+                    onBack = {
                     val intent = Intent(this, MainActivity::class.java)
                     intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                     startActivity(intent)
                     overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                     finish()
-                })
+                    }
+                )
             }
         }
     }
 }
 
+@Suppress("DEPRECATION")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreenContent(onBack: () -> Unit) {
@@ -76,11 +79,10 @@ fun AboutScreenContent(onBack: () -> Unit) {
     val context = LocalContext.current
 
     // Navigation Helper
-    fun safeNav(target: String, action: () -> Unit) {
+    fun safeNav(action: () -> Unit) {
         try {
             action()
-        } catch (e: Exception) {
-            Log.e(TAG, "Nav Error: ${e.message}")
+        } catch (_: Exception) {
         }
     }
 
@@ -94,7 +96,7 @@ fun AboutScreenContent(onBack: () -> Unit) {
                 MainBottomBar(
                     currentScreen = BottomNavScreen.ABOUT,
                     onHomeClick = {
-                        safeNav("Home") {
+                        safeNav {
                             val intent = Intent(context, MainActivity::class.java)
                             intent.flags =
                                 Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -106,7 +108,7 @@ fun AboutScreenContent(onBack: () -> Unit) {
                         }
                     },
                     onReportsClick = {
-                        safeNav("Reports") {
+                        safeNav {
                             val intent = Intent(context, ReportsActivity::class.java)
                             intent.flags =
                                 Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -118,7 +120,7 @@ fun AboutScreenContent(onBack: () -> Unit) {
                         }
                     },
                     onChefClick = {
-                        safeNav("Chef") {
+                        safeNav {
                             val intent = Intent(context, ChefActivity::class.java)
                             intent.flags =
                                 Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -130,9 +132,8 @@ fun AboutScreenContent(onBack: () -> Unit) {
                         }
                     },
                     onCoachesClick = {
-                        safeNav("Coaches") {
-                            val intent =
-                                Intent(context, com.example.coach360.ui.chat.ChatScreen::class.java)
+                        safeNav {
+                            val intent = Intent(context, ChatScreen::class.java)
                             intent.flags =
                                 Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                             context.startActivity(intent)
@@ -158,7 +159,7 @@ fun AboutScreenContent(onBack: () -> Unit) {
             Spacer(modifier = Modifier.height(20.dp))
 
             // 1. APP LOGO
-            EntranceAnimation(delay = 0, name = "Logo") {
+            EntranceAnimation(delay = 0) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
@@ -167,47 +168,38 @@ fun AboutScreenContent(onBack: () -> Unit) {
                         .clip(CircleShape)
                         .background(Color.White)
                 ) {
-                    // Replaced "ic_launcher" check with direct load
-                    SafeImageView(
-                        resId = R.mipmap.ic_launcher,
-                        size = 100.dp,
-                        description = "Logo"
-                    )
+                    SafeImageView(resId = R.mipmap.ic_launcher, size = 100.dp)
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             // 2. TEXT
-            EntranceAnimation(delay = 100, name = "Title") {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Coach 360", fontFamily = Poppins, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, color = Color.Black)
-
-                    val version = remember { getAppVersionSafe(context) }
-                    Surface(
-                        color = Color(0xFFE3F2FD), shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.padding(top = 8.dp)
-                    ) {
-                        Text("v$version", modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = Color(0xFF1565C0), fontSize = 12.sp, fontFamily = Poppins)
-                    }
+            EntranceAnimation(delay = 100) {
+                val version = remember { getAppVersionSafe(context) }
+                Surface(
+                    color = Color(0xFFE3F2FD), shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.padding(top = 8.dp)
+                ) {
+                    Text("v$version", modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = Color(0xFF1565C0), fontSize = 14.sp, fontFamily = Poppins)
                 }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
 
             // 3. DEVELOPER
-            EntranceAnimation(delay = 200, name = "DevInfo") {
+            EntranceAnimation(delay = 200) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Developed & Designed by", fontFamily = Poppins, color = Color.DarkGray, fontSize = 14.sp)
+                    Text("Developed & Designed by", fontFamily = Poppins, fontWeight = FontWeight.Bold, color = Color(0xFF1976D2), fontSize = 14.sp)
                     Spacer(modifier = Modifier.height(4.dp))
                     Text("Taha Swese", fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color.Black)
                 }
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
             // 4. DESCRIPTION
-            EntranceAnimation(delay = 300, name = "Description") {
+            EntranceAnimation(delay = 300) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = Color.White),
                     elevation = CardDefaults.cardElevation(2.dp),
@@ -215,7 +207,7 @@ fun AboutScreenContent(onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
                 ) {
                     Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Your Personal AI Coach", fontFamily = Poppins, fontWeight = FontWeight.Bold, color = Color(0xFF1976D2), fontSize = 16.sp)
+                        Text("About The App", fontFamily = Poppins, fontWeight = FontWeight.Bold, color = Color(0xFF1976D2), fontSize = 16.sp)
                         Spacer(modifier = Modifier.height(12.dp))
                         Text("Coach 360 uses advanced AI to track your calories, recognize food from photos, and provide intelligent reports, and gives you a full body workouts.", fontFamily = Poppins, fontSize = 15.sp, color = Color(0xFF455A64), textAlign = TextAlign.Center)
                     }
@@ -225,22 +217,22 @@ fun AboutScreenContent(onBack: () -> Unit) {
             Spacer(modifier = Modifier.height(20.dp))
 
             // 5. SOCIAL ICONS
-            EntranceAnimation(delay = 400, name = "SocialIcons") {
+            EntranceAnimation(delay = 400) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Follow The Developer", fontFamily = Poppins, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
+                    Text("Follow The Developer", fontFamily = Poppins, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.Black)
                     Spacer(modifier = Modifier.height(16.dp))
-
                     Row(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        // Using Safe Buttons directly
-                        SocialButtonSafe("Facebook", "https://www.facebook.com/taha.elswase", R.drawable.ic_facebook, Color(0xFF1877F2), false, context)
+                        SocialButtonSafe("https://www.facebook.com/taha.elswase", R.drawable.ic_facebook, Color(0xFF1877F2), false, context)
                         Spacer(modifier = Modifier.width(24.dp))
-                        SocialButtonSafe("Instagram", "https://www.instagram.com/t_swase/", R.drawable.ic_instagram, Color.Transparent, true, context)
+                        SocialButtonSafe("https://www.instagram.com/t_swase/", R.drawable.ic_instagram, Color.Transparent, true, context)
                         Spacer(modifier = Modifier.width(24.dp))
-                        SocialButtonSafe("Telegram", "https://t.me/Taha1919", R.drawable.ic_telegram, Color(0xFF229ED9), false, context)
+                        SocialButtonSafe("https://t.me/Taha1919", R.drawable.ic_telegram, Color(0xFF229ED9), false, context)
+                        Spacer(modifier = Modifier.width(24.dp))
+                        SocialButtonSafe("https://github.com/TahaSwese",R.drawable.ic_github, Color.Black, false, context)
                     }
                 }
             }
@@ -256,7 +248,6 @@ fun AboutScreenContent(onBack: () -> Unit) {
 
 @Composable
 fun SocialButtonSafe(
-    platform: String,
     url: String,
     @DrawableRes iconRes: Int,
     color: Color,
@@ -285,16 +276,14 @@ fun SocialButtonSafe(
         contentAlignment = Alignment.Center,
         modifier = modifier.clickable {
             try {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-            } catch (e: Exception) {
-                Log.e(TAG, "Link Error: ${e.message}")
+                context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+            } catch (_: Exception) {
             }
         }
     ) {
         SafeImageView(
             resId = iconRes,
             size = 28.dp,
-            description = platform,
             isIcon = true
         )
     }
@@ -304,7 +293,6 @@ fun SocialButtonSafe(
 fun SafeImageView(
     @DrawableRes resId: Int,
     size: Dp,
-    description: String,
     isIcon: Boolean = false
 ) {
     // We removed the confusing LaunchedEffect check.
@@ -331,9 +319,8 @@ fun SafeImageView(
                     view.setColorFilter(android.graphics.Color.WHITE)
                 }
 
-            } catch (e: Exception) {
-                Log.e(TAG, "CRITICAL ERROR loading Image resource $resId for $description. Exception: ${e.message}")
-                view.setImageDrawable(null) // Clear the ImageView
+            } catch (_: Exception) {
+                view.setImageDrawable(null)
                 if (isIcon) {
                     view.setColorFilter(android.graphics.Color.GRAY)
                 }
@@ -345,7 +332,6 @@ fun SafeImageView(
 @Composable
 fun EntranceAnimation(
     delay: Int,
-    name: String,
     content: @Composable () -> Unit
 ) {
     var visible by remember { mutableStateOf(false) }
@@ -372,7 +358,7 @@ fun getAppVersionSafe(context: Context): String {
             context.packageManager.getPackageInfo(context.packageName, 0)
         }
         packageInfo.versionName ?: "1.0.0"
-    } catch (e: Exception) {
+    } catch (_: Exception) {
         "1.0.0"
     }
 }

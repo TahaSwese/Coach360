@@ -6,6 +6,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.cloudinary.android.MediaManager
+import com.example.coach360.utils.app.SessionManager
+import com.example.coach360.utils.app.UserStore
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
@@ -14,6 +16,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreSettings
 import com.google.firebase.firestore.PersistentCacheSettings
 import com.google.firebase.database.ValueEventListener
+import com.google.firebase.messaging.FirebaseMessaging
 
 class Coach360App : Application(), LifecycleEventObserver {
     private var connectedListener: ValueEventListener? = null
@@ -22,22 +25,32 @@ class Coach360App : Application(), LifecycleEventObserver {
     override fun onCreate() {
         super.onCreate()
 
-        // --- INITIALIZE CLOUDINARY ---
+        // INITIALIZE CLOUDINARY
         try {
             val config = mapOf("cloud_name" to "dx4rga1te")
-            MediaManager.init(this, config)
-        } catch (_: Exception) {
-            // Prevents crash if init is called twice accidentally
-        }
+            MediaManager.init(this, config) } catch (_: Exception) {}
 
-        // 1. Configure Firestore Offline Caching
+        // Configure Firestore Offline Caching
         val settings = FirebaseFirestoreSettings.Builder()
             .setLocalCacheSettings(PersistentCacheSettings.newBuilder().build())
             .build()
         FirebaseFirestore.getInstance().firestoreSettings = settings
 
-        // 2. Attach App Lifecycle Observer
+        // Attach App Lifecycle Observer
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
+
+        // Register FCM Token
+        FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+            val uid = FirebaseAuth.getInstance().currentUser?.uid
+            if (uid != null) {
+                FirebaseDatabase.getInstance().getReference("users/$uid/fcmToken").setValue(token)
+            }
+        }
+        // Start listening for session changes as soon as the app starts
+        val auth = FirebaseAuth.getInstance()
+        if (auth.currentUser != null) {
+            SessionManager.listenForSessionChanges(UserStore(this))
+        }
     }
 
     // This fires every time the app opens or closes
@@ -62,6 +75,13 @@ class Coach360App : Application(), LifecycleEventObserver {
                     override fun onCancelled(error: DatabaseError) {}
                 }
                 connectedRef!!.addValueEventListener(connectedListener!!)
+
+                // Session listener only — no checkSessionNow needed anymore
+                val auth = FirebaseAuth.getInstance()
+                if (auth.currentUser != null) {
+                    val userStore = UserStore(this@Coach360App)
+                    SessionManager.listenForSessionChanges(userStore)
+                }
             }
 
             Lifecycle.Event.ON_STOP -> {

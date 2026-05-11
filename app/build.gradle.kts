@@ -91,6 +91,7 @@ dependencies {
     implementation(libs.firebase.database)
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.storage)
+    implementation(libs.firebase.messaging)
     implementation(libs.generativeai)
     implementation(libs.gson)
     implementation(libs.konfetti.compose)

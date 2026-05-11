@@ -31,10 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.coach360.R
 import com.example.coach360.data.body.BodyViewType
-import com.example.coach360.ui.chat.GlobalCallUI
 import com.example.coach360.ui.components.AppTopBar
 import com.example.coach360.ui.components.Tajawal
-import com.example.coach360.ui.components.Poppins
 
 class BodyActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,8 +43,10 @@ class BodyActivity : BaseActivity() {
             overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
         }
         setContent {
-                GlobalCallUI {
-                    BodyScreen(onBack = { onBackPressedDispatcher.onBackPressed() })
+            MaterialTheme {
+                SessionExpiredHandler()
+
+                BodyScreen(onBack = { onBackPressedDispatcher.onBackPressed() })
                 }
             }
         }

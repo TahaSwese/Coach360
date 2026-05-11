@@ -1,7 +1,7 @@
 # --- 1. GSON (Vital for your UserData in DataStore) ---
 -keepattributes Signature
 -keepattributes *Annotation*
--keep class com.example.coach360.utils.UserData { *; }
+-keep class com.example.coach360.utils.app.UserData { *; }
 -keep class com.example.coach360.data.** { *; }
 
 # --- 2. ROOM DATABASE ---

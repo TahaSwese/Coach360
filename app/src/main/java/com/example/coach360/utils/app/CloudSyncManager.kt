@@ -1,10 +1,7 @@
-package com.example.coach360.utils
+package com.example.coach360.utils.app
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.util.Base64
 import com.example.coach360.data.body.FavoriteExerciseEntity
 import com.example.coach360.data.chef.ChefArchiveEntity
 import com.example.coach360.data.food.FoodEntity
@@ -14,18 +11,12 @@ import com.example.coach360.data.weightlog.DailyLogEntity
 import com.example.coach360.database.AppDatabase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.joinAll
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
-import java.io.File
-import java.io.FileOutputStream
 
 object CloudSyncManager {
 

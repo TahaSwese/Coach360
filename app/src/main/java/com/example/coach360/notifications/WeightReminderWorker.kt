@@ -12,7 +12,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.coach360.R
-import com.example.coach360.utils.UserStore
+import com.example.coach360.utils.app.UserStore
 import kotlinx.coroutines.flow.first
 
 class WeightReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {

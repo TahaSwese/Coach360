@@ -3,10 +3,12 @@ package com.example.coach360.data.models
 data class CallModel(
     val callerId: String = "",
     val callerName: String = "",
-    val callerImage: String = "", // Shows image in notification
+    val callerImage: String = "",
     val targetId: String = "",
     val targetName: String = "",
     val roomName: String = "",
-    val status: String = "", // "ringing", "calling", "answered", "declined"
+    val status: String = "",
     val startTime: Long = 0L,
+    val isVideoCall: Boolean = true,
+    val timestamp: Long = 0L
 )

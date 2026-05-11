@@ -86,11 +86,10 @@ import java.util.Locale
 import androidx.core.graphics.scale
 import com.example.coach360.R
 import com.example.coach360.ui.about.AboutActivity
-import com.example.coach360.utils.UserStore
+import com.example.coach360.utils.app.UserStore
 import kotlinx.coroutines.flow.first
 import androidx.compose.material.icons.filled.Close
 import com.example.coach360.base.BaseActivity
-import com.example.coach360.ui.chat.GlobalCallUI
 import com.example.coach360.ui.components.AppTopBar
 import com.example.coach360.ui.components.V0Emerald
 import kotlinx.coroutines.withContext
@@ -100,7 +99,9 @@ class ChefActivity : BaseActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            GlobalCallUI {
+            MaterialTheme {
+                SessionExpiredHandler()
+
                 ChefScreenContent(onBack = {
                     val intent = Intent(this, MainActivity::class.java)
                     intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP

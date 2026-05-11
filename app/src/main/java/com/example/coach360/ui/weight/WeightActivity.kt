@@ -43,9 +43,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.coach360.database.AppDatabase
-import com.example.coach360.utils.DayCycleManager
-import com.example.coach360.utils.UserData
-import com.example.coach360.utils.UserStore
+import com.example.coach360.utils.app.DayCycleManager
+import com.example.coach360.utils.app.UserData
+import com.example.coach360.utils.app.UserStore
 import kotlinx.coroutines.delay
 import nl.dionsegijn.konfetti.compose.KonfettiView
 import nl.dionsegijn.konfetti.core.Party
@@ -55,7 +55,6 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 import com.example.coach360.R
-import com.example.coach360.ui.chat.GlobalCallUI
 import com.example.coach360.ui.components.AppTopBar
 
 class WeightActivity : BaseActivity() {
@@ -74,7 +73,8 @@ class WeightActivity : BaseActivity() {
         val factory = WeightViewModelFactory(userStore, db.dailyLogDao())
 
         setContent {
-            GlobalCallUI {
+            MaterialTheme {
+                SessionExpiredHandler()
                 val viewModel: ViewModel = viewModel(factory = factory)
                 val weightViewModel = viewModel as WeightViewModel
 

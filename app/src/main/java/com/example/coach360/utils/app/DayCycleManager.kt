@@ -1,9 +1,12 @@
-package com.example.coach360.utils
+package com.example.coach360.utils.app
 
 import android.content.Context
 import android.widget.Toast
 import com.example.coach360.data.weightlog.DailyLogDao
 import com.example.coach360.data.weightlog.DailyLogEntity
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -53,9 +56,9 @@ object DayCycleManager {
                 // First run initialization
                 userStore.updateUserData { it.copy(lastLogDate = todayStr) }
 
-                val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+                val uid = FirebaseAuth.getInstance().currentUser?.uid
                 if (uid != null) {
-                    com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                    FirebaseFirestore.getInstance()
                         .collection("Users").document(uid).update("lastLogDate", todayStr)
                 }
             }
@@ -123,11 +126,11 @@ object DayCycleManager {
         // 3. Upsert
         dao.insertLog(mergedLog)
 
-        val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
         if (uid != null) {
-            com.google.firebase.firestore.FirebaseFirestore.getInstance()
+            FirebaseFirestore.getInstance()
                 .collection("Users").document(uid).collection("DailyLogs").document(dateString)
-                .set(mergedLog, com.google.firebase.firestore.SetOptions.merge())
+                .set(mergedLog, SetOptions.merge())
         }
     }
     /**
@@ -135,9 +138,9 @@ object DayCycleManager {
      */
 
     private fun syncDayResetToCloud(today: String) {
-        val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
         if (uid != null) {
-            com.google.firebase.firestore.FirebaseFirestore.getInstance()
+            FirebaseFirestore.getInstance()
                 .collection("Users").document(uid)
                 .update(
                     mapOf(

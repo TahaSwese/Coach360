@@ -14,7 +14,7 @@ import com.airbnb.lottie.compose.*
 import com.example.coach360.R
 import com.example.coach360.ui.dashboard.MainActivity
 import com.example.coach360.ui.welcome.WelcomeOne
-import com.example.coach360.utils.UserStore
+import com.example.coach360.utils.app.UserStore
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.flow.first
 

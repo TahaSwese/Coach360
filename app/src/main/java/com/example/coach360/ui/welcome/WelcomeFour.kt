@@ -1,7 +1,6 @@
 package com.example.coach360.ui.welcome
 
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import com.example.coach360.base.BaseActivity
 import androidx.activity.compose.setContent
@@ -25,7 +24,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.example.coach360.R
 import com.example.coach360.ui.components.*
-import com.example.coach360.utils.UserStore
+import com.example.coach360.utils.app.UserStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 

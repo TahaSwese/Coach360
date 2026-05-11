@@ -29,7 +29,7 @@ import com.example.coach360.ui.components.Poppins
 import com.example.coach360.ui.components.PrimaryButton
 import com.example.coach360.ui.components.SelectionCard
 import com.example.coach360.ui.welcome.WelcomeTwo
-import com.example.coach360.utils.UserStore
+import com.example.coach360.utils.app.UserStore
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 

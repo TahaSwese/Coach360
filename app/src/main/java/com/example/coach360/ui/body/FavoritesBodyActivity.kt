@@ -17,7 +17,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.coach360.data.body.Exercise
-import com.example.coach360.ui.chat.GlobalCallUI
 import com.example.coach360.ui.components.AppTopBar
 import com.example.coach360.ui.components.ExerciseCard
 import com.example.coach360.ui.components.Poppins
@@ -26,9 +25,7 @@ class FavoritesActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            GlobalCallUI {
                 FavoritesScreen(onBack = { finish() })
-            }
         }
     }
 }

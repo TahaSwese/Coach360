@@ -17,7 +17,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.coach360.data.body.BodyRepository
 import com.example.coach360.data.body.Exercise
-import com.example.coach360.ui.chat.GlobalCallUI
 import com.example.coach360.ui.components.ExerciseCard
 import com.example.coach360.ui.components.Poppins
 import com.example.coach360.ui.components.PaginationBar
@@ -31,7 +30,6 @@ class MuscleDetailActivity : BaseActivity() {
         val muscleData = BodyRepository.getMuscle(muscleId)
 
         setContent {
-            GlobalCallUI {
                 val viewModel: BodyViewModel = viewModel()
                 MuscleDetailScreen(
                     muscleName = muscleData?.name ?: "Unknown Muscle",
@@ -39,7 +37,6 @@ class MuscleDetailActivity : BaseActivity() {
                     viewModel = viewModel,
                     onBack = { finish() }
                 )
-            }
         }
     }
 }

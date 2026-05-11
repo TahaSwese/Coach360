@@ -10,8 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.coach360.base.BaseActivity
 import com.example.coach360.database.AppDatabase
-import com.example.coach360.ui.chat.GlobalCallUI
-import com.example.coach360.utils.UserStore
+import com.example.coach360.utils.app.UserStore
 
 
 class FavoriteFoodsActivity : BaseActivity() {
@@ -23,7 +22,6 @@ class FavoriteFoodsActivity : BaseActivity() {
         val factory = FoodViewModelFactory(database.foodDao(), userStore)
 
         setContent {
-            GlobalCallUI {
             val viewModel: FoodViewModel = viewModel(factory = factory)
 
             // 1. Collect all favorites from the DB
@@ -58,7 +56,6 @@ class FavoriteFoodsActivity : BaseActivity() {
                     onDeleteFood = { _ -> },
                     onRestoreDefaults = { }
                 )
-            }
         }
     }
 }

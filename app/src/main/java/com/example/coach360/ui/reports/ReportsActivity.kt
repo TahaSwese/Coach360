@@ -50,12 +50,13 @@ import com.example.coach360.database.AppDatabase
 import com.example.coach360.ui.about.AboutActivity
 import com.example.coach360.ui.ai.ChefActivity
 import com.example.coach360.ui.chat.ChatScreen
-import com.example.coach360.ui.chat.GlobalCallUI
 import com.example.coach360.ui.components.AppTopBar
 import com.example.coach360.ui.components.BottomNavScreen
 import com.example.coach360.ui.components.MainBottomBar
 import com.example.coach360.ui.components.Poppins
 import com.example.coach360.ui.dashboard.MainActivity
+import com.example.coach360.utils.app.UserData
+import com.example.coach360.utils.app.UserStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -84,13 +85,14 @@ class ReportsActivity : BaseActivity() {
         val db = AppDatabase.getDatabase(this)
         val logDao = db.dailyLogDao()
         val foodDao = db.foodDao()
-        val userStore = com.example.coach360.utils.UserStore(this)
+        val userStore = UserStore(this)
         @Suppress("DEPRECATION")
 
         setContent {
-            GlobalCallUI {
+            MaterialTheme {
+                SessionExpiredHandler()
                 val context = LocalContext.current
-                val userData by userStore.userFlow.collectAsState(initial = com.example.coach360.utils.UserData())
+                val userData by userStore.userFlow.collectAsState(initial = UserData())
 
                 // --- NAVIGATION LOGIC ---
                 fun navToHome() {

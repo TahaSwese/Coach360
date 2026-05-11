@@ -34,12 +34,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.example.coach360.R
-import com.example.coach360.ui.chat.GlobalCallUI
 import com.example.coach360.ui.components.AppTopBar
 import com.example.coach360.ui.components.Tajawal
 import com.example.coach360.ui.components.Poppins
-import com.example.coach360.utils.UserData
-import com.example.coach360.utils.UserStore
+import com.example.coach360.utils.app.UserData
+import com.example.coach360.utils.app.UserStore
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
@@ -51,7 +50,8 @@ class SettingsActivity : BaseActivity() {
         val userStore = UserStore(this)
         @Suppress("DEPRECATION")
         setContent {
-            GlobalCallUI {
+            MaterialTheme {
+                SessionExpiredHandler()
                 SettingsScreen(
                     onBack = {
                         finish()
@@ -174,6 +174,7 @@ class SettingsActivity : BaseActivity() {
             }
         }
     }
+
     @Suppress("DEPRECATION")
     override fun finish() {
         super.finish()

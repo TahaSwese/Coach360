@@ -1,4 +1,4 @@
-package com.example.coach360.utils
+package com.example.coach360.utils.app
 
 import kotlin.math.roundToInt
 
