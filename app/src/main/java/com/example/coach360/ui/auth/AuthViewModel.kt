@@ -5,6 +5,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach360.utils.app.CloudSyncManager
+import com.example.coach360.utils.app.SessionManager
 import com.example.coach360.utils.app.UserStore
 import com.google.firebase.FirebaseException
 import com.google.firebase.auth.FirebaseAuth
@@ -192,6 +193,8 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 }
 
             // 8. NOW LET THE USER IN
+                SessionManager.reset() // Clear old state first
+                SessionManager.listenForSessionChanges(userStore) // Re-attach listener for new session
                 _authState.value = AuthState.Authenticated
 
             } else {
@@ -229,12 +232,11 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                     .setValue(newSessionId)
 
                 userStore.updateUserData { it.copy(sessionId = newSessionId) }
+                SessionManager.reset() // Clear old state
+                SessionManager.listenForSessionChanges(userStore) // Re-attach listener
                 _authState.value = AuthState.Authenticated
                 onSuccess()
 
-                userStore.updateUserData { it.copy(sessionId = newSessionId) }
-                _authState.value = AuthState.Authenticated
-                onSuccess()
             } catch (e: Exception) {
                 _authState.value = AuthState.Error(e.localizedMessage ?: "Failed to save profile")
             }

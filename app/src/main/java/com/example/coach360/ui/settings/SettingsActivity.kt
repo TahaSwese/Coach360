@@ -51,7 +51,6 @@ class SettingsActivity : BaseActivity() {
         @Suppress("DEPRECATION")
         setContent {
             MaterialTheme {
-                SessionExpiredHandler()
                 SettingsScreen(
                     onBack = {
                         finish()
@@ -141,7 +140,7 @@ class SettingsActivity : BaseActivity() {
                                         finish()
                                     }
 
-                                } catch (e: Exception) {
+                                } catch (_: Exception) {
                                     // ==========================================
                                     // FAILED / DISCONNECTED: Abort Sign Out
                                     // Local SQLite DB deletion is skipped, so data is saved!

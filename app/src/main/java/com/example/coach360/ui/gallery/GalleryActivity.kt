@@ -79,7 +79,6 @@ class GalleryActivity : BaseActivity() {
 
         setContent {
             MaterialTheme {
-                SessionExpiredHandler()
                 GalleryScreen(onBack = { onBackPressedDispatcher.onBackPressed() })
             }
         }
@@ -409,7 +408,7 @@ fun copyUriToInternalStorageWithDate(
             try {
                 val exifFormat = SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US)
                 exifFormat.parse(dateTimeString)?.time ?: System.currentTimeMillis()
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 System.currentTimeMillis()
             }
         } else {

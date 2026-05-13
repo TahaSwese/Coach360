@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -44,7 +42,6 @@ class BodyActivity : BaseActivity() {
         }
         setContent {
             MaterialTheme {
-                SessionExpiredHandler()
 
                 BodyScreen(onBack = { onBackPressedDispatcher.onBackPressed() })
                 }

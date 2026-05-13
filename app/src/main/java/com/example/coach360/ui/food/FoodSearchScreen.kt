@@ -66,7 +66,6 @@ class FoodSearchScreen : BaseActivity() {
 
         setContent {
             MaterialTheme {
-            SessionExpiredHandler()
 
             val viewModel: FoodViewModel = viewModel(factory = factory)
             val searchResults by viewModel.searchResults.collectAsState()

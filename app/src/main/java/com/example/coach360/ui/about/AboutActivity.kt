@@ -54,7 +54,6 @@ class AboutActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
-                SessionExpiredHandler()
                 @Suppress("DEPRECATION")
 
                 AboutScreenContent(

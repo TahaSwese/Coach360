@@ -153,10 +153,13 @@ object CallManager {
         ringingTimerJob?.cancel()
         val rtdb = FirebaseDatabase.getInstance()
         val time = System.currentTimeMillis()
-        rtdb.getReference("calls/$callerId/status").setValue("answered")
-        rtdb.getReference("calls/$callerId/startTime").setValue(time)
-        rtdb.getReference("calls/$targetId/status").setValue("answered")
-        rtdb.getReference("calls/$targetId/startTime").setValue(time)
+        // Bundle the updates together so Firebase only triggers the listener ONCE!
+        val updates = mapOf(
+            "status" to "answered",
+            "startTime" to time
+        )
+        rtdb.getReference("calls/$callerId").updateChildren(updates)
+        rtdb.getReference("calls/$targetId").updateChildren(updates)
     }
 
     fun declineCall(callerId: String, targetId: String) {

@@ -86,7 +86,6 @@ class ChatScreen : BaseActivity() {
 
         setContent {
             MaterialTheme {
-                SessionExpiredHandler()
 
                     var currentUserName by remember { mutableStateOf("User") }
                     var isCoach by remember { mutableStateOf(false) }

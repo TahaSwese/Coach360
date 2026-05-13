@@ -3,7 +3,6 @@ package com.example.coach360.ui.chat
 import android.Manifest
 import android.content.Context
 import android.media.AudioManager
-import android.media.RingtoneManager
 import android.media.ToneGenerator
 import android.util.Log
 import androidx.activity.compose.BackHandler
@@ -31,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
+import com.example.coach360.notifications.CallNotificationManager
 import com.example.coach360.ui.components.Poppins
 import com.example.coach360.utils.calls.CallManager
 import com.google.firebase.auth.FirebaseAuth
@@ -75,6 +75,7 @@ fun CallRenderScreen(
     LaunchedEffect(initialAction) {
         if (initialAction == "ANSWER") {
             isActionLocked = true
+            CallNotificationManager.cancelCallNotification(context)
             CallManager.acceptCall(callerId = callerId, targetId = myUid)
         }
     }
@@ -82,7 +83,7 @@ fun CallRenderScreen(
     val activeCall by CallManager.activeCall.collectAsState()
     val incomingCall by CallManager.incomingCall.collectAsState()
 
-    // ADD THIS BLOCK: Listens for the FCM assassination signal
+    // Listens for the FCM assassination signal
     DisposableEffect(Unit) {
         val receiver = object : android.content.BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: android.content.Intent?) {
@@ -104,7 +105,9 @@ fun CallRenderScreen(
     }
 
     fun triggerEndCall(reason: String, updateNetworkInstantly: Boolean = false, delayMillis: Long = 2000L) {
+        CallNotificationManager.cancelCallNotification(context)
         if (callState == "CALL_ENDED") return
+
         callState = "CALL_ENDED"
         endCallReason = reason
 
@@ -119,6 +122,7 @@ fun CallRenderScreen(
             onEndCall()
         }
     }
+
     if (activeCall != null || incomingCall != null) {
         wasCallLoaded = true
     }
@@ -162,70 +166,111 @@ fun CallRenderScreen(
     }
 
     LaunchedEffect(callState) {
-        // ADD THIS:
         Log.d("CallDebug", "UI State Changed to: $callState")
     }
 
     // --- RINGING / CALLING / ENDED STATE ---
     if (callState == "RINGING" || callState == "CALLING" || callState == "CALL_ENDED") {
 
-        val isMuted by CallActivity.isRingtoneMuted
-        val ringtone = remember { RingtoneManager.getRingtone(context, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)) }
-
-        DisposableEffect(callState, isMuted) {
+        DisposableEffect(callState) {
             var toneGenerator: ToneGenerator? = null
             var ringJob: kotlinx.coroutines.Job? = null
 
-            if (callState == "RINGING" && !isMuted) ringtone?.play()
-            else ringtone?.stop()
-
+            // Only play the manual beep if WE are calling someone else
             if (callState == "CALLING") {
                 toneGenerator = ToneGenerator(AudioManager.STREAM_VOICE_CALL, 100)
                 ringJob = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                    while(true) {
+                    while (true) {
                         toneGenerator.startTone(ToneGenerator.TONE_SUP_RINGTONE, 1000)
                         delay(3000)
                     }
                 }
             }
             onDispose {
-                ringtone?.stop()
                 ringJob?.cancel()
                 toneGenerator?.release()
             }
         }
 
-        Box(modifier = Modifier.fillMaxSize().background(Color(0xFF0D1418))) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFF0D1418))
+        ) {
             if (callerImage.isNotEmpty()) {
-                AsyncImage(model = callerImage, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().blur(radius = 50.dp).background(Color.Black.copy(alpha = 0.5f)))
+                AsyncImage(
+                    model = callerImage,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .blur(radius = 50.dp)
+                        .background(Color.Black.copy(alpha = 0.5f))
+                )
             }
 
-            Column(modifier = Modifier.fillMaxSize().padding(vertical = 60.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(vertical = 60.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(callerName, color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold, fontFamily = Poppins)
+                    Text(
+                        text = callerName,
+                        color = Color.White,
+                        fontSize = 32.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = Poppins
+                    )
                     Spacer(modifier = Modifier.height(8.dp))
 
                     val currentCall = activeCall ?: incomingCall
-                    val isActualVideoCall = currentCall?.isVideoCall ?: isVideoCall
+                    val isActualVideoCall = if (wasCallLoaded) {
+                        currentCall?.isVideoCall ?: isVideoCall
+                    } else {
+                        isVideoCall
+                    }
 
                     val statusText = when(callState) {
                         "CALL_ENDED" -> endCallReason
                         "CALLING" -> "Calling..."
-                        else -> if (isActualVideoCall) "Incoming video call" else "Incoming voice call"
+                        else -> if (!wasCallLoaded) "Connecting..." else if (isActualVideoCall) "Incoming video call" else "Incoming voice call"
                     }
                     Text(statusText, color = if(callState == "CALL_ENDED") Color.Red else Color.LightGray, fontSize = 16.sp, fontFamily = Poppins)
                 }
 
                 if (callerImage.isNotEmpty()) {
-                    AsyncImage(model = callerImage, contentDescription = "Avatar", contentScale = ContentScale.Crop, modifier = Modifier.size(180.dp).clip(CircleShape))
+                    AsyncImage(
+                        model = callerImage,
+                        contentDescription = "Avatar",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(180.dp)
+                            .clip(CircleShape)
+                    )
                 } else {
-                    Box(modifier = Modifier.size(180.dp).clip(CircleShape).background(Color.Gray), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Person, null, tint = Color.White, modifier = Modifier.size(80.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(180.dp)
+                            .clip(CircleShape)
+                            .background(Color.Gray),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(80.dp)
+                        )
                     }
                 }
 
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 40.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 40.dp),
                     horizontalArrangement = if (callState == "CALLING") Arrangement.Center else Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -239,10 +284,23 @@ fun CallRenderScreen(
                                         triggerEndCall("Call Ended", updateNetworkInstantly = true)
                                     }
                                 },
-                                containerColor = Color(0xFFFF3B30), shape = CircleShape, modifier = Modifier.size(64.dp)
-                            ) { Icon(Icons.Default.CallEnd, null, tint = Color.White, modifier = Modifier.size(32.dp)) }
+                                containerColor = Color(0xFFFF3B30),
+                                shape = CircleShape,
+                                modifier = Modifier.size(64.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.CallEnd,
+                                    contentDescription = "End Call",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(32.dp)
+                                )
+                            }
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text(if (callState == "CALLING") "Cancel" else "Decline", color = Color.White, fontSize = 14.sp)
+                            Text(
+                                text = if (callState == "CALLING") "Cancel" else "Decline",
+                                color = Color.White,
+                                fontSize = 14.sp
+                            )
                         }
                     }
 
@@ -252,46 +310,65 @@ fun CallRenderScreen(
                                 onClick = {
                                     if (!isActionLocked) {
                                         isActionLocked = true
+                                        CallNotificationManager.cancelCallNotification(context)
                                         CallManager.acceptCall(callerId, myUid)
                                     }
                                 },
-                                containerColor = Color(0xFF34C759), shape = CircleShape, modifier = Modifier.size(64.dp)
-                            ) { Icon(Icons.Default.Call, null, tint = Color.White, modifier = Modifier.size(32.dp)) }
+                                containerColor = Color(0xFF34C759),
+                                shape = CircleShape,
+                                modifier = Modifier.size(64.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Call,
+                                    contentDescription = "Answer",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(32.dp)
+                                )
+                            }
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text("Answer", color = Color.White, fontSize = 14.sp)
+                            Text(text = "Answer", color = Color.White, fontSize = 14.sp)
                         }
                     }
                 }
             }
         }
     }
-
     // --- ACTIVE CALL ---
     if (callState == "ACTIVE") {
-        val currentCall = activeCall ?: incomingCall
-        val isActualVideoCall = currentCall?.isVideoCall ?: isVideoCall
+        // FAILSAFE: If we clicked "Answer" from the OS Notification, wait 0.5s for Firebase
+        // to tell us if it's a Voice or Video call so LiveKit doesn't accidentally turn the camera on!
+        if (!wasCallLoaded) {
+            Box(modifier = Modifier.fillMaxSize().background(Color(0xFF0D1418)), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = Color.White)
+            }
+        } else {
+            val currentCall = activeCall ?: incomingCall
+            val isActualVideoCall = currentCall?.isVideoCall ?: isVideoCall
 
-        ActiveCallUI(roomName = roomName, callerName = callerName, callerImage = callerImage, isVideoCall = isActualVideoCall, onEndCall = {
-            triggerEndCall("Call Ended", updateNetworkInstantly = true)
-        })
+            ActiveCallUI(roomName = roomName, callerName = callerName, callerImage = callerImage, isVideoCall = isActualVideoCall, onEndCall = {
+                triggerEndCall("Call Ended", updateNetworkInstantly = true)
+            })
+        }
     }
 }
 
 @Composable
-fun ActiveCallUI(roomName: String, callerName: String, callerImage: String, isVideoCall: Boolean, onEndCall: () -> Unit) {
+fun ActiveCallUI(
+    roomName: String,
+    callerName: String,
+    callerImage: String,
+    isVideoCall: Boolean,
+    onEndCall: () -> Unit
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val room = remember { LiveKit.create(context) }
     var isConnected by remember { mutableStateOf(false) }
 
-    // ADD A: Local start time that only begins when connected
-    var localStartTime by remember { mutableLongStateOf(0L) }
-
-    LaunchedEffect(isConnected) {
-        if (isConnected && localStartTime == 0L) {
-            localStartTime = System.currentTimeMillis()
-        }
-    }
+    // Read the universal start time from Firebase
+    val activeCall by CallManager.activeCall.collectAsState()
+    val incomingCall by CallManager.incomingCall.collectAsState()
+    val firebaseStartTime = activeCall?.startTime ?: incomingCall?.startTime ?: 0L
 
     var isCamOn by remember { mutableStateOf(isVideoCall) }
     var isFrontCam by remember { mutableStateOf(true) }
@@ -322,11 +399,15 @@ fun ActiveCallUI(roomName: String, callerName: String, callerImage: String, isVi
                     onEndCall()
                 }
             }
-        } else onEndCall()
+        } else {
+            onEndCall()
+        }
     }
 
     LaunchedEffect(Unit) {
-        permissionsLauncher.launch(arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO))
+        permissionsLauncher.launch(
+            arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
+        )
     }
 
     DisposableEffect(Unit) {
@@ -340,37 +421,86 @@ fun ActiveCallUI(roomName: String, callerName: String, callerImage: String, isVi
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(Color(0xFF0D1418))) {
-
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF0D1418))
+    ) {
         val remoteParticipant = room.remoteParticipants.values.firstOrNull()
         val remotePub = remoteParticipant?.getTrackPublication(Track.Source.CAMERA)
         val remoteVideoTrack = remotePub?.track as? VideoTrack
         val isRemoteVideoActive = remoteVideoTrack != null && !remotePub.muted
 
         if (isRemoteVideoActive) {
-            VideoTrackView(passedRoom = room, videoTrack = remoteVideoTrack, modifier = Modifier.fillMaxSize())
+            VideoTrackView(
+                passedRoom = room,
+                videoTrack = remoteVideoTrack,
+                modifier = Modifier.fillMaxSize()
+            )
         } else {
-            if (callerImage.isNotEmpty()) AsyncImage(model = callerImage, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().blur(70.dp).background(Color.Black.copy(0.6f)))
+            if (callerImage.isNotEmpty()) {
+                AsyncImage(
+                    model = callerImage,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .blur(70.dp)
+                        .background(Color.Black.copy(0.6f))
+                )
+            }
         }
 
-        Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             Spacer(modifier = Modifier.height(40.dp))
 
             if (!isRemoteVideoActive) {
-                Text(callerName, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    text = callerName,
+                    color = Color.White,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
                 if (isConnected) {
-                    // CHANGE B: Now uses perfectly synced local time
-                    ActiveCallTimer(localStartTime)
+                    ActiveCallTimer(firebaseStartTime)
                 } else {
                     Text("Connecting...", color = Color.LightGray, fontSize = 16.sp)
                 }
+
                 Spacer(modifier = Modifier.height(40.dp))
-                if (callerImage.isNotEmpty()) AsyncImage(model = callerImage, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(160.dp).clip(CircleShape))
-                else Box(modifier = Modifier.size(160.dp).clip(CircleShape).background(Color.Gray), contentAlignment = Alignment.Center) { Icon(Icons.Default.Person, null, tint = Color.White, modifier = Modifier.size(80.dp)) }
+
+                if (callerImage.isNotEmpty()) {
+                    AsyncImage(
+                        model = callerImage,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(160.dp)
+                            .clip(CircleShape)
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(160.dp)
+                            .clip(CircleShape)
+                            .background(Color.Gray),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(80.dp)
+                        )
+                    }
+                }
             } else if (isConnected) {
-                val startTime = CallManager.activeCall.collectAsState().value?.startTime ?: 0L
                 Surface(color = Color.Black.copy(0.4f), shape = RoundedCornerShape(8.dp)) {
-                    ActiveCallTimer(startTime)
+                    ActiveCallTimer(firebaseStartTime)
                 }
             }
 
@@ -378,57 +508,112 @@ fun ActiveCallUI(roomName: String, callerName: String, callerImage: String, isVi
 
             val localPub = room.localParticipant.getTrackPublication(Track.Source.CAMERA)
             val localVideoTrack = localPub?.track as? LocalVideoTrack
-            val isLocalVideoActive = localVideoTrack != null && !localPub.muted
+            val isLocalVideoActive = localVideoTrack != null
 
             if (isLocalVideoActive && isCamOn) {
                 localVideoTrack.let { track ->
-                    Box(modifier = Modifier.fillMaxWidth().padding(end = 16.dp, bottom = 16.dp), contentAlignment = Alignment.BottomEnd) {
-                        Card(modifier = Modifier.size(100.dp, 140.dp), shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = Color.DarkGray)) {
-                            VideoTrackView(passedRoom = room, videoTrack = track, mirror = isFrontCam, modifier = Modifier.fillMaxSize())
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(end = 16.dp, bottom = 16.dp),
+                        contentAlignment = Alignment.BottomEnd
+                    ) {
+                        Card(
+                            modifier = Modifier.size(100.dp, 140.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color.DarkGray)
+                        ) {
+                            VideoTrackView(
+                                passedRoom = room,
+                                videoTrack = track,
+                                mirror = isFrontCam,
+                                modifier = Modifier.fillMaxSize()
+                            )
                         }
                     }
                 }
             }
 
-            Surface(color = Color(0xFF1E2329), shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), modifier = Modifier.fillMaxWidth().height(120.dp)) {
+            Surface(
+                color = Color(0xFF1E2329),
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(120.dp)
+            ) {
                 var isMicOn by remember { mutableStateOf(true) }
                 var isSpeakerOn by remember { mutableStateOf(isVideoCall) }
 
-                Row(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-
-                    FloatingActionButton(onClick = {
-                        scope.launch {
-                            localVideoTrack?.switchCamera()
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 24.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FloatingActionButton(
+                        onClick = {
                             isFrontCam = !isFrontCam
-                        }
-                    }, containerColor = Color(0xFF2C3137), shape = CircleShape) {
+                            scope.launch { localVideoTrack?.switchCamera() }
+                        },
+                        containerColor = Color(0xFF2C3137),
+                        shape = CircleShape
+                    ) {
                         Icon(Icons.Default.FlipCameraIos, null, tint = Color.White)
                     }
 
-                    FloatingActionButton(onClick = {
-                        isCamOn = !isCamOn
-                        scope.launch { room.localParticipant.setCameraEnabled(isCamOn) }
-                    }, containerColor = if (isCamOn) Color(0xFF2C3137) else Color.White, shape = CircleShape) {
-                        Icon(if (isCamOn) Icons.Default.Videocam else Icons.Default.VideocamOff, null, tint = if(isCamOn) Color.White else Color.Black)
+                    FloatingActionButton(
+                        onClick = {
+                            isCamOn = !isCamOn
+                            scope.launch { room.localParticipant.setCameraEnabled(isCamOn) }
+                        },
+                        containerColor = if (isCamOn) Color(0xFF2C3137) else Color.White,
+                        shape = CircleShape
+                    ) {
+                        Icon(
+                            imageVector = if (isCamOn) Icons.Default.Videocam else Icons.Default.VideocamOff,
+                            contentDescription = "Toggle Camera",
+                            tint = if (isCamOn) Color.White else Color.Black
+                        )
                     }
 
-                    FloatingActionButton(onClick = {
-                        isSpeakerOn = !isSpeakerOn
-                        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                        @Suppress("DEPRECATION")
-                        audioManager.isSpeakerphoneOn = isSpeakerOn
-                    }, containerColor = if (isSpeakerOn) Color.White else Color(0xFF2C3137), shape = CircleShape) {
-                        Icon(if (isSpeakerOn) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeDown, null, tint = if(isSpeakerOn) Color.Black else Color.White)
+                    FloatingActionButton(
+                        onClick = {
+                            isSpeakerOn = !isSpeakerOn
+                            val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                            @Suppress("DEPRECATION")
+                            audioManager.isSpeakerphoneOn = isSpeakerOn
+                        },
+                        containerColor = if (isSpeakerOn) Color.White else Color(0xFF2C3137),
+                        shape = CircleShape
+                    ) {
+                        Icon(
+                            imageVector = if (isSpeakerOn) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeDown,
+                            contentDescription = "Toggle Speaker",
+                            tint = if (isSpeakerOn) Color.Black else Color.White
+                        )
                     }
 
-                    FloatingActionButton(onClick = {
-                        isMicOn = !isMicOn
-                        scope.launch { room.localParticipant.setMicrophoneEnabled(isMicOn) }
-                    }, containerColor = if (isMicOn) Color(0xFF2C3137) else Color.White, shape = CircleShape) {
-                        Icon(if (isMicOn) Icons.Default.Mic else Icons.Default.MicOff, null, tint = if(isMicOn) Color.White else Color.Black)
+                    FloatingActionButton(
+                        onClick = {
+                            isMicOn = !isMicOn
+                            scope.launch { room.localParticipant.setMicrophoneEnabled(isMicOn) }
+                        },
+                        containerColor = if (isMicOn) Color(0xFF2C3137) else Color.White,
+                        shape = CircleShape
+                    ) {
+                        Icon(
+                            imageVector = if (isMicOn) Icons.Default.Mic else Icons.Default.MicOff,
+                            contentDescription = "Toggle Mic",
+                            tint = if (isMicOn) Color.White else Color.Black
+                        )
                     }
 
-                    FloatingActionButton(onClick = { onEndCall() }, containerColor = Color(0xFFFF3B30), shape = CircleShape) {
+                    FloatingActionButton(
+                        onClick = { onEndCall() },
+                        containerColor = Color(0xFFFF3B30),
+                        shape = CircleShape
+                    ) {
                         Icon(Icons.Default.CallEnd, null, tint = Color.White)
                     }
                 }
@@ -442,9 +627,10 @@ fun ActiveCallTimer(startTime: Long) {
     var timeInSeconds by remember { mutableLongStateOf(0L) }
 
     LaunchedEffect(startTime) {
-        if (startTime > 0) {
+        if (startTime > 0L) {
             while (true) {
-                timeInSeconds = (System.currentTimeMillis() - startTime) / 1000
+                val diff = System.currentTimeMillis() - startTime
+                timeInSeconds = if (diff > 0) diff / 1000 else 0
                 delay(1000)
             }
         }

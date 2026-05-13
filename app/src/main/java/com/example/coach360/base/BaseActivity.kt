@@ -1,6 +1,6 @@
 package com.example.coach360.base
 
-import android.content.Intent
+import  android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
@@ -20,14 +20,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -43,76 +42,137 @@ import com.example.coach360.utils.app.SessionManager
 import com.example.coach360.utils.app.UserData
 import com.example.coach360.utils.app.UserStore
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.database.FirebaseDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-//يورث للتطبيق كامل
 open class BaseActivity : ComponentActivity() {
+
+    private var sessionJob: Job? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // HIDE STATUS BAR ACROSS THE ENTIRE APP
+        // Request Android 13+ Notification Permission
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            if (androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 101)
+            }
+        }
+        // Full Screen for all activities
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         controller.hide(WindowInsetsCompat.Type.statusBars())
         controller.systemBarsBehavior =
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     }
-    @Composable
-    fun SessionExpiredHandler() {
-        val isExpired by SessionManager.isSessionExpired.collectAsState()
-        if (isExpired) {
-            MaterialTheme {
-                Dialog(onDismissRequest = {}) {
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth(0.95f)
-                                .wrapContentHeight(),
-                            shape = RoundedCornerShape(20.dp),
-                            color = Color.White
-                        ) {
-                            Column(modifier = Modifier.padding(20.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Lock, null, tint = Color.Red, modifier = Modifier.size(24.dp))
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text("انتهت صلاحية الجلسة", fontFamily = Tajawal, fontWeight = FontWeight.Bold, fontSize = 22.sp)
-                                }
-                                Spacer(modifier = Modifier.height(12.dp))
-                                Text("تم رصد عملية تسجيل دخول اخرى", fontFamily = Tajawal, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                Spacer(modifier = Modifier.height(8.dp))
-                                TextButton(
-                                    onClick = {
-                                        val auth = FirebaseAuth.getInstance()
-                                        val uid = auth.currentUser?.uid
-                                        if (uid != null) {
-                                            com.google.firebase.database.FirebaseDatabase.getInstance()
-                                                .getReference("users/$uid/fcmToken").removeValue()
-                                        }
-                                        auth.signOut()
 
-                                        val userStore = UserStore(this@BaseActivity)
-                                        CoroutineScope(Dispatchers.IO).launch {
-                                            userStore.updateUserData { UserData() }
-                                        }
+    override fun onResume() {
+        super.onResume()
+        // Start collecting session state on main thread — fires instantly when kicked
+        sessionJob = CoroutineScope(Dispatchers.Main).launch {
+            SessionManager.isSessionExpired.collect { isExpired ->
+                if (isExpired) {
+                    showSessionExpiredDialog()
+                }
+            }
+        }
+    }
 
-                                        SessionManager.reset()
+    override fun onPause() {
+        super.onPause()
+        sessionJob?.cancel()
+        sessionJob = null
+    }
 
-                                        val intent = Intent(this@BaseActivity, AuthActivity::class.java)
-                                        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                                        startActivity(intent)
-                                        finish()
-                                    },
-                                    modifier = Modifier.align(Alignment.Start)
+    private fun showSessionExpiredDialog() {
+        if (isFinishing || isDestroyed) return
+        runOnUiThread {
+            val composeView = ComposeView(this).apply {
+                setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+                setContent {
+                    MaterialTheme {
+                        Dialog(onDismissRequest = {}) {
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(0.95f).wrapContentHeight(),
+                                    shape = RoundedCornerShape(20.dp),
+                                    color = Color.White
                                 ) {
-                                    Text("موافق", color = V0Emerald, fontFamily = Tajawal, fontWeight = FontWeight.Bold)
+                                    Column(modifier = Modifier.padding(20.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(
+                                                Icons.Default.Lock,
+                                                null,
+                                                tint = Color.Red,
+                                                modifier = Modifier.size(24.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(12.dp))
+                                            Text(
+                                                "انتهت صلاحية الجلسة",
+                                                fontFamily = Tajawal,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 22.sp
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.height(12.dp))
+                                        Text(
+                                            "تم رصد عملية تسجيل دخول اخرى",
+                                            fontSize = 14.sp,
+                                            fontFamily = Tajawal,
+                                            color = Color.Black
+                                        )
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        TextButton(
+                                            onClick = {
+                                                val auth = FirebaseAuth.getInstance()
+                                                val uid = auth.currentUser?.uid
+                                                if (uid != null) {
+                                                    FirebaseDatabase.getInstance()
+                                                        .getReference("users/$uid/fcmToken")
+                                                        .removeValue()
+                                                }
+                                                auth.signOut()
+                                                val userStore = UserStore(this@BaseActivity)
+                                                CoroutineScope(Dispatchers.IO).launch {
+                                                    userStore.updateUserData { UserData() }
+                                                }
+                                                SessionManager.reset()
+                                                val intent = Intent(
+                                                    this@BaseActivity,
+                                                    AuthActivity::class.java
+                                                )
+                                                intent.flags =
+                                                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                                                startActivity(intent)
+                                                finish()
+                                            },
+                                            modifier = Modifier.align(Alignment.Start)
+                                        ) {
+                                            Text(
+                                                "موافق",
+                                                color = V0Emerald,
+                                                fontFamily = Tajawal,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
+            // Add as overlay on top of existing UI — does NOT replace setContent
+            window.addContentView(
+                composeView,
+                android.view.ViewGroup.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            )
         }
     }
 }

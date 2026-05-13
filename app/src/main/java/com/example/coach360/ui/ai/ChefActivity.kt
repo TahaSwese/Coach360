@@ -100,7 +100,6 @@ class ChefActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
-                SessionExpiredHandler()
 
                 ChefScreenContent(onBack = {
                     val intent = Intent(this, MainActivity::class.java)
@@ -522,7 +521,7 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
         } else { targetLine }
 
         extracted
-            .replace(Regex("^[0-9١-٩]+[.\\-\\)]"), "")
+            .replace(Regex("^[0-9١-٩]+[.\\-)]"), "")
             .replace("اسم الطعام", "")
             .replace("الاسم", "")
             .replace("اسم الطبق", "")

@@ -33,7 +33,6 @@ class NavigationActivity : BaseActivity() {
 
         setContent {
             MaterialTheme {
-                SessionExpiredHandler()
                 NavigationScreen(onBack = { onBackPressedDispatcher.onBackPressed() })
             }
         }

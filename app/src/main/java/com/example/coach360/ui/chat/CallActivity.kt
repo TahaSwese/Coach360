@@ -5,12 +5,10 @@ import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
 import android.view.WindowManager
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
 import com.example.coach360.base.BaseActivity
-import com.example.coach360.notifications.CallNotificationManager
 import com.example.coach360.utils.calls.CallManager
 
 class CallActivity : BaseActivity() {
@@ -41,7 +39,6 @@ class CallActivity : BaseActivity() {
         } catch (e: Exception) { e.printStackTrace() }
 
         CallManager.listenForCalls()
-        CallNotificationManager.cancelCallNotification(this)
 
         val callerName = intent.getStringExtra("CALLER_NAME") ?: "Someone"
         val callerImage = intent.getStringExtra("CALLER_IMAGE") ?: ""

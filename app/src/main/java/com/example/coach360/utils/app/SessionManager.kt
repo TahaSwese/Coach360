@@ -1,6 +1,5 @@
 package com.example.coach360.utils.app
 
-import android.util.Log
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
@@ -21,36 +20,35 @@ object SessionManager {
 
     private var sessionListener: ValueEventListener? = null
     private var sessionRef: DatabaseReference? = null
+    private var isListening = false
 
     fun listenForSessionChanges(userStore: UserStore) {
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
-        Log.d("SessionManager", "Starting listener for uid: $uid")
 
-        sessionRef?.let { ref -> sessionListener?.let { ref.removeEventListener(it) } }
+        // If already listening, don't attach another listener
+        if (isListening) {
+            return
+        }
+
+        isListening = true
 
         sessionRef = FirebaseDatabase.getInstance().getReference("users/$uid/sessionId")
         sessionListener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val cloudSessionId = snapshot.getValue(String::class.java) ?: return
-                Log.d("SessionManager", "RTDB fired! cloudSessionId: $cloudSessionId")
 
                 CoroutineScope(Dispatchers.IO).launch {
                     val localSessionId = userStore.userFlow.first().sessionId
-                    Log.d("SessionManager", "localSessionId: $localSessionId")
-                    Log.d("SessionManager", "Match: ${cloudSessionId == localSessionId}")
-
                     if (localSessionId.isNotEmpty() && cloudSessionId != localSessionId) {
-                        Log.d("SessionManager", "MISMATCH DETECTED — triggering kick!")
                         _isSessionExpired.value = true
                     }
                 }
             }
             override fun onCancelled(error: DatabaseError) {
-                Log.e("SessionManager", "Listener cancelled: ${error.message}")
+                isListening = false
             }
         }
         sessionRef!!.addValueEventListener(sessionListener!!)
-        Log.d("SessionManager", "Listener attached to: users/$uid/sessionId")
     }
 
     fun reset() {
@@ -58,5 +56,6 @@ object SessionManager {
         sessionRef?.let { ref -> sessionListener?.let { ref.removeEventListener(it) } }
         sessionListener = null
         sessionRef = null
+        isListening = false
     }
 }

@@ -90,7 +90,6 @@ class ReportsActivity : BaseActivity() {
 
         setContent {
             MaterialTheme {
-                SessionExpiredHandler()
                 val context = LocalContext.current
                 val userData by userStore.userFlow.collectAsState(initial = UserData())
 

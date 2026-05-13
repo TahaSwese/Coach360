@@ -74,7 +74,6 @@ class WeightActivity : BaseActivity() {
 
         setContent {
             MaterialTheme {
-                SessionExpiredHandler()
                 val viewModel: ViewModel = viewModel(factory = factory)
                 val weightViewModel = viewModel as WeightViewModel
 

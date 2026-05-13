@@ -1,5 +1,7 @@
 package com.example.coach360.data.models
 
+import com.google.firebase.database.PropertyName
+
 data class CallModel(
     val callerId: String = "",
     val callerName: String = "",
@@ -9,6 +11,8 @@ data class CallModel(
     val roomName: String = "",
     val status: String = "",
     val startTime: Long = 0L,
-    val isVideoCall: Boolean = true,
+    @get:PropertyName("isVideoCall")
+    @set:PropertyName("isVideoCall")
+    var isVideoCall: Boolean = true,
     val timestamp: Long = 0L
 )

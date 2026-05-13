@@ -76,7 +76,6 @@ class MainActivity : BaseActivity() {
 
         setContent {
             MaterialTheme {
-                SessionExpiredHandler()
                     val userState by userStore.userFlow.collectAsState(initial = UserData())
                     val targets by remember {
                         derivedStateOf {
