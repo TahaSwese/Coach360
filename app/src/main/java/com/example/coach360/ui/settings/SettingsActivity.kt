@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.example.coach360.R
+import com.example.coach360.ui.auth.AuthActivity
 import com.example.coach360.ui.components.AppTopBar
 import com.example.coach360.ui.components.Tajawal
 import com.example.coach360.ui.components.Poppins
@@ -41,8 +42,10 @@ import com.example.coach360.utils.app.UserData
 import com.example.coach360.utils.app.UserStore
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import java.io.File
 
 class SettingsActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -89,7 +92,7 @@ class SettingsActivity : BaseActivity() {
                                             )
                                             break
                                         }
-                                        kotlinx.coroutines.delay(1000) // Check every 1 second
+                                        delay(1000) // Check every 1 second
                                     }
 
                                     // 3. Wait for the sync to complete.
@@ -113,7 +116,7 @@ class SettingsActivity : BaseActivity() {
 
                                     // Wipe the ExoPlayer offline video cache!
                                     try {
-                                        val videoCacheDir = java.io.File(
+                                        val videoCacheDir = File(
                                             this@SettingsActivity.cacheDir,
                                             "video_cache"
                                         )
@@ -131,12 +134,12 @@ class SettingsActivity : BaseActivity() {
                                     launch(kotlinx.coroutines.Dispatchers.Main) {
                                         val intent = Intent(
                                             this@SettingsActivity,
-                                            com.example.coach360.ui.auth.AuthActivity::class.java
+                                            AuthActivity::class.java
                                         )
                                         intent.flags =
                                             Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                                         startActivity(intent)
-                                        overridePendingTransition(0, 0)
+                                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                                         finish()
                                     }
 
@@ -200,10 +203,13 @@ class SettingsActivity : BaseActivity() {
             containerColor = Color(0xFFF8F9FA)
         ) { padding ->
             Column(
-                modifier = Modifier.padding(padding).fillMaxSize().padding(24.dp)
+                modifier = Modifier
+                    .padding(padding)
+                    .fillMaxSize()
+                    .padding(24.dp)
             ) {
                 Text("Account", color = Color.Black, fontSize = 16.sp, fontFamily = Poppins, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 12.dp))
-                SettingsItem("Personal Information", "Edit Profile", Icons.Default.Person, onProfileClick)
+                SettingsItem("Your Profile", "Edit Profile", Icons.Default.Person, onProfileClick)
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text("General", color = Color.Black, fontSize = 16.sp, fontFamily = Poppins, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 12.dp))
@@ -217,7 +223,9 @@ class SettingsActivity : BaseActivity() {
                 Button(
                     onClick = { showSignOutDialog = true },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFEBEE)),
-                    modifier = Modifier.fillMaxWidth().height(60.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(60.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sign Out", tint = Color(0xFFD32F2F))
@@ -296,9 +304,14 @@ class SettingsActivity : BaseActivity() {
 
     @Composable
     fun SettingsItem(title: String, subtitle: String, icon: ImageVector, onClick: () -> Unit) {
-        Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth().height(80.dp)) {
+        Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp, modifier = Modifier
+            .fillMaxWidth()
+            .height(80.dp)) {
             Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFE3F2FD))) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFFE3F2FD))) {
                     Icon(icon, contentDescription = null, tint = Color(0xFF1976D2))
                 }
                 Spacer(modifier = Modifier.width(16.dp))

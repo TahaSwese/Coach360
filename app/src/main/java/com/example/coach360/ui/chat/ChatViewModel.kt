@@ -299,12 +299,18 @@ class ChatViewModel : ViewModel() {
             "messageId" to messageId,
             "senderId" to currentUid,
             "text" to text.trim(),
-            "mediaUrls" to mediaUrls, // Saves the List<String> natively!
-            "mediaTypes" to mediaTypes, // Saves the List<String> natively!
+            "mediaUrls" to mediaUrls,
+            "mediaTypes" to mediaTypes,
             "timestamp" to timestamp,
             "createdAt" to FieldValue.serverTimestamp(),
             "status" to status,
-            "isEdited" to false
+            "isEdited" to false,
+
+            // Default fields for regular text/media messages
+            "type" to "text",
+            "callDuration" to 0,
+            "isVideoCall" to false,
+            "callStatus" to ""
         )
 
         val lastMsgText = when {
@@ -439,21 +445,27 @@ class ChatViewModel : ViewModel() {
         val roomRef = firestore.collection("Chats").document(chatId)
 
         // Safety check: Only delete if I am the sender
-        // We filter the local _messages state to find valid IDs
-        val myDeletableIds = _messages.value
-            .filter { it.messageId in messageIds && it.senderId == currentUid }
-            .map { it.messageId }
+        val messagesToDelete = _messages.value.filter { it.messageId in messageIds && it.senderId == currentUid }
+        if (messagesToDelete.isEmpty()) return
 
-        if (myDeletableIds.isEmpty()) return
+        // FIX: Calculate how many of the deleted messages were completely UNREAD by the receiver
+        val unreadCountToSubtract = messagesToDelete.count { it.status < 2 }
 
-        myDeletableIds.forEach { id ->
-            val msgRef = roomRef.collection("Messages").document(id)
+        messagesToDelete.forEach { msg ->
+            val msgRef = roomRef.collection("Messages").document(msg.messageId)
             batch.delete(msgRef)
         }
 
         batch.commit().addOnSuccessListener {
-            // Optional: Update last message if the deleted one was the latest
             roomRef.update("lastMessage", "Message was deleted")
+
+            // FIX: If we deleted unread messages, instantly subtract them from the receiver's badge!
+            if (unreadCountToSubtract > 0) {
+                val otherUid = chatId.replace(currentUid, "").replace("_", "")
+                if (otherUid.isNotEmpty()) {
+                    roomRef.update("unreadCounts.$otherUid", FieldValue.increment(-unreadCountToSubtract.toLong()))
+                }
+            }
         }
     }
 

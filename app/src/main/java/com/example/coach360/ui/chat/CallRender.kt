@@ -34,8 +34,11 @@ import com.example.coach360.notifications.CallNotificationManager
 import com.example.coach360.ui.components.Poppins
 import com.example.coach360.utils.calls.CallManager
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.database.FirebaseDatabase
 import io.livekit.android.LiveKit
 import io.livekit.android.compose.ui.VideoTrackView
+import io.livekit.android.events.RoomEvent
+import io.livekit.android.room.track.CameraPosition
 import io.livekit.android.room.track.LocalVideoTrack
 import io.livekit.android.room.track.Track
 import io.livekit.android.room.track.VideoTrack
@@ -114,8 +117,7 @@ fun CallRenderScreen(
         if (updateNetworkInstantly) CallManager.endCall()
 
         scope.launch {
-            try { LiveKit.create(context).disconnect() } catch (_: Exception) {}
-
+            // DELETED the broken LiveKit.create().disconnect() line! The DisposableEffect handles it safely.
             delay(delayMillis) // Wait dynamically!
 
             if (!updateNetworkInstantly) CallManager.endCall()
@@ -154,9 +156,8 @@ fun CallRenderScreen(
         } else if (status == "declined") {
             triggerEndCall("Call Declined", false, 1500L)
         } else if (status == "no_response") {
-            triggerEndCall("No Response", false, 1500L)
+            triggerEndCall("No Response", true, 1500L)
         } else if (wasCallLoaded && activeCall == null && incomingCall == null && callState != "CALL_ENDED") {
-            // FIX: Allow CALLING state to end if Firebase node gets deleted
             if (callState == "RINGING") {
                 triggerEndCall("Missed Call", false, 0L)
             } else {
@@ -368,14 +369,34 @@ fun ActiveCallUI(
     // Read the universal start time from Firebase
     val activeCall by CallManager.activeCall.collectAsState()
     val incomingCall by CallManager.incomingCall.collectAsState()
-    val firebaseStartTime = activeCall?.startTime ?: incomingCall?.startTime ?: 0L
+
+    // CACHE FIX: Remember the start time so it doesn't reset to 0 when Firebase deletes the call!
+    var cachedStartTime by remember { mutableLongStateOf(0L) }
+    val currentFirebaseTime = activeCall?.startTime ?: incomingCall?.startTime ?: 0L
+    if (currentFirebaseTime > 0L) {
+        cachedStartTime = currentFirebaseTime
+    }
 
     var isCamOn by remember { mutableStateOf(isVideoCall) }
     var isFrontCam by remember { mutableStateOf(true) }
 
-    var updateTrigger by remember { mutableIntStateOf(0) }
-    LaunchedEffect(room) { room.events.events.collect { updateTrigger++ } }
-    updateTrigger.let { }
+    // FIX FOR AUDIO/VIDEO CUTS:
+    // Stop recompiling the UI 100x a second! Only redraw when someone connects or toggles a track.
+    var participantCount by remember { mutableIntStateOf(0) }
+    LaunchedEffect(room) {
+        room.events.events.collect { event ->
+            if (event is RoomEvent.ParticipantConnected ||
+                event is RoomEvent.ParticipantDisconnected ||
+                event is RoomEvent.TrackSubscribed ||
+                event is RoomEvent.TrackUnsubscribed ||
+                event is RoomEvent.TrackMuted ||
+                event is RoomEvent.TrackUnmuted
+            ) {
+                participantCount++
+            }
+        }
+    }
+    participantCount.let { } // Read the value safely
 
     val permissionsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permissions ->
         if (permissions.entries.all { it.value }) {
@@ -384,16 +405,14 @@ fun ActiveCallUI(
                 val token = CallManager.fetchLiveKitToken(roomName)
                 if (token != null) {
                     Log.d("CallDebug", "Token Fetched! Connecting to LiveKit...")
-                    val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                    audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
-                    @Suppress("DEPRECATION")
-                    audioManager.isSpeakerphoneOn = isVideoCall
 
                     room.connect("wss://coach360-l1qqawkq.livekit.cloud", token)
                     Log.d("CallDebug", "LiveKit Connected!")
+
                     room.localParticipant.setMicrophoneEnabled(true)
                     room.localParticipant.setCameraEnabled(isVideoCall)
                     isConnected = true
+
                 } else {
                     Log.e("CallDebug", "Token was NULL, ending call.")
                     onEndCall()
@@ -465,8 +484,8 @@ fun ActiveCallUI(
                     fontWeight = FontWeight.Bold
                 )
 
-                if (isConnected) {
-                    ActiveCallTimer(firebaseStartTime)
+                if (isConnected && cachedStartTime > 0L) {
+                    ActiveCallTimer(cachedStartTime)
                 } else {
                     Text("Connecting...", color = Color.LightGray, fontSize = 16.sp)
                 }
@@ -498,9 +517,9 @@ fun ActiveCallUI(
                         )
                     }
                 }
-            } else if (isConnected) {
+            } else if (isConnected && cachedStartTime > 0L) {
                 Surface(color = Color.Black.copy(0.4f), shape = RoundedCornerShape(8.dp)) {
-                    ActiveCallTimer(firebaseStartTime)
+                    ActiveCallTimer(cachedStartTime)
                 }
             }
 
@@ -551,16 +570,26 @@ fun ActiveCallUI(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+
                     FloatingActionButton(
                         onClick = {
-                            isFrontCam = !isFrontCam
-                            scope.launch { localVideoTrack?.switchCamera() }
+                            scope.launch {
+                                localVideoTrack?.switchCamera()
+                                // Wait for the camera switch to be processed.
+                                // Adjust the delay if necessary for your specific device.
+                                delay(1000)
+
+                                // Check the current position after the switch and update state
+                                val isFront = localVideoTrack?.options?.position == CameraPosition.FRONT
+                                isFrontCam = isFront
+                            }
                         },
                         containerColor = Color(0xFF2C3137),
                         shape = CircleShape
                     ) {
                         Icon(Icons.Default.FlipCameraIos, null, tint = Color.White)
                     }
+
 
                     FloatingActionButton(
                         onClick = {
@@ -581,6 +610,7 @@ fun ActiveCallUI(
                         onClick = {
                             isSpeakerOn = !isSpeakerOn
                             val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                            audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
                             @Suppress("DEPRECATION")
                             audioManager.isSpeakerphoneOn = isSpeakerOn
                         },
@@ -625,11 +655,25 @@ fun ActiveCallUI(
 @Composable
 fun ActiveCallTimer(startTime: Long) {
     var timeInSeconds by remember { mutableLongStateOf(0L) }
+    var serverOffset by remember { mutableLongStateOf(0L) }
 
-    LaunchedEffect(startTime) {
+    // 1. Automatically fetch the exact clock difference between this phone and the Firebase Server
+    LaunchedEffect(Unit) {
+        FirebaseDatabase.getInstance().getReference(".info/serverTimeOffset")
+            .addValueEventListener(object : com.google.firebase.database.ValueEventListener {
+                override fun onDataChange(snapshot: com.google.firebase.database.DataSnapshot) {
+                    serverOffset = snapshot.getValue(Long::class.java) ?: 0L
+                }
+                override fun onCancelled(error: com.google.firebase.database.DatabaseError) {}
+            })
+    }
+
+    // 2. Calculate the exact synchronized time
+    LaunchedEffect(startTime, serverOffset) {
         if (startTime > 0L) {
             while (true) {
-                val diff = System.currentTimeMillis() - startTime
+                val trueCurrentTime = System.currentTimeMillis() + serverOffset
+                val diff = trueCurrentTime - startTime
                 timeInSeconds = if (diff > 0) diff / 1000 else 0
                 delay(1000)
             }

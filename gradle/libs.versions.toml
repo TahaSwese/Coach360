@@ -1,6 +1,7 @@
 [versions]
 activityCompose = "1.13.0"
 agp = "9.1.1"
+androidImageCropper = "4.7.0"
 cloudinaryAndroid = "3.1.2"
 coilCompose = "2.7.0"
 coilVideo = "2.7.0"
@@ -32,6 +33,8 @@ materialIconsExtended = "1.7.8"
 media3Exoplayer = "1.10.0"
 media3Ui = "1.10.0"
 navigationCompose = "2.9.7"
+openlocationcode = "1.0.4"
+playServicesLocation = "21.3.0"
 roomCompiler = "2.8.4"
 roomKtx = "2.8.4"
 roomRuntime = "2.8.4"
@@ -43,6 +46,7 @@ workRuntimeKtx = "2.11.2"
 animation = "1.10.6"
 
 [libraries]
+android-image-cropper = { module = "com.vanniktech:android-image-cropper", version.ref = "androidImageCropper" }
 android-lottie-compose = { module = "com.airbnb.android:lottie-compose", version.ref = "lottieComposeVersion" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
@@ -92,6 +96,8 @@ material3 = { group = "androidx.compose.material3", name = "material3", version.
 androidx-compose-material = { group = "androidx.wear.compose", name = "compose-material", version.ref = "composeMaterial" }
 androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifinterface" }
 androidx-compose-animation = { group = "androidx.compose.animation", name = "animation", version.ref = "animation" }
+openlocationcode = { module = "com.google.openlocationcode:openlocationcode", version.ref = "openlocationcode" }
+play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "playServicesLocation" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

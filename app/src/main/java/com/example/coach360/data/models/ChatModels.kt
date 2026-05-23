@@ -14,18 +14,23 @@ import java.util.Date
         val unreadCounts: Map<String, Int> = emptyMap()
 )
     data class ChatMessage(
-        val messageId: String = "",
-        val senderId: String = "",
-        val text: String = "",
-        val mediaUrls: List<String> = emptyList(),  // Supports multiple URLs!
-        val mediaTypes: List<String> = emptyList(), // "image" or "video" for each
-        val timestamp: Long = 0L,
-        @ServerTimestamp val createdAt: Date? = null,
-        val status: Int = 0,
-        @get:PropertyName("isEdited")
-        @set:PropertyName("isEdited")
-        var isEdited: Boolean = false
-
+    val messageId: String = "",
+    val senderId: String = "",
+    val text: String = "",
+    val mediaUrls: List<String> = emptyList(),
+    val mediaTypes: List<String> = emptyList(),
+    val timestamp: Long = 0L,
+    @ServerTimestamp val createdAt: Date? = null,
+    val status: Int = 0,
+    @get:PropertyName("isEdited")
+    @set:PropertyName("isEdited")
+    var isEdited: Boolean = false,
+    val type: String = "text", // "text" or "call"
+    val callDuration: Int = 0, // In seconds
+    @get:PropertyName("isVideoCall")
+    @set:PropertyName("isVideoCall")
+    var isVideoCall: Boolean = false,
+    val callStatus: String = "" // "answered", "declined", "no_response"
 )
 
     data class UploadingMessage(

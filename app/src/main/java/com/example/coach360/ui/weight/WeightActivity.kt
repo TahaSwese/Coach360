@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -56,6 +57,7 @@ import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 import com.example.coach360.R
 import com.example.coach360.ui.components.AppTopBar
+import com.example.coach360.ui.components.Poppins
 
 class WeightActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -176,6 +178,8 @@ fun WeightScreenContent(
                     .padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                Spacer(modifier = Modifier.height(10.dp))
+
                 // DATE
                 Surface(
                     shape = RoundedCornerShape(20.dp),
@@ -188,7 +192,7 @@ fun WeightScreenContent(
                     ) {
                         Icon(Icons.Default.DateRange, null, tint = Color(0xFF1976D2), modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = todayStr, color = Color.Gray, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text(text = todayStr, color = Color.Gray, fontFamily = Poppins, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     }
                 }
 
@@ -225,11 +229,11 @@ fun WeightScreenContent(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(40.dp))
+                Spacer(modifier = Modifier.height(30.dp))
 
                 // ACTIONS SECTION
-                Text("Update Log", fontSize = 16.sp, color = Color.Gray, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Start))
-                Spacer(modifier = Modifier.height(16.dp))
+                Text("Update Log", fontSize = 16.sp, fontFamily = Poppins,  color = Color.Gray, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Start))
+                Spacer(modifier = Modifier.height(6.dp))
 
                 ModernActionButton(
                     text = "Weigh In",
@@ -239,7 +243,7 @@ fun WeightScreenContent(
                     onClick = { showWeighInput = true }
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 ModernActionButton(
                     text = "Set Goal",
@@ -249,12 +253,26 @@ fun WeightScreenContent(
                     onClick = { showGoalInput = true }
                 )
 
-                Spacer(modifier = Modifier.height(40.dp))
+                Spacer(modifier = Modifier.height(30.dp))
+
+                Text("Your Stats", fontSize = 16.sp, fontFamily = Poppins, color = Color.Gray, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Start))
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                ModernActionButton(
+                    text = "InBody Paper",
+                    subtext = "Track your InBody progress",
+                    icon = Icons.Default.WorkspacePremium,
+                    color = Color(0xFFFFA000),
+                    onClick = { /*Use Inbody page here*/ }
+                )
+
+                Spacer(modifier = Modifier.height(30.dp))
 
                 // === NEW SECTION: DAY MANAGEMENT ===
-                Text("Day Management", fontSize = 16.sp, color = Color.Gray, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Start))
+                Text("Day Management", fontSize = 16.sp, fontFamily = Poppins, color = Color.Gray, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Start))
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
                 EndDayCard(onEndDayClick = { showEndDayConfirm = true })
 
@@ -361,7 +379,7 @@ fun WeightStatCard(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(title, color = Color.Gray, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text(title, color = Color.Black, fontFamily = Poppins, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Column {
                     if (isAnimated) AnimatedWeightCounter(value)
                     else Text(
@@ -406,8 +424,8 @@ fun ModernActionButton(
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column {
-                Text(text, color = Color.Black, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text(subtext, color = Color.Gray, fontSize = 12.sp)
+                Text(text, color = Color.Black, fontFamily = Poppins, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(subtext, color = Color.Gray, fontFamily = Poppins, fontSize = 12.sp)
             }
             Spacer(modifier = Modifier.weight(1f))
             Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = Color.LightGray, modifier = Modifier.rotate(180f))
@@ -442,9 +460,9 @@ fun EndDayCard(onEndDayClick: () -> Unit) {
 
             Spacer(modifier = Modifier.width(16.dp))
 
-            Column(modifier = Modifier.weight(1f)) {
-                Text("End Day & Reset", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color(0xFFC62828))
-                Text("Archives logs & resets to 0", fontSize = 13.sp, color = Color(0xFFD32F2F).copy(alpha = 0.8f))
+            Column(modifier = Modifier.weight(0.5f)) {
+                Text("End Day & Reset", fontWeight = FontWeight.Bold, fontFamily = Poppins, fontSize = 14.sp, color = Color(0xFFC62828))
+                Text("Archives logs & resets to 0", fontSize = 10.sp, fontFamily = Poppins, color = Color(0xFFD32F2F).copy(alpha = 0.8f))
             }
 
             Icon(
@@ -470,9 +488,9 @@ fun CelebrationDialog(onDismiss: () -> Unit) {
             ) {
                 Text("🎉", fontSize = 60.sp)
                 Spacer(modifier = Modifier.height(16.dp))
-                Text("Goal Reached!", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                Text("Goal Reached!", fontSize = 24.sp, fontFamily = Poppins, fontWeight = FontWeight.Bold, color = Color.Black)
                 Spacer(modifier = Modifier.height(8.dp))
-                Text("You hit your target weight. Set a new Target!", textAlign = TextAlign.Center, color = Color.Gray)
+                Text("You hit your target weight. Set a new Target!", fontFamily = Poppins, textAlign = TextAlign.Center, color = Color.Gray)
                 Spacer(modifier = Modifier.height(24.dp))
                 Button(onClick = onDismiss, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2)), shape = RoundedCornerShape(12.dp)) {
                     Text("Awesome!")

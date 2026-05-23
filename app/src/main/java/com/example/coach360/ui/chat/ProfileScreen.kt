@@ -30,6 +30,8 @@ import androidx.compose.foundation.clickable
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import androidx.compose.runtime.*
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import kotlinx.coroutines.tasks.await
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -37,7 +39,7 @@ import kotlinx.coroutines.tasks.await
 fun ProfileScreen(
     coach: UserModel,
     onCloseClick: () -> Unit,
-    onMessageClick: () -> Unit // NEW: Callback to open the chat
+    onMessageClick: () -> Unit
 ) {
     val currentUserUid = FirebaseAuth.getInstance().currentUser?.uid
     var myRating by remember { mutableIntStateOf(0) }
@@ -91,10 +93,19 @@ fun ProfileScreen(
                         modifier = Modifier.size(96.dp).clip(CircleShape).background(Color(0xFFE2E8F0)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = coach.name.firstOrNull()?.toString() ?: "?",
-                            fontSize = 36.sp, fontWeight = FontWeight.Bold, color = V0TextGray
-                        )
+                        if (coach.profileImageUrl.isNotEmpty()) {
+                            AsyncImage(
+                                model = coach.profileImageUrl,
+                                contentDescription = "Profile Picture",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize().clip(CircleShape)
+                            )
+                        } else {
+                            Text(
+                                text = coach.name.firstOrNull()?.toString() ?: "?",
+                                fontSize = 36.sp, fontWeight = FontWeight.Bold, color = V0TextGray
+                            )
+                        }
                     }
                     if (coach.isOnline) {
                         Box(

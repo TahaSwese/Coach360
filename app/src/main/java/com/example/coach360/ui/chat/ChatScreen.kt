@@ -87,17 +87,20 @@ class ChatScreen : BaseActivity() {
         setContent {
             MaterialTheme {
 
-                    var currentUserName by remember { mutableStateOf("User") }
-                    var isCoach by remember { mutableStateOf(false) }
+                var currentUserName by remember { mutableStateOf("User") }
+                var currentUserImage by remember { mutableStateOf("") }
+                var isCoach by remember { mutableStateOf(false) }
 
-                    LaunchedEffect(Unit) {
-                        val data = userStore.userFlow.first()
-                        currentUserName = data.username
-                        isCoach = data.role == "coach"
-                    }
+                LaunchedEffect(Unit) {
+                    val data = userStore.userFlow.first()
+                    currentUserName = data.username
+                    currentUserImage = data.profileImageUri
+                    isCoach = data.role == "coach"
+                }
 
-                    MainChatScreen(
-                        currentUserName = currentUserName,
+                MainChatScreen(
+                    currentUserName = currentUserName,
+                    currentUserImage = currentUserImage,
                         isCoach = isCoach,
                         onBackClick = {
                             val intent = Intent(this, MainActivity::class.java)
@@ -130,12 +133,13 @@ class ChatScreen : BaseActivity() {
 @Composable
 fun MainChatScreen(
     currentUserName: String,
+    currentUserImage: String,
     isCoach: Boolean,
     onBackClick: () -> Unit,
     onNavigateHome: () -> Unit,
     onNavigateReports: () -> Unit,
     onNavigateAbout: () -> Unit,
-    onNavigateChef: () -> Unit
+    onNavigateChef: () -> Unit,
 ) {
     val chatViewModel: ChatViewModel = viewModel()
     val inbox by chatViewModel.inbox.collectAsState()
@@ -156,6 +160,7 @@ fun MainChatScreen(
     var activeChatRoomId by remember { mutableStateOf<String?>(null) }
     var activeChatOtherUserName by remember { mutableStateOf("") }
     var activeChatOtherUserUid by remember { mutableStateOf("") }
+    var activeChatOtherUserImage by remember { mutableStateOf("") }
 
     // Fetch data immediately if it's a regular user
     LaunchedEffect(isCoach) {
@@ -188,7 +193,9 @@ fun MainChatScreen(
             chatId = activeChatRoomId!!,
             otherUid = activeChatOtherUserUid,
             otherUserName = activeChatOtherUserName,
+            otherUserImage = activeChatOtherUserImage,
             myUserName = currentUserName,
+            myUserImage = currentUserImage,
             viewModel = chatViewModel,
             onBackClick = { activeChatRoomId = null }
         )
@@ -271,7 +278,10 @@ fun MainChatScreen(
                         // SHOW DIRECTORY (Find Coaches)
                         val filteredCoaches = availableCoaches.filter { it.name.contains(searchQuery, true) }
                         items(filteredCoaches) { coach ->
-                            DirectoryCoachCard(coach = coach, onClick = { selectedCoachProfile = coach })
+                            DirectoryCoachCard(coach = coach, onClick = {
+                                selectedCoachProfile = coach
+                                activeChatOtherUserImage = coach.profileImageUrl
+                            })
                         }
                     } else {
                         // SHOW INBOX (My Chats)
@@ -298,15 +308,19 @@ fun MainChatScreen(
                                 // 2. Grab the live updated name to pass into the card
                                 val liveUser = allUsers.find { it.uid == otherUid }
                                 val liveName = liveUser?.name ?: room.participantNames.find { it != currentUserName } ?: "User"
+                                val liveImageUrl = liveUser?.profileImageUrl ?: ""
+
 
                                 InboxChatCard(
                                     room = room,
                                     currentUid = currentUid,
                                     isCoachContact = isCoachContact,
-                                    liveName = liveName, // 3. Passing the Live Name
+                                    liveName = liveName,
+                                    liveImageUrl = liveImageUrl, // <--- ADD THIS
                                     onClick = { clickedUid, clickedName ->
                                         activeChatOtherUserUid = clickedUid
                                         activeChatOtherUserName = clickedName
+                                        activeChatOtherUserImage = liveImageUrl // <--- ADD THIS
                                         activeChatRoomId = room.chatId
                                     }
                                 )
@@ -421,7 +435,9 @@ fun LiveChatScreen(
     chatId: String,
     otherUid: String,
     otherUserName: String,
+    otherUserImage: String,
     myUserName: String,
+    myUserImage: String,
     viewModel: ChatViewModel,
     onBackClick: () -> Unit
 ) {
@@ -590,6 +606,7 @@ fun LiveChatScreen(
                 } else {
                     LiveChatTopBar(
                         otherUserName = otherUserName,
+                        otherUserImage = otherUserImage,
                         isOtherUserOnline = isOtherUserOnline,
                         isTyping = isTyping,
                         onBackClick = { viewModel.closeChat(); onBackClick() },
@@ -610,10 +627,10 @@ fun LiveChatScreen(
                                 val token = CallManager.fetchLiveKitToken(roomName)
                                 if (token != null) {
                                     CallManager.activeToken = token
-                                    CallManager.startCall(otherUid, otherUserName, myUserName, "", isVideoCall)
+                                    CallManager.startCall(otherUid, otherUserName, myUserName, myUserImage, isVideoCall) // Uses your image
                                     val intent = Intent(context, CallActivity::class.java).apply {
                                         putExtra("CALLER_NAME", otherUserName)
-                                        putExtra("CALLER_IMAGE", "")
+                                        putExtra("CALLER_IMAGE", otherUserImage)
                                         putExtra("ROOM_NAME", roomName)
                                         putExtra("CALLER_ID", otherUid)
                                         putExtra("ACTION", "OUTGOING")
@@ -943,28 +960,3 @@ fun LiveChatScreen(
 // ==============================================
 // 4. PREVIEWS
 // ==============================================
-/*
-@Preview(showBackground = true, name = "Inbox Item Preview")
-@Composable
-fun InboxChatCardPreview() {
-    MaterialTheme {
-        val mockRoom = ChatRoom(
-            chatId = "123",
-            participants = listOf("me", "other"),
-            participantNames = listOf("John Doe", "Coach Fathi"),
-            lastMessage = "Hello! Are we still training today?",
-            lastMessageTime = System.currentTimeMillis(),
-            lastMessageSenderId = "other",
-            unreadCounts = mapOf("me" to 121)
-        )
-
-        InboxChatCard(
-            room = mockRoom,
-            currentUid = "me",
-            isCoachContact = true,
-            liveName = "Coach Fathi",
-            onClick = { _, _ -> }
-        )
-    }
-}
-*/

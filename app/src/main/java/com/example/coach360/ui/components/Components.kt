@@ -1,5 +1,6 @@
 package com.example.coach360.ui.components
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import androidx.annotation.DrawableRes
 import androidx.annotation.RawRes
@@ -123,6 +124,8 @@ import java.util.Date
 import java.util.Locale
 import android.graphics.RenderEffect
 import android.graphics.Shader
+import com.example.coach360.ui.navigation.PlaceItem
+import com.google.openlocationcode.OpenLocationCode
 
 // ==========================
 // SECTION 1: FONTS & COLORS & ENUM
@@ -281,6 +284,78 @@ fun EditProfileTopBar(onBack: () -> Unit) {
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = V0Surface)
+    )
+}
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NavigationTopBar(onBack: () -> Unit) {
+    var showDialog by remember { mutableStateOf(false) }
+
+    AppTopBar(
+        title = "Nearby Locations",
+        onBack = onBack,
+        actions = {
+            IconButton(onClick = { showDialog = true }) {
+                Icon(
+                    imageVector = Icons.Default.Info,
+                    contentDescription = "Info",
+                    tint = V0TextDark
+                )
+            }
+            if (showDialog) {
+                MaterialTheme {
+                    Dialog(onDismissRequest = { showDialog = false }) {
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.95f)
+                                    .wrapContentHeight(),
+                                shape = RoundedCornerShape(20.dp),
+                                color = Color.White
+                            ) {
+                                Column(modifier = Modifier.padding(20.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            Icons.Default.Info,
+                                            contentDescription = null,
+                                            tint = Color(0xFF00897B),
+                                            modifier = Modifier.size(24.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Text(
+                                            "معلومة",
+                                            fontFamily = Tajawal,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 22.sp
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Text(
+                                        text = "تعمل خاصية الملاحة حاليًا في طرابلس فقط.",
+                                        fontSize = 15.sp,
+                                        fontFamily = Tajawal,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.Black
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    TextButton(
+                                        onClick = { showDialog = false },
+                                        modifier = Modifier.align(Alignment.Start)
+                                    ) {
+                                        Text(
+                                            "موافق",
+                                            color = Color(0xFF00897B),
+                                            fontFamily = Tajawal,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     )
 }
 @Composable
@@ -463,6 +538,7 @@ fun MainDashboardTopBar(
 @Composable
 fun LiveChatTopBar(
     otherUserName: String,
+    otherUserImage: String,
     isOtherUserOnline: Boolean,
     isTyping: Boolean,
     onBackClick: () -> Unit,
@@ -516,12 +592,11 @@ fun LiveChatTopBar(
                             .border(3.dp, Color.White.copy(alpha = 0.8f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = null,
-                            tint = Color(0xFFCBD5E1),
-                            modifier = Modifier.size(72.dp)
-                        )
+                        if (otherUserImage.isNotEmpty()) {
+                            AsyncImage(model = otherUserImage, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(CircleShape))
+                        } else {
+                            Icon(Icons.Default.Person, null, tint = Color(0xFFCBD5E1), modifier = Modifier.size(72.dp))
+                        }
                     }
                     val isArabicText = isArabic(text = otherUserName)
                     Text(
@@ -548,13 +623,11 @@ fun LiveChatTopBar(
                         .clickable { showAvatarPreview.value = true },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = otherUserName.firstOrNull()?.toString()?.uppercase() ?: "?",
-                        fontSize = 17.sp,
-                        fontFamily = Poppins,
-                        fontWeight = FontWeight.Bold,
-                        color = V0TextGray
-                    )
+                    if (otherUserImage.isNotEmpty()) {
+                        AsyncImage(model = otherUserImage, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(CircleShape))
+                    } else {
+                        Text(otherUserName.firstOrNull()?.toString()?.uppercase() ?: "?", fontSize = 17.sp, fontFamily = Poppins, fontWeight = FontWeight.Bold, color = V0TextGray)
+                    }
                 }
 
                 Spacer(modifier = Modifier.width(10.dp))
@@ -655,10 +728,20 @@ fun LiveChatTopBar(
         },
         actions = {
             IconButton(onClick = { onVideoCallClick(false) }) {
-                Icon(Icons.Default.PhoneInTalk, contentDescription = "Voice Call", tint = V0TextDark)
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_phonecall),
+                    contentDescription = "Voice Call",
+                    tint = V0TextDark,
+                    modifier = Modifier.size(22.dp)
+                )
             }
             IconButton(onClick = { onVideoCallClick(true) }) {
-                Icon(Icons.Default.Videocam, contentDescription = "Video Call", tint = V0TextDark)
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_videocall),
+                    contentDescription = "Video Call",
+                    tint = V0TextDark,
+                    modifier = Modifier.size(22.dp)
+                )
             }
             IconButton(onClick = { }) {
                 Icon(Icons.Default.MoreVert, contentDescription = "Menu", tint = V0TextDark)
@@ -1350,46 +1433,43 @@ fun PaginationBar(
         }
     }
 }
+
+//===- NAVIGATION SECTION -===
 @Composable
-fun NavigationOptionCard(
+fun NavigationCard(
     title: String,
     subtitle: String,
     @DrawableRes iconRes: Int,
     accentColor: Color,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
         color = Color.White,
-        shadowElevation = 2.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(110.dp)
+        shadowElevation = 8.dp,
+        modifier = modifier.aspectRatio(0.85f)
     ) {
-        Row(
-            modifier = Modifier.padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Colored Icon Box
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(60.dp)
-                    .clip(RoundedCornerShape(18.dp))
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(16.dp))
                     .background(accentColor.copy(alpha = 0.15f))
             ) {
                 Image(
                     painter = painterResource(id = iconRes),
                     contentDescription = null,
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.size(32.dp)
                 )
             }
-
-            Spacer(modifier = Modifier.width(20.dp))
-
-            // Text Info
-            Column(modifier = Modifier.weight(1f)) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Column {
                 Text(
                     text = title,
                     fontFamily = Poppins,
@@ -1397,25 +1477,143 @@ fun NavigationOptionCard(
                     fontSize = 17.sp,
                     color = Color.Black
                 )
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = subtitle,
                     fontFamily = Poppins,
-                    fontSize = 13.sp,
+                    fontSize = 11.sp,
                     color = Color.Gray,
-                    lineHeight = 16.sp
+                    lineHeight = 16.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-
-            // Arrow Icon
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = Color.Black
-            )
         }
     }
 }
+@SuppressLint("DefaultLocale")
+@Composable
+fun PlaceItemCard(
+    placeName: String,
+    vicinity: String,
+    distanceMeters: Float,
+    onClick: () -> Unit
+) {
+    // Format the distance nicely
+    val distanceText = if (distanceMeters < 1000) {
+        "${distanceMeters.toInt()} m"
+    } else {
+        String.format("%.1f km", distanceMeters / 1000f)
+    }
 
+    // A thin, clean outlined box instead of a heavy shadow
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)), // Thin elegant border
+        shadowElevation = 0.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = placeName,
+                    fontFamily = Poppins,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    color = V0TextDark,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                // Sleek distance badge on the right
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = V0Emerald.copy(alpha = 0.1f)
+                ) {
+                    Text(
+                        text = distanceText,
+                        fontFamily = Poppins,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = V0Emerald,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            if (vicinity.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = vicinity,
+                    fontFamily = Poppins,
+                    fontSize = 13.sp,
+                    color = V0TextGray,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+@Composable
+ fun CenteredMessage(
+    message: String,
+    buttonLabel: String?,
+    buttonColor: Color = Color(0xFF1976D2),
+    onRetry: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier            = Modifier.padding(32.dp)
+    ) {
+        Text(message, fontFamily = Poppins, fontSize = 14.sp, color = Color.Gray, textAlign = TextAlign.Center)
+        if (!buttonLabel.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(20.dp))
+            Button(
+                onClick = onRetry,
+                colors  = ButtonDefaults.buttonColors(containerColor = buttonColor),
+                shape   = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth(0.6f).height(48.dp)
+            ) {
+                Text(buttonLabel, fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            }
+        }
+    }
+}
+fun plusCode(name: String, vicinity: String, fullPlusCode: String): PlaceItem? {
+        if (fullPlusCode.isBlank()) return null // Safety check for empty codes!
+
+        return try {
+            // Automatically deletes invisible spaces and forces UPPERCASE
+            val cleanCode = fullPlusCode.trim().uppercase()
+            val code = OpenLocationCode(cleanCode)
+            val decoded = code.decode()
+
+            PlaceItem(
+                name = name,
+                vicinity = vicinity,
+                lat = decoded.centerLatitude,
+                lng = decoded.centerLongitude,
+                distanceMeters = 0f,
+                rating = 0.0
+            )
+        } catch (e: Exception) {
+            android.util.Log.e("PLACES_DEBUG", "Invalid Plus Code: '$fullPlusCode' - Reason: ${e.message}")
+            null
+        }
+    }
 
 // ==========================
 // SECTION 6: THE CHAT SCREEN FUNCTIONS
@@ -1636,11 +1834,12 @@ fun DirectoryCoachCard(coach: UserModel, onClick: () -> Unit) {
         .fillMaxWidth()
         .clickable { onClick() }) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier
-                .size(52.dp)
-                .clip(CircleShape)
-                .background(Color(0xFFE2E8F0)), contentAlignment = Alignment.Center) {
-                Text(coach.name.firstOrNull()?.toString() ?: "?", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = V0TextGray)
+            Box(modifier = Modifier.size(52.dp).clip(CircleShape).background(Color(0xFFE2E8F0)), contentAlignment = Alignment.Center) {
+                if (coach.profileImageUrl.isNotEmpty()) {
+                    AsyncImage(model = coach.profileImageUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(CircleShape))
+                } else {
+                    Text(coach.name.firstOrNull()?.toString() ?: "?", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = V0TextGray)
+                }
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -1658,6 +1857,7 @@ fun InboxChatCard(
     currentUid: String,
     isCoachContact: Boolean,
     liveName: String,
+    liveImageUrl: String,
     onClick: (String, String) -> Unit
 ) {
     val otherUid = room.participants.find { it != currentUid } ?: ""
@@ -1687,12 +1887,12 @@ fun InboxChatCard(
         .fillMaxWidth()
         .clickable { onClick(otherUid, liveName) }) { // Pass liveName to the click handler
         Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier
-                .size(52.dp)
-                .clip(CircleShape)
-                .background(Color(0xFFE2E8F0)), contentAlignment = Alignment.Center) {
-                // Use liveName for the avatar initial
-                Text(liveName.firstOrNull()?.toString() ?: "?", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = V0TextGray)
+            Box(modifier = Modifier.size(52.dp).clip(CircleShape).background(Color(0xFFE2E8F0)), contentAlignment = Alignment.Center) {
+                if (liveImageUrl.isNotEmpty()) {
+                    AsyncImage(model = liveImageUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(CircleShape))
+                } else {
+                    Text(liveName.firstOrNull()?.toString() ?: "?", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = V0TextGray)
+                }
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -1808,8 +2008,57 @@ fun LazyItemScope.ChatMessageItem(
                     }
                 ) {
                     Column {
-                        if (msg.mediaUrls.isNotEmpty()) {
-                            MediaGrid(
+                        // ---> NEW: Call Log UI <---
+                        if (msg.type == "call") {
+                            val isMissed = !isMe && (msg.callStatus == "declined" || msg.callStatus == "no_response")
+                            val isUnanswered = isMe && (msg.callStatus == "declined" || msg.callStatus == "no_response")
+
+                            val title = if (isMissed) {
+                                if (msg.isVideoCall) "Missed video call" else "Missed voice call"
+                            } else {
+                                if (msg.isVideoCall) "Video call" else "Voice call"
+                            }
+
+                            val subtitle = if (isMissed || isUnanswered) {
+                                if (isMissed) "" else "No answer"
+                            } else {
+                                val mins = msg.callDuration / 60
+                                val secs = msg.callDuration % 60
+                                when {
+                                    mins > 0 && secs > 0 -> "$mins mins $secs secs"
+                                    mins > 0 -> "$mins mins"
+                                    else -> "$secs secs"
+                                }
+                            }
+
+                            val icon = if (msg.isVideoCall) Icons.Default.Videocam else Icons.Default.Call
+                            val iconBgColor = if (isMissed) Color(0xFFE53935) else Color.White.copy(alpha = 0.15f)
+                            val iconColor = if (isMissed) Color.White else textColor
+
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier.size(40.dp).clip(CircleShape).background(iconBgColor),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(icon, null, tint = iconColor, modifier = Modifier.size(20.dp))
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column {
+                                    Text(title, color = textColor, fontWeight = FontWeight.Bold, fontSize = 16.sp, fontFamily = Poppins)
+                                    if (subtitle.isNotEmpty()) {
+                                        Text(subtitle, color = textColor.copy(alpha = 0.7f), fontSize = 14.sp, fontFamily = Poppins)
+                                    }
+                                }
+                                Spacer(modifier = Modifier.width(16.dp))
+                            }
+                        }
+                        // ---> ORIGINAL: Media and Text UI <---
+                        else {
+                            if (msg.mediaUrls.isNotEmpty()) {
+                                MediaGrid(
                                 urls = msg.mediaUrls,
                                 types = msg.mediaTypes,
                                 onMediaClick = { clickedIndex ->
@@ -1819,16 +2068,17 @@ fun LazyItemScope.ChatMessageItem(
                             )
                         }
 
-                        if (msg.text.isNotEmpty()) {
-                            val isArabicText = isArabic(msg.text)
-                            Text(
-                                text = msg.text,
-                                color = textColor,
-                                fontSize = 16.sp,
-                                fontFamily = if (isArabicText) Tajawal else Poppins,
-                                textAlign = if (isArabicText) TextAlign.End else TextAlign.Start,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                            )
+                            if (msg.text.isNotEmpty()) {
+                                val isArabicText = isArabic(msg.text)
+                                Text(
+                                    text = msg.text,
+                                    color = textColor,
+                                    fontSize = 16.sp,
+                                    fontFamily = if (isArabicText) Tajawal else Poppins,
+                                    textAlign = if (isArabicText) TextAlign.End else TextAlign.Start,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -2111,7 +2361,16 @@ fun UserSearchDialog(
                                     .size(36.dp)
                                     .clip(CircleShape)
                                     .background(Color(0xFFE2E8F0)), contentAlignment = Alignment.Center) {
-                                    Text(user.name.firstOrNull()?.toString() ?: "?", fontWeight = FontWeight.Bold)
+                                    if (user.profileImageUrl.isNotEmpty()) {
+                                        coil.compose.AsyncImage(
+                                            model = user.profileImageUrl,
+                                            contentDescription = null,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize().clip(CircleShape)
+                                        )
+                                    } else {
+                                        Text(user.name.firstOrNull()?.toString()?.uppercase() ?: "?", fontWeight = FontWeight.Bold)
+                                    }
                                 }
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column {
@@ -2144,7 +2403,17 @@ fun UserProfileScreen(
                 .size(96.dp)
                 .clip(CircleShape)
                 .background(Color(0xFFE2E8F0)), contentAlignment = Alignment.Center) {
-                Text(text = user.name.firstOrNull()?.toString() ?: "?", fontSize = 36.sp, fontWeight = FontWeight.Bold, color = V0TextGray)
+
+                if (user.profileImageUrl.isNotEmpty()) {
+                    AsyncImage(
+                        model = user.profileImageUrl,
+                        contentDescription = "Profile Picture",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize().clip(CircleShape)
+                    )
+                } else {
+                    Text(text = user.name.firstOrNull()?.toString() ?: "?", fontSize = 36.sp, fontWeight = FontWeight.Bold, color = V0TextGray)
+                }
             }
             Spacer(modifier = Modifier.height(16.dp))
             Text(user.name, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = V0TextDark)

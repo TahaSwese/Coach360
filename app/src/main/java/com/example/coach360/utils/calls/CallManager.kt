@@ -35,6 +35,18 @@ object CallManager {
     private var currentListenUid: String? = null
     private var callListener: ValueEventListener? = null
     private var ringingTimerJob: Job? = null
+    private var lastKnownCall: CallModel? = null
+    private var serverOffset: Long = 0L
+
+    init {
+        FirebaseDatabase.getInstance().getReference(".info/serverTimeOffset")
+            .addValueEventListener(object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
+                    serverOffset = snapshot.getValue(Long::class.java) ?: 0L
+                }
+                override fun onCancelled(error: DatabaseError) {}
+            })
+    }
 
     fun isInternetAvailable(context: Context): Boolean {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -66,13 +78,16 @@ object CallManager {
                     ringingTimerJob?.cancel()
                     return
                 } else {
+                    lastKnownCall = call // ALWAYS REMEMBER THE LAST STATE BEFORE IT DELETES!
                     Log.d("CallDebug", "RTDB Status Update: ${call.status}")
                 }
 
                 // GHOST CALL CLEANER
                 val now = System.currentTimeMillis()
+                // We use kotlin.math.abs to handle if the other phone's clock is ahead or behind.
+                // We increased the timeout to 10 minutes (600000ms) to allow for emulator/device time differences.
                 if ((call.status == "ringing" || call.status == "calling") &&
-                    (call.timestamp == 0L || now - call.timestamp > 45000)) {
+                    (call.timestamp > 0L && kotlin.math.abs(now - call.timestamp) > 600000)) {
                     Log.d("CallDebug", "Ghost call detected! Deleting automatically...")
                     rtdb.getReference("calls/${call.callerId}").removeValue()
                     rtdb.getReference("calls/${call.targetId}").removeValue()
@@ -119,7 +134,7 @@ object CallManager {
 
         ringingTimerJob?.cancel()
         ringingTimerJob = CoroutineScope(Dispatchers.IO).launch {
-            delay(15000)
+            delay(20000)
 
             val currentStatus = _activeCall.value?.status ?: _incomingCall.value?.status
             if (currentStatus == "calling" || currentStatus == "ringing") {
@@ -152,14 +167,20 @@ object CallManager {
     fun acceptCall(callerId: String, targetId: String) {
         ringingTimerJob?.cancel()
         val rtdb = FirebaseDatabase.getInstance()
-        val time = System.currentTimeMillis()
-        // Bundle the updates together so Firebase only triggers the listener ONCE!
-        val updates = mapOf(
-            "status" to "answered",
-            "startTime" to time
-        )
-        rtdb.getReference("calls/$callerId").updateChildren(updates)
-        rtdb.getReference("calls/$targetId").updateChildren(updates)
+
+        // SECURITY CHECK: Only allow the answer if the caller hasn't already hung up!
+        rtdb.getReference("calls/$callerId").get().addOnSuccessListener { snapshot ->
+            if (snapshot.exists()) {
+                val updates = mapOf(
+                    "status" to "answered",
+                    "startTime" to com.google.firebase.database.ServerValue.TIMESTAMP
+                )
+                rtdb.getReference("calls/$callerId").updateChildren(updates)
+                rtdb.getReference("calls/$targetId").updateChildren(updates)
+            } else {
+                Log.d("CallDebug", "Tried to answer, but caller already hung up!")
+            }
+        }
     }
 
     fun declineCall(callerId: String, targetId: String) {
@@ -172,13 +193,23 @@ object CallManager {
 
     fun endCall() {
         ringingTimerJob?.cancel()
-        val call = _activeCall.value ?: _incomingCall.value
+        // FIX: Use the cached call if Firebase deleted it too fast!
+        val call = _activeCall.value ?: _incomingCall.value ?: lastKnownCall
         val myUid = FirebaseAuth.getInstance().currentUser?.uid
 
         if (call != null && call.callerId == myUid && call.status != "answered") {
             sendCancelNotification(call.targetId, isMissedCall = true, callerName = call.callerName)
         } else if (call != null && call.callerId == myUid) {
             sendCancelNotification(call.targetId, isMissedCall = false, callerName = call.callerName)
+        }
+
+        // Caller calculates duration and saves the log
+        if (call != null && call.callerId == myUid) {
+            val duration = if (call.status == "answered" && call.startTime > 0) {
+                val trueTime = System.currentTimeMillis() + serverOffset
+                ((trueTime - call.startTime) / 1000).coerceAtLeast(0).toInt() // Prevents any negative numbers
+            } else 0
+            saveCallMessageToFirestore(call, duration, call.status)
         }
 
         _incomingCall.value = null
@@ -190,11 +221,11 @@ object CallManager {
             rtdb.getReference("calls/${call.callerId}").removeValue()
             rtdb.getReference("calls/${call.targetId}").removeValue()
         }
-
         // FIX: Fallback to absolutely guarantee the user's busy state is cleared!
         if (myUid != null) {
             rtdb.getReference("calls/$myUid").removeValue()
         }
+        lastKnownCall = null // Reset cache
     }
 
     suspend fun isUserBusy(targetUid: String): Boolean {
@@ -207,7 +238,7 @@ object CallManager {
             // ---> NEW: If we catch a Ghost Call while checking, delete it and report them as FREE!
             val now = System.currentTimeMillis()
             if ((call.status == "ringing" || call.status == "calling") &&
-                (call.timestamp == 0L || now - call.timestamp > 45000)) {
+                (call.timestamp > 0L && kotlin.math.abs(now - call.timestamp) > 600000)) {
 
                 Log.d("CallDebug", "Cleared target's ghost call before ringing them!")
                 val rtdb = FirebaseDatabase.getInstance()
@@ -241,6 +272,50 @@ object CallManager {
                     } catch (_: Exception) {}
                 }
             }
+        }
+    }
+
+    private fun saveCallMessageToFirestore(call: CallModel, durationInSeconds: Int, finalStatus: String) {
+        val firestore = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+        val chatId = if (call.callerId < call.targetId) "${call.callerId}_${call.targetId}" else "${call.targetId}_${call.callerId}"
+
+        // DETERMINISTIC ID: Prevents duplicate bubbles if both users end call at same time!
+        val messageId = "call_${call.timestamp}"
+
+        val messageData = hashMapOf(
+            "messageId" to messageId,
+            "senderId" to call.callerId,
+            "text" to "",
+            "mediaUrls" to emptyList<String>(),
+            "mediaTypes" to emptyList<String>(),
+            "timestamp" to call.timestamp,
+            "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp(),
+            "status" to 1,
+            "isEdited" to false,
+            "type" to "call",
+            "callDuration" to durationInSeconds,
+            "isVideoCall" to call.isVideoCall,
+            "callStatus" to finalStatus
+        )
+
+        val callTypeText = if (call.isVideoCall) "📹 Video call" else "📞 Voice call"
+        val roomRef = firestore.collection("Chats").document(chatId)
+
+        val roomData = hashMapOf(
+            "chatId" to chatId,
+            "participants" to listOf(call.callerId, call.targetId),
+            "participantNames" to listOf(call.callerName, call.targetName),
+            "lastMessage" to callTypeText,
+            "lastMessageTime" to System.currentTimeMillis(),
+            "lastMessageSenderId" to call.callerId
+        )
+
+        val batch = firestore.batch()
+        batch.set(roomRef, roomData, com.google.firebase.firestore.SetOptions.merge())
+        batch.set(roomRef.collection("Messages").document(messageId), messageData, com.google.firebase.firestore.SetOptions.merge())
+
+        batch.commit().addOnSuccessListener {
+            roomRef.update("unreadCounts.${call.targetId}", com.google.firebase.firestore.FieldValue.increment(1))
         }
     }
 

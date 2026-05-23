@@ -1,13 +1,11 @@
+@file:Suppress("DEPRECATION")
 package com.example.coach360.ui.settings
 
-import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -33,7 +31,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Female
 import androidx.compose.material.icons.filled.Male
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.SportsGymnastics
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
@@ -57,7 +54,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import coil.compose.rememberAsyncImagePainter
@@ -216,61 +212,15 @@ class EditProfileActivity : BaseActivity() {
         var showGenderDialog by remember { mutableStateOf(false) }
         var showGoalDialog by remember { mutableStateOf(false) }
         var showActivityDialog by remember { mutableStateOf(false) }
-        var showSourceDialog by remember { mutableStateOf(false) }
         var showSuccessDialog by remember { mutableStateOf(false) }
 
-        // --- CAMERA / GALLERY LOGIC ---
-        var tempCameraUri by remember { mutableStateOf<Uri?>(null) }
-
-        // 1. Gallery Launcher
-        val galleryLauncher = rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.GetContent()
-        ) { uri ->
-            uri?.let {
-                val inputStream = context.contentResolver.openInputStream(it)
-                context.filesDir.listFiles { _, name -> name.startsWith("profile_") }
-                    ?.forEach { file ->
-                        file.delete()
-                    }
-                val timestamp = System.currentTimeMillis()
-                val file = File(context.filesDir, "profile_$timestamp.jpg")
-                val outputStream = FileOutputStream(file)
-                inputStream?.copyTo(outputStream)
-                inputStream?.close()
-                outputStream.close()
-
-                profileImageUri = file.absolutePath
-            }
-        }
-
-        // 2. Camera Launcher
-        val cameraLauncher =
-            rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
-                if (success && tempCameraUri != null) {
-                    val inputStream = context.contentResolver.openInputStream(tempCameraUri!!)
-                    context.filesDir.listFiles { _, name -> name.startsWith("profile_") }
-                        ?.forEach { file ->
-                            file.delete()
-                        }
-                    val timestamp = System.currentTimeMillis()
-                    val file = File(context.filesDir, "profile_$timestamp.jpg")
-                    val outputStream = FileOutputStream(file)
-                    inputStream?.copyTo(outputStream)
-                    inputStream?.close()
-                    outputStream.close()
-
-                    profileImageUri = file.absolutePath
+        // THE NEW CIRCULAR CROPPER (Automatically handles rotation and permissions!)
+        val cropImage = rememberLauncherForActivityResult(com.canhub.cropper.CropImageContract()) { result ->
+            if (result.isSuccessful) {
+                val filePath = result.getUriFilePath(context, true)
+                if (filePath != null) {
+                    profileImageUri = filePath
                 }
-            }
-
-        // 3. Permission Launcher
-        val permissionLauncher = rememberLauncherForActivityResult(
-            ActivityResultContracts.RequestPermission()
-        ) { isGranted ->
-            if (isGranted) {
-                val uri = createTempProfileUri(context)
-                tempCameraUri = uri
-                cameraLauncher.launch(uri)
             }
         }
 
@@ -296,7 +246,21 @@ class EditProfileActivity : BaseActivity() {
                 Spacer(modifier = Modifier.height(20.dp))
                 Box(
                     contentAlignment = Alignment.BottomEnd,
-                    modifier = Modifier.clickable { showSourceDialog = true }
+                    modifier = Modifier.clickable {
+                        // Launch the cropper directly! It handles Camera vs Gallery for us!
+                        val options = com.canhub.cropper.CropImageContractOptions(
+                            uri = null,
+                            cropImageOptions = com.canhub.cropper.CropImageOptions(
+                                imageSourceIncludeGallery = true,
+                                imageSourceIncludeCamera = true,
+                                cropShape = com.canhub.cropper.CropImageView.CropShape.OVAL,
+                                fixAspectRatio = true,
+                                aspectRatioX = 1,
+                                aspectRatioY = 1
+                            )
+                        )
+                        cropImage.launch(options)
+                    }
                 ) {
                     // Main Circle
                     Box(
@@ -505,74 +469,6 @@ class EditProfileActivity : BaseActivity() {
                     Spacer(modifier = Modifier.height(30.dp))
                 }
             }
-        }
-
-        // --- POPUP: CAMERA VS GALLERY ---
-        if (showSourceDialog) {
-            AlertDialog(
-                onDismissRequest = { showSourceDialog = false },
-                title = {
-                    Text(
-                        "Change Photo",
-                        fontFamily = Poppins,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                text = {
-                    Column {
-                        // Option 1: Camera
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    showSourceDialog = false
-                                    if (ContextCompat.checkSelfPermission(
-                                            context,
-                                            Manifest.permission.CAMERA
-                                        ) == PackageManager.PERMISSION_GRANTED
-                                    ) {
-                                        val uri = createTempProfileUri(context)
-                                        tempCameraUri = uri
-                                        cameraLauncher.launch(uri)
-                                    } else {
-                                        permissionLauncher.launch(Manifest.permission.CAMERA)
-                                    }
-                                }
-                                .padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.CameraAlt, null, tint = primaryBlue)
-                            Spacer(modifier = Modifier.width(16.dp))
-                            Text("Take a picture", fontFamily = Poppins)
-                        }
-
-                        // Option 2: Gallery
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    showSourceDialog = false
-                                    galleryLauncher.launch("image/*")
-                                }
-                                .padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.PhotoLibrary, null, tint = Color(0xFFFB8C00))
-                            Spacer(modifier = Modifier.width(16.dp))
-                            Text("Choose from Gallery", fontFamily = Poppins)
-                        }
-                    }
-                },
-                confirmButton = {},
-                dismissButton = {
-                    TextButton(onClick = { showSourceDialog = false }) {
-                        Text(
-                            "Cancel",
-                            color = Color.Gray
-                        )
-                    }
-                }
-            )
         }
 
         // --- DIALOGS LOGIC ---

@@ -7,13 +7,17 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory.decodeStream
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.Person
+import androidx.core.graphics.drawable.IconCompat
+import androidx.core.graphics.drawable.IconCompat.createWithBitmap
 import com.example.coach360.R
 import com.example.coach360.ui.chat.CallActivity
 import com.example.coach360.utils.calls.CallActionReceiver
+import java.net.URL
 
 object CallNotificationManager {
     const val CHANNEL_ID = "incoming_calls_channel"
@@ -63,8 +67,26 @@ object CallNotificationManager {
         }
         val declinePendingIntent = PendingIntent.getBroadcast(context, reqCode + 2, declineIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
-        // 2. Use CallStyle for WhatsApp-like UI
-        val person = Person.Builder().setName(callerName).build()
+        // 2. Download the Image and Use CallStyle for WhatsApp-like UI
+        var iconCompat: IconCompat? = null
+        if (callerImage.isNotEmpty()) {
+            try {
+                val url = URL(callerImage)
+                val connection = url.openConnection()
+                connection.doInput = true
+                connection.connect()
+                val bitmap = decodeStream(connection.inputStream)
+                if (bitmap != null) {
+                    iconCompat = createWithBitmap(bitmap)
+                }
+            } catch (e: Exception) { e.printStackTrace() }
+        }
+
+        val personBuilder = Person.Builder().setName(callerName)
+        if (iconCompat != null) {
+            personBuilder.setIcon(iconCompat)
+        }
+        val person = personBuilder.build()
         val callStyle = NotificationCompat.CallStyle.forIncomingCall(person, declinePendingIntent, answerPendingIntent)
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
@@ -77,6 +99,7 @@ object CallNotificationManager {
             .setStyle(callStyle)
             .setAutoCancel(false)
             .setOngoing(true)
+            .setTimeoutAfter(20500L) // OS physically removes the notification after 20.5s
 
         val notification = builder.build()
         notification.flags = notification.flags or Notification.FLAG_NO_CLEAR or Notification.FLAG_ONGOING_EVENT

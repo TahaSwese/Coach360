@@ -58,6 +58,7 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(platform(libs.firebase.bom))
 
+    implementation(libs.android.image.cropper)
     implementation(libs.android.lottie.compose)
     implementation(libs.androidx.activity)
     implementation(libs.androidx.activity.compose)
@@ -90,16 +91,18 @@ dependencies {
     implementation(libs.firebase.auth)
     implementation(libs.firebase.database)
     implementation(libs.firebase.firestore)
-    implementation(libs.firebase.storage)
     implementation(libs.firebase.messaging)
+    implementation(libs.firebase.storage)
     implementation(libs.generativeai)
     implementation(libs.gson)
     implementation(libs.konfetti.compose)
     implementation(libs.livekit.android)
     implementation(libs.livekit.android.compose.components)
     implementation(libs.lottie)
-    implementation(libs.material3)
     implementation(libs.material)
+    implementation(libs.material3)
+    implementation(libs.openlocationcode)
+    implementation(libs.play.services.location)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 
