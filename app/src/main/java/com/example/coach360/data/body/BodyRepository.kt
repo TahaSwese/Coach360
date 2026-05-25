@@ -12,12 +12,11 @@ object BodyRepository {
     fun getAllMuscles(): List<MuscleGroup> {
         return listOf(
 
-            //   FRONT BODY     Exercise("","",R.raw.)
+            //   FRONT BODY
 
             MuscleGroup(
                 id = "traps",
-                name = "Traps & Neck",
-                type = BodyViewType.FRONT,
+                name = "Traps",
                 exercises = listOf(
                     Exercise("Dumbbell Shrugs","قف مع حمل دمبلين، اسحب لوحي كتفيك لأعلى، واضغط لمدة ثانية واحدة في الأعلى.", R.raw.dumbbell_shrugs),
                     Exercise("Barbell Upright Row", "أمسك بالبار بقبضة مزدوجة علوية بعرض الكتفين تقريبًا، وارفع مرفقيك بشكل مستقيم نحو السقف. حاول أن تجعل البار يصل إلى مستوى الذقن أو أعلى قليلاً.",R.raw.barbell_upright_row),
@@ -31,7 +30,6 @@ object BodyRepository {
             MuscleGroup(
                 id = "chest",
                 name = "Chest",
-                type = BodyViewType.FRONT,
                 exercises = listOf(
                     Exercise("Push Ups", "حافظ على استقامة ظهرك، واخفض صدرك نحو الأرض",R.raw.push_ups),
                     Exercise("Bench Press", "استلقِ على المقعد، وادفع القضيب للأعلى",R.raw.bench_press),
@@ -51,7 +49,6 @@ object BodyRepository {
             MuscleGroup(
                 id = "shoulders",
                 name = "Shoulders",
-                type = BodyViewType.FRONT,
                 exercises = listOf(
                     Exercise("Dumbbell Seated Overhead Press", "ارفع الدمبلز للأعلى وتوقف مؤقتاً عند وضعية الانقباض. ثم أنزل الأوزان إلى وضعية البداية.",R.raw.dumbell_overhead_press),
                     Exercise("Cable Single Arm Lateral Raise","يجب عليك رفع ذراعك عمودياً من الكتف إلى الجانب بشكل مستقيم. ارفع ذراعك حتى يصبح موازياً للأرض، ثم أعده إلى وضع البداية.",R.raw.cable_lateral_raise),
@@ -65,22 +62,28 @@ object BodyRepository {
             ),
             MuscleGroup(
                 id = "biceps",
-                name = "Biceps & Triceps",
-                type = BodyViewType.FRONT,
+                name = "Biceps",
                 exercises = listOf(
                     Exercise("Chin Ups","أمسك بالبار بمسافة عرض الكتفين مع توجيه راحتي يديك للأعلى (بحيث تكون راحتا يديك مواجهتين لك). مع تدلي جسمك ومد ذراعيك بالكامل، اسحب نفسك للأعلى حتى يتجاوز ذقنك البار. عد ببطء إلى وضع البداية. كرر التمرين.",R.raw.chin_ups),
-                    Exercise("Cable Rope Pushdown","يجب تثبيت الكابل في أعلى الجهاز. تأكد من إبقاء ذراعك العلوي ملاصقًا لجسمك. مدّ مرفقيك حتى تشعر بانقباض عضلة الترايسبس.",R.raw.cable_rope_pushdown),
                     Exercise("Barbell Curl","مع تثبيت الجزء العلوي من الذراعين، ارفع الأثقال للأمام مع شد عضلات البايسبس أثناء الزفير. استمر في الحركة حتى تنقبض عضلات البايسبس بالكامل ويصبح البار بمستوى الكتف. حافظ على وضعية الانقباض لثانية واحدة واضغط على عضلات البايسبس بقوة. أنزل الوزن ببطء إلى وضع البداية.",R.raw.barbell_curl),
-                    Exercise("Bench Dips","أمسك بحافة المقعد بيديك، واجعل قدميك متلاصقتين وساقيك مستقيمتين. اخفض جسمك للأسفل بشكل مستقيم. ثم ادفع جسمك ببطء للعودة إلى نقطة البداية. *نصيحة: يمكنك زيادة صعوبة التمرين برفع قدميك عن الأرض وإضافة أوزان.",R.raw.bench_dips),
                     Exercise("Dumbbell Preacher Curl","اجلس على مقعد تمرين العضلة ذات الرأسين، وامسك دمبل في كل يد مع مد الذراعين وراحة اليد متجهة للأعلى. ارفع الدمبل باتجاه الكتفين، مع إبقاء الجزء العلوي من الذراع ثابتًا والمرفقين قريبين من الجسم. أنزل الدمبل ببطء إلى وضع البداية.",R.raw.preacher_curl),
-                    Exercise("Cable Rope Overhead Tricep Extension","يمكنك استخدام أي ملحق. يجب أن يكون الكابل ممتدًا إلى أسفل الجهاز. وجّه ظهرك للجهاز. وجّه مرفقيك للأعلى باتجاه السقف. من هذه الوضعية، مدّ مرفقيك حتى تصبح قبضتيك موجهتين للأعلى باتجاه السقف.",R.raw.cable_tri_extension),
                     Exercise("Dumbbell Incline Curl","أمسك الدمبل بقبضة معكوسة. اجلس على مقعد مائل. ارفع الدمبل ببطء إلى مستوى الصدر. عد إلى وضع البداية وكرر التمرين.",R.raw.incline_biceps_curl),
-                    Exercise("Diamond Push Ups","ضع إصبعي السبابة والإبهام بحيث يتلامسان، لتشكيل شكل ماسي. استخدم وضعية تمرين الضغط الاعتيادية.",R.raw.diamonds_pushup),
                     Exercise("Dumbbell Hammer Curl","أمسك الدمبل بقبضة محايدة (مع توجيه الإبهامين نحو السقف). ارفع الدمبل ببطء إلى مستوى الصدر. عد إلى وضع البداية وكرر التمرين.",R.raw.hammer_curl),
-                    Exercise("Barbell Skullcrusher","أمسك بالبار بمسافة عرض الكتفين. اثنِ مرفقيك. حاول إبقاء مرفقيك قريبين من جسمك، ولا تدعهما يتباعدان. أوقف البار على بعد بضع بوصات من جبهتك، ثم ارفع مرفقيك مرة أخرى.",R.raw.barbell_skullcrusher),
                     Exercise("Cable Twisting Curl","أدر ظهرك لجهاز الكابل. قف بوضعية متداخلة لتوفير قاعدة ارتكاز أفضل. ابدأ بقبضة محايدة. اثنِ مرفقك. أثناء الثني، لفّ راحة يدك. عند الوصول إلى أعلى نقطة في الحركة، يجب أن تكون راحة يدك متجهة للأعلى.",R.raw.cable_curl),
-                    Exercise("Machine Cable V Bar Push Downs","قف مستقيماً مع ميل طفيف للأمام. أبقِ ذراعيك العلويين قريبين من جسمك، وأنزل قضيب البكرة ببطء حتى تستقيم ذراعيك تماماً. توقف مؤقتاً عند الوصول إلى وضعية الانقباض، ثم ارفع قضيب البكرة ببطء إلى نقطة البداية.",R.raw.machine_vbar_pushdown),
                     Exercise("Machine Seated Preacher Curl","اجلس على المقعد وضع الجزء الخلفي من ذراعيك عليه. أمسك المقابض. ارفع الوزن لأعلى حتى تثني مرفقيك بالكامل. أنزله حتى النقطة التي تسبق استقرار الوزن في الأسفل.",R.raw.machine_preacher_curl),
+
+                )
+            ),
+            MuscleGroup(
+                id = "triceps",
+                name = "Triceps",
+                exercises = listOf(
+                    Exercise("Cable Rope Pushdown","يجب تثبيت الكابل في أعلى الجهاز. تأكد من إبقاء ذراعك العلوي ملاصقًا لجسمك. مدّ مرفقيك حتى تشعر بانقباض عضلة الترايسبس.",R.raw.cable_rope_pushdown),
+                    Exercise("Bench Dips","أمسك بحافة المقعد بيديك، واجعل قدميك متلاصقتين وساقيك مستقيمتين. اخفض جسمك للأسفل بشكل مستقيم. ثم ادفع جسمك ببطء للعودة إلى نقطة البداية. *نصيحة: يمكنك زيادة صعوبة التمرين برفع قدميك عن الأرض وإضافة أوزان.",R.raw.bench_dips),
+                    Exercise("Cable Rope Overhead Tricep Extension","يمكنك استخدام أي ملحق. يجب أن يكون الكابل ممتدًا إلى أسفل الجهاز. وجّه ظهرك للجهاز. وجّه مرفقيك للأعلى باتجاه السقف. من هذه الوضعية، مدّ مرفقيك حتى تصبح قبضتيك موجهتين للأعلى باتجاه السقف.",R.raw.cable_tri_extension),
+                    Exercise("Diamond Push Ups","ضع إصبعي السبابة والإبهام بحيث يتلامسان، لتشكيل شكل ماسي. استخدم وضعية تمرين الضغط الاعتيادية.",R.raw.diamonds_pushup),
+                    Exercise("Barbell Skullcrusher","أمسك بالبار بمسافة عرض الكتفين. اثنِ مرفقيك. حاول إبقاء مرفقيك قريبين من جسمك، ولا تدعهما يتباعدان. أوقف البار على بعد بضع بوصات من جبهتك، ثم ارفع مرفقيك مرة أخرى.",R.raw.barbell_skullcrusher),
+                    Exercise("Machine Cable V Bar Push Downs","قف مستقيماً مع ميل طفيف للأمام. أبقِ ذراعيك العلويين قريبين من جسمك، وأنزل قضيب البكرة ببطء حتى تستقيم ذراعيك تماماً. توقف مؤقتاً عند الوصول إلى وضعية الانقباض، ثم ارفع قضيب البكرة ببطء إلى نقطة البداية.",R.raw.machine_vbar_pushdown),
                     Exercise("Dumbbell Seated Overhead Tricep Extension","اجلس على المقعد وامسك دمبل بكلتا يديك. ارفع الدمبل فوق رأسك مع مدّ ذراعيك بالكامل، مع تثبيت الوزن براحتي يديك. أبقِ مرفقيك قريبين من جسمك أثناء إنزال الوزن خلف رأسك، مع تثبيت الجزء العلوي من ذراعيك. ارفع الوزن مرة أخرى إلى وضع البداية.",R.raw.dumbbell_tri_extension),
                     Exercise("Dumbbell Single Arm Overhead Tricep Extension","قف منتصبًا مع رفع دمبل واحد فوق رأسك. اثنِ مرفقك واترك الدمبل يتحرك خلف جسمك. حاول ألا تدع مرفقك يتباعد للخارج. ملاحظة: يمكنك أداء هذا التمرين وأنت جالس أيضًا.",R.raw.single_arm_tri_extension)
 
@@ -89,7 +92,6 @@ object BodyRepository {
             MuscleGroup(
                 id = "core",
                 name = "Core",
-                type = BodyViewType.FRONT,
                 exercises = listOf(
                     Exercise("Dumbbell Russian Twist","اجلس على الأرض واثنِ ركبتيك ووركيك بزاوية 90 درجة. يجب أن تكون قدماك مرفوعتين عن الأرض. (إذا كان ذلك صعبًا، ابدأ بكعبيك على الأرض). قم بتدوير الجزء العلوي من عمودك الفقري لتفعيل عضلات البطن الجانبية.",R.raw.core_1),
                     Exercise("Hand Plank","ابدأ بوضعية الركوع مع وضع يديك على الأرض. ارفع ركبتيك عن الأرض. حافظ على هذه الوضعية مع استقامة ظهرك.",R.raw.core_2),
@@ -105,7 +107,6 @@ object BodyRepository {
             MuscleGroup(
                 id = "forearms",
                 name = "Forearms",
-                type = BodyViewType.FRONT,
                 exercises = listOf(
                     Exercise("Barbell Wrist Curl","أمسك بالبار المستقيم بقبضة معكوسة (راحة اليد للأعلى). اجلس على ركبتيك بجانب مقعد مسطح وضع ساعديك عليه مع إبقاء معصميك خارج حدود المقعد قليلاً. دع البار يسحب معصميك للأسفل حتى يستقيما. ارفع البار حتى ينثني معصميك بالكامل. أنزله ببطء وتحكم، وكرر التمرين.",R.raw.barbell_wrist_curl),
                     Exercise("Cable Bar Reverse Grip Curl","يجب تثبيت الكابل في أسفل الجهاز. قف أمام جهاز الكابل. قف بوضعية متداخلة لتوفير قاعدة دعم أفضل. اجعل راحة يدك متجهة للأسفل. اثنِ مرفقك ثم مده.",R.raw.cable_reverse_curl),
@@ -119,7 +120,6 @@ object BodyRepository {
             MuscleGroup(
                 id = "frontlegs",
                 name = "Front Legs",
-                type = BodyViewType.FRONT,
                 exercises = listOf(
                     Exercise("Barbell Squat","أمسك بالبار من فوق كتفيك وادعمه على أعلى ظهرك. ارفع البار عن الحامل بفرد ساقيك، ثم خذ خطوة للخلف. اثنِ ركبتيك أثناء إنزال الوزن دون تغيير وضعية ظهرك حتى يصبح وركيك أسفل ركبتيك. ارفع البار إلى وضع البداية، وارفع بساقيك، ثم أخرج الزفير عند أعلى نقطة.",R.raw.barbell_squat),
                     Exercise("Dumbbell Goblet Squat","أمسك الوزن بالقرب من أعلى صدرك، مع إبقاء مرفقيك قريبين من جسمك. يجب أن تكون قدماك أوسع قليلاً من عرض الكتفين. انزل إلى وضعية القرفصاء، مع إبقاء مرفقيك داخل مسار ركبتيك. ادفع بكعبيك مع إبقاء صدرك مرفوعًا، ثم عد إلى وضع البداية.",R.raw.dumbbell_squat),
@@ -132,11 +132,10 @@ object BodyRepository {
                 )
             ),
 
-            //   BACK BODY   \\
+            //   BACK BODY
             MuscleGroup(
                 id = "upperback",
                 name = "Upper Back (Lats)",
-                type = BodyViewType.BACK,
                 exercises = listOf(
                     Exercise("Pull Ups","أمسك البار بذراعين وكتفين عريضين ممتدين بالكامل. اسحب جسمك للأعلى حتى تصبح ذقنك فوق العارضة. خفض جسمك مرة أخرى إلى وضع البداية.",R.raw.pull_ups),
                     Exercise("Machine Pulldown","أمسك البار مع توجيه راحتي اليدين للأمام، ويجب أن تكون يديك متباعدتين على مسافة أوسع من عرض الكتفين. عندما تمد ذراعيك أمامك وأنت تمسك بالبار، قم بإحضار جذعك للخلف حوالي 30 درجة مع إخراج صدرك للخارج. اسحب البار لأسفل إلى مستوى الذقن تقريبًا أو أقل قليلاً في حركة سلسة أثناء الضغط على لوحي الكتف معًا. بعد ثانية من الضغط، ارفع البار ببطء مرة أخرى إلى وضع البداية عندما تكون ذراعيك ممتدتين بالكامل.",R.raw.lat_pulldown ),
@@ -153,7 +152,6 @@ object BodyRepository {
             MuscleGroup(
                 id = "lowerback",
                 name = "Lower Back",
-                type = BodyViewType.BACK,
                 exercises = listOf(
                     Exercise("Barbell Deadlift","قف مع وضع منتصف قدمك أسفل البار، وامسك البار بيديك، بحيث تكون المسافة بينهما بمقدار عرض الكتفين تقريبًا، واثن ركبتيك، ثم ارفع البار عن طريق فرد ظهرك. من المهم أن تبقي ظهرك مستقيماً. قف على ارتفاعك الكامل واثبت. أنزل البار إلى الأرض عن طريق ثني ركبتيك والحفاظ على ظهرك مستقيماً.",R.raw.deadlift),
                     Exercise("Machine 45 Degree Back Extension","ضع فخذيك على الحشوة وثبت قدميك على دعامات المنصة. حافظ على استقامة ظهرك، وانحنى ببطء عند خصرك حتى تصبح ساقيك وظهرك بزاوية 45 درجة. ارفع جسمك ببطء إلى وضع البداية.",R.raw.lower_back_45),
@@ -163,7 +161,6 @@ object BodyRepository {
             MuscleGroup(
                 id = "glutes",
                 name = "Glutes",
-                type = BodyViewType.BACK,
                 exercises = listOf(
                     Exercise("Barbell Hip Thrust","استند إلى المقعد بحيث تستقر كتفيك عليه، ومد ذراعيك إلى كلا الجانبين باستخدام المقعد كدعم. ارفع الوزن عن طريق القيادة عبر قدميك وتمديد الوركين لأعلى. ادعم الوزن بكتفيك وقدميك. قم بالتمديد ببطء إلى أقصى ما تستطيع، ثم عد ببطء إلى وضع البداية.",R.raw.hip_thrust),
                     Exercise("Dumbbell Goblet Squat","أمسك الوزن في منطقة أعلى صدرك، مع إبقاء مرفقيك في الداخل. يجب أن تكون قدميك أوسع قليلاً من عرض الكتفين. انزل إلى وضع القرفصاء، مع إبقاء مرفقيك داخل مسار ركبتيك. ادفع كعبيك مع إبقاء صدرك مرتفعًا ثم عد إلى وضع البداية.",R.raw.goblet_squat),
@@ -171,9 +168,8 @@ object BodyRepository {
                 )
             ),
             MuscleGroup(
-                id = "backlegs",
+                id = "hamstrings",
                 name = "Back Legs",
-                type = BodyViewType.BACK,
                 exercises = listOf(
                     Exercise("Machine Hamstring Curl","ادعم نفسك عن طريق الإمساك بالمقابض الجانبية للآلة، وارفع الوزن ببطء باستخدام ساقيك، مع توجيه أصابع قدميك بشكل مستقيم. توقف مؤقتًا عند قمة الحركة، ثم عد ببطء إلى وضع البداية.",R.raw.hamstring_curl),
                     Exercise("Machine Seated Leg Curl","قم بثني كاحليك ووجه أصابع قدميك إلى الأعلى. قم بثني ركبتك مع جلب الوسادة إلى الخلف، وقم بتمديد ركبتك دون السماح للوزن بالرجوع إلى الأسفل.",R.raw.seated_backleg),
@@ -184,7 +180,6 @@ object BodyRepository {
             MuscleGroup(
                 id = "calves",
                 name = "Calf Muscle",
-                type = BodyViewType.BACK,
                 exercises = listOf(
                     Exercise("Machine Standing Calf Raises","يجب أن تدعم كرات قدميك وزنك على كتلة الساق، ويمتد كعبك منها. قم بمد كعبيك للأعلى مع إبقاء ركبتيك ثابتتين، وتوقف مؤقتًا عند الوضع المنقبض. ثم عد ببطء إلى وضع البداية. وكرر.",R.raw.stand_calf),
                     Exercise("Machine Seated Calf Raises","امنع الوزن من الانزلاق للأمام عن طريق الإمساك بالمقابض وتحرير شريط الأمان. قم بخفض الوزن حتى يتم تمديد ربلة الساق. ادفع كعبيك لأعلى لرفع الرافعة المبطنة واحتفظ بوضعية الانقباض، ثم اخفض ببطء إلى وضع البداية. وكرر.",R.raw.seated_calf),

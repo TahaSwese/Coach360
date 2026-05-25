@@ -78,7 +78,7 @@ abstract class AppDatabase : RoomDatabase() {
             // Safety check: Only populate if empty
             if (dao.getFoodCount() == 0) {
                 try {
-                    val inputStream = context.assets.open("food_data.json")
+                    val inputStream = context.assets.open("food/food_data.json")
                     val jsonString = inputStream.bufferedReader().use { it.readText() }
 
                     val listType = object : TypeToken<List<FoodEntity>>() {}.type

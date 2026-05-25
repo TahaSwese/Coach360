@@ -133,7 +133,7 @@ class FoodViewModel(
             foodDao.deleteDefaultFoods() // Clear manipulated defaults
 
             try {
-                val inputStream = context.assets.open("food_data.json")
+                val inputStream = context.assets.open("food/food_data.json")
                 val jsonString = inputStream.bufferedReader().use { it.readText() }
                 val listType = object : com.google.gson.reflect.TypeToken<List<FoodEntity>>() {}.type
                 val rawFoods: List<FoodEntity> = com.google.gson.Gson().fromJson(jsonString, listType)

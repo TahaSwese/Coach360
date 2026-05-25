@@ -42,6 +42,7 @@ runtime = "1.10.6"
 material3 = "1.4.0"
 composeMaterial = "1.6.1"
 exifinterface = "1.4.2"
+sceneview = "4.15.1"
 workRuntimeKtx = "2.11.2"
 animation = "1.10.6"
 
@@ -98,6 +99,7 @@ androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterfa
 androidx-compose-animation = { group = "androidx.compose.animation", name = "animation", version.ref = "animation" }
 openlocationcode = { module = "com.google.openlocationcode:openlocationcode", version.ref = "openlocationcode" }
 play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "playServicesLocation" }
+sceneview = { module = "io.github.sceneview:sceneview", version.ref = "sceneview" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

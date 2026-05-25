@@ -11,10 +11,5 @@ data class Exercise(
 data class MuscleGroup(
     val id: String, // e.g., "biceps", "chest"
     val name: String,
-    val type: BodyViewType, // FRONT or BACK
     val exercises: List<Exercise>
 )
-
-enum class BodyViewType {
-    FRONT, BACK
-}
