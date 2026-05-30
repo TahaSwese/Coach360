@@ -67,18 +67,18 @@ class BodyActivity : BaseActivity() {
 
 val muscleRegionMapping = mapOf(
     "chest"       to Pair("الصدر (Chest)", "chest"),
-    "bie_tri_l"   to Pair("(Biecep & Tricep)\nباي وتراي", "bie_tri"),
-    "bie_tri_r"   to Pair("(Biecep & Tricep)\nباي وتراي", "bie_tri"),
-    "forearm_l"   to Pair("الساعد (Forearms L)", "forearms"),
-    "forearm_r"   to Pair("الساعد (Forearms R)", "forearms"),
-    "shoulder_l"  to Pair("الكتف (Shoulders L)", "shoulders"),
-    "shoulder_r"  to Pair("الكتف (Shoulders R)", "shoulders"),
+    "bie_tri_l"   to Pair("(Biecep & Tricep L) باي وتراي اليسرى", "bie_tri"),
+    "bie_tri_r"   to Pair("(Biecep & Tricep R) باي وتراي اليمنى", "bie_tri"),
+    "forearm_l"   to Pair("الساعد الأيسر (Forearms L)", "forearms"),
+    "forearm_r"   to Pair("الساعد الأيمن (Forearms R)", "forearms"),
+    "shoulder_l"  to Pair("الكتف الأيسر (Shoulders L)", "shoulders"),
+    "shoulder_r"  to Pair("الكتف الأيمن (Shoulders R)", "shoulders"),
     "traps"       to Pair("الترابيس والرقبة (Traps-Neck)", "traps"),
     "core"        to Pair("البطن والخواصر (Core)", "core"),
     "frontlegs"   to Pair("الفخذ الأمامي (Front Legs)", "frontlegs"),
     "upperback"   to Pair("الظهر العلوي (Upper Back)", "upperback"),
     "lowerback"   to Pair("الظهر السفلي (Lower Back)", "lowerback"),
-    "glutes"      to Pair("Glutes", "glutes"),
+    "glutes"      to Pair("(Glutes) الجلوتس", "glutes"),
     "hamstrings"  to Pair("الفخذ الخلفي (Hamstrings)", "hamstrings"),
     "calves"     to Pair("عضلة السمانة (Calves)", "calves"),
 )
@@ -130,9 +130,28 @@ fun BodyScreen(onBack: () -> Unit) {
             // Zoom-in targeting directly at the real center of the selected muscle
             val center = getMuscleCenter(clickedNode)
             val currentPos = cameraNode.position
-            val dx = currentPos.x - center.x
+
+            // Symmetrical tap groupings
+            val frontMuscles = setOf("chest", "core", "frontlegs", "bie_tri_l", "bie_tri_r", "forearm_l", "forearm_r", "shoulder_l", "shoulder_r", "traps")
+            val backMuscles = setOf("upperback", "lowerback", "glutes", "hamstrings", "calves", "bie_tri_l", "bie_tri_r", "forearm_l", "forearm_r", "shoulder_l", "shoulder_r", "traps")
+
+            // Adjust camera Z reference to force a smooth orbit rotation to the correct side of the body
+            var adjustedCamZ = currentPos.z
+            if (backMuscles.contains(nodeName) && adjustedCamZ > 0f) {
+                adjustedCamZ = -adjustedCamZ
+            } else if (frontMuscles.contains(nodeName) && adjustedCamZ < 0f) {
+                adjustedCamZ = -adjustedCamZ
+            }
+
+            // If camera is at dead center, add a tiny offset so it orbits around the side instead of cutting through the model
+            var adjustedCamX = currentPos.x
+            if (adjustedCamX == 0f) {
+                adjustedCamX = 0.05f
+            }
+
+            val dx = adjustedCamX - center.x
             val dy = currentPos.y - center.y
-            val dz = currentPos.z - center.z
+            val dz = adjustedCamZ - center.z
             val len = sqrt((dx * dx + dy * dy + dz * dz).toDouble()).toFloat()
 
             if (len > 0f) {
@@ -179,8 +198,8 @@ fun BodyScreen(onBack: () -> Unit) {
                 actions = {
                     Box(
                         modifier = Modifier
-                            .padding(end = 12.dp) // Proper spacing from the screen edge
-                            .size(44.dp) // Adjusted size to fit perfectly in the TopBar
+                            .padding(end = 12.dp)
+                            .size(44.dp)
                             .border(width = 2.dp, color = Color.Black, shape = RoundedCornerShape(8.dp))
                             .background(Color(0xFFFFCDD2), shape = RoundedCornerShape(8.dp))
                             .clickable {
@@ -194,7 +213,7 @@ fun BodyScreen(onBack: () -> Unit) {
                             imageVector = Icons.Filled.Favorite,
                             contentDescription = "Favorites",
                             tint = Color.Red,
-                            modifier = Modifier.size(28.dp) // Slightly smaller icon for better balance
+                            modifier = Modifier.size(28.dp)
                         )
                     }
                 }
@@ -252,7 +271,7 @@ fun BodyScreen(onBack: () -> Unit) {
                                 val dx = currentPos.x - targetCenter.x
 
                                 // Limit how far down the camera can tilt (relative to targetCenter.y)
-                                val minVerticalOffset = -1.50f //TODO i still can go beneath the platform idk why
+                                val minVerticalOffset = -1.50f //TODO i still can go beneath the model platform idk why (The CylinderNode)
                                 val dy = maxOf(currentPos.y - targetCenter.y, minVerticalOffset)
 
                                 val dz = currentPos.z - targetCenter.z
@@ -275,7 +294,7 @@ fun BodyScreen(onBack: () -> Unit) {
                         }
                     },
                     onGestureListener = rememberOnGestureListener(
-                        onSingleTapConfirmed = { e, tappedNode -> // Ensure 'e' is defined as the first parameter here
+                        onSingleTapConfirmed = { e, tappedNode ->
                             Log.d("Body3DDebug", "TAP EVENT TRIGGERED! Raw tappedNode name: '${tappedNode?.name}'")
 
                             // 1. Block taps if a muscle is already selected (must click Reset first)
@@ -284,14 +303,12 @@ fun BodyScreen(onBack: () -> Unit) {
                                 return@rememberOnGestureListener
                             }
 
-                            // Symmetrical front/back tap groupings
+                            // Symmetrical tap groupings
                             val frontMuscles = setOf("chest", "core", "frontlegs", "bie_tri_l", "bie_tri_r", "forearm_l", "forearm_r", "shoulder_l", "shoulder_r", "traps")
-                            val backMuscles = setOf("upperback", "lowerback", "glutes", "hamstrings", "calves", "bie_tri_l", "bie_tri_r", "traps")
-                            //TODO ADD sideMuscles if possible
-                            //TODO دير متاع لما ترص من قدام من القائمة فان الكاميرا لا  تظهر من الخلف
+                            val backMuscles = setOf("upperback", "lowerback", "glutes", "hamstrings", "calves", "bie_tri_l", "bie_tri_r", "forearm_l", "forearm_r", "shoulder_l", "shoulder_r", "traps")
 
                             val isLookingAtFront = cameraNode.position.z >= 0f
-                            val maxClickRadiusSq = 250f * 250f // Extremely reliable tap radius
+                            val maxClickRadiusSq = 250f * 250f
 
                             // Filter nodes, checking distance using the automated bounding box center
                             val candidates = nodeMap.values.filter { child ->
@@ -336,12 +353,12 @@ fun BodyScreen(onBack: () -> Unit) {
                 ) {
                     // Procedural white cylinder pedestal he is standing on (highly optimized)
                     CylinderNode(
-                        radius = 0.55f, // Slightly wider than the footprint of your model
-                        height = 0.03f, // A thin disc pedestal shape
-                        position = Position(x = 0f, y = -0.51f, z = 0f), // Aligns perfectly with his feet at -0.5f
+                        radius = 0.55f,
+                        height = 0.03f,
+                        position = Position(x = 0f, y = -0.51f, z = 0f),
                         materialInstance = materialLoader.createColorInstance(
                             color = Color.White,
-                            roughness = 0.4f, // A clean, satin-matte finish
+                            roughness = 0.4f,
                             metallic = 0.0f
                         )
                     )
@@ -351,7 +368,7 @@ fun BodyScreen(onBack: () -> Unit) {
                             modelInstance = instance,
                             scaleToUnits  = 1.0f,
                             apply = {
-                                // ✅ Keep parent hittable so the tap events can be safely triggered
+                                // Keep parent hittable so the tap events can be safely triggered
                                 isHittable = true
                                 isTouchable = true
                                 Log.d("Body3DDebug", "GLB model instance loaded. Setting up hierarchy...")
@@ -382,7 +399,7 @@ fun BodyScreen(onBack: () -> Unit) {
                                 val dz = currentPos.z - targetCenter.z
                                 val rawRadius = sqrt((dx * dx + dy * dy + dz * dz).toDouble()).toFloat()
 
-                                desiredRadius = rawRadius * 1.02f
+                                desiredRadius = rawRadius * 1.05f
 
                                 // Instantly position the camera at this adjusted zoom level on load to avoid any jump
                                 if (rawRadius > 0f) {
