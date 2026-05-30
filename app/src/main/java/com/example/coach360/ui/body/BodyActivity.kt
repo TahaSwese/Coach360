@@ -33,6 +33,9 @@ import com.example.coach360.ui.components.AppTopBar
 import com.example.coach360.ui.components.Tajawal
 import com.example.coach360.ui.components.BluePrimary
 import com.example.coach360.ui.components.V0TextDark
+import com.example.coach360.ui.components.getMuscleCenter
+import com.example.coach360.ui.components.openMuscleDetails
+import com.example.coach360.ui.components.setNodeColor
 import io.github.sceneview.math.Position
 import io.github.sceneview.SceneView
 import io.github.sceneview.SurfaceType
@@ -48,7 +51,6 @@ import io.github.sceneview.rememberOnGestureListener
 import io.github.sceneview.rememberView
 import kotlin.math.sqrt
 import io.github.sceneview.utils.worldToScreen
-
 class BodyActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -131,15 +133,15 @@ fun BodyScreen(onBack: () -> Unit) {
             val center = getMuscleCenter(clickedNode)
             val currentPos = cameraNode.position
 
-            // Symmetrical tap groupings
-            val frontMuscles = setOf("chest", "core", "frontlegs", "bie_tri_l", "bie_tri_r", "forearm_l", "forearm_r", "shoulder_l", "shoulder_r", "traps")
-            val backMuscles = setOf("upperback", "lowerback", "glutes", "hamstrings", "calves", "bie_tri_l", "bie_tri_r", "forearm_l", "forearm_r", "shoulder_l", "shoulder_r", "traps")
+            // Exclusive front/back sets to determine camera flipping
+            val strictFrontMuscles = setOf("chest", "core", "frontlegs")
+            val strictBackMuscles = setOf("upperback", "lowerback", "glutes", "hamstrings", "calves")
 
-            // Adjust camera Z reference to force a smooth orbit rotation to the correct side of the body
+            // Adjust camera Z reference ONLY for strict front/back exclusive muscles
             var adjustedCamZ = currentPos.z
-            if (backMuscles.contains(nodeName) && adjustedCamZ > 0f) {
+            if (strictBackMuscles.contains(nodeName) && adjustedCamZ > 0f) {
                 adjustedCamZ = -adjustedCamZ
-            } else if (frontMuscles.contains(nodeName) && adjustedCamZ < 0f) {
+            } else if (strictFrontMuscles.contains(nodeName) && adjustedCamZ < 0f) {
                 adjustedCamZ = -adjustedCamZ
             }
 
@@ -269,27 +271,52 @@ fun BodyScreen(onBack: () -> Unit) {
                                 val currentPos = cameraNode.position
 
                                 val dx = currentPos.x - targetCenter.x
-
-                                // Limit how far down the camera can tilt (relative to targetCenter.y)
-                                val minVerticalOffset = -1.50f //TODO i still can go beneath the model platform idk why (The CylinderNode)
-                                val dy = maxOf(currentPos.y - targetCenter.y, minVerticalOffset)
-
+                                val rawDy = currentPos.y - targetCenter.y
                                 val dz = currentPos.z - targetCenter.z
 
-                                val len3D = sqrt((dx * dx + dy * dy + dz * dz).toDouble()).toFloat()
-                                if (len3D > 0f) {
-                                    val targetX = targetCenter.x + (dx / len3D) * desiredRadius
-                                    val targetY = targetCenter.y + (dy / len3D) * desiredRadius
-                                    val targetZ = targetCenter.z + (dz / len3D) * desiredRadius
+                                val minCameraY = -0.40f
+                                val minVerticalOffset = minCameraY - targetCenter.y  // = -0.50f
 
-                                    val lerpSpeed = 0.04f
-                                    val smoothX = currentPos.x + (targetX - currentPos.x) * lerpSpeed
-                                    val smoothY = currentPos.y + (targetY - currentPos.y) * lerpSpeed
-                                    val smoothZ = currentPos.z + (targetZ - currentPos.z) * lerpSpeed
+                                val targetX: Float
+                                val targetY: Float
+                                val targetZ: Float
 
-                                    cameraNode.position = Position(smoothX, smoothY, smoothZ)
-                                    cameraNode.lookAt(targetWorldPosition = targetCenter)
+                                if (rawDy <= minVerticalOffset) {
+                                    // Floor is hit — lock Y and expand XZ outward to preserve sphere radius
+                                    val xzRadius = sqrt(
+                                        maxOf(0f, desiredRadius * desiredRadius - minVerticalOffset * minVerticalOffset)
+                                    )
+                                    val xzLen = sqrt((dx * dx + dz * dz).toDouble()).toFloat()
+                                    targetY = minCameraY
+                                    if (xzLen > 0f) {
+                                        targetX = targetCenter.x + (dx / xzLen) * xzRadius
+                                        targetZ = targetCenter.z + (dz / xzLen) * xzRadius
+                                    } else {
+                                        targetX = targetCenter.x + xzRadius
+                                        targetZ = targetCenter.z
+                                    }
+                                } else {
+                                    // Normal spherical orbit
+                                    val len3D = sqrt((dx * dx + rawDy * rawDy + dz * dz).toDouble()).toFloat()
+                                    if (len3D > 0f) {
+                                        targetX = targetCenter.x + (dx / len3D) * desiredRadius
+                                        targetY = targetCenter.y + (rawDy / len3D) * desiredRadius
+                                        targetZ = targetCenter.z + (dz / len3D) * desiredRadius
+                                    } else {
+                                        targetX = currentPos.x
+                                        targetY = currentPos.y
+                                        targetZ = currentPos.z
+                                    }
                                 }
+
+                                val lerpSpeed = 0.04f
+                                val smoothX = currentPos.x + (targetX - currentPos.x) * lerpSpeed
+                                val smoothY = currentPos.y + (targetY - currentPos.y) * lerpSpeed
+                                val smoothZ = currentPos.z + (targetZ - currentPos.z) * lerpSpeed
+
+                                // Hard-clamp Y as a last-resort safety net only
+                                cameraNode.position = Position(smoothX, maxOf(smoothY, minCameraY), smoothZ)
+                                cameraNode.lookAt(targetWorldPosition = targetCenter)
                             }
                         }
                     },
@@ -461,7 +488,7 @@ fun BodyScreen(onBack: () -> Unit) {
                 }
             }
 
-            // Reset / hint overlay
+            // Reset overlay
             Row(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -479,7 +506,7 @@ fun BodyScreen(onBack: () -> Unit) {
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray)
                     ) {
-                        Text("إعادة ضبط العرض", fontFamily = Tajawal, fontWeight = FontWeight.Bold)
+                        Text("Reset Model", fontFamily = Tajawal, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -540,7 +567,7 @@ fun BodyScreen(onBack: () -> Unit) {
                             modifier = Modifier.fillMaxWidth().height(50.dp)
                         ) {
                             Text(
-                                text       = "عرض التمارين لهذه العضلة",
+                                text       = "Show Exercise",
                                 fontSize   = 16.sp,
                                 fontFamily = Tajawal,
                                 fontWeight = FontWeight.Bold,
@@ -552,61 +579,4 @@ fun BodyScreen(onBack: () -> Unit) {
             }
         }
     }
-}
-
-private fun setNodeColor(node: Node, defaultColor: Boolean) {
-    try {
-        val rcm      = node.engine.renderableManager
-        val instance = rcm.getInstance(node.entity)
-        if (instance == 0) return
-
-        val r: Float
-        val g: Float
-        val b: Float
-        if (defaultColor) {
-            // Your exact Blender material surface base color
-            r = 0.906f
-            g = 0.798f
-            b = 0.645f
-        } else {
-            // Muscle highlight color
-            r = 0.94f; g = 0.33f; b = 0.31f
-        }
-
-        val count = rcm.getPrimitiveCount(instance)
-        for (i in 0 until count) {
-            val mat = rcm.getMaterialInstanceAt(instance, i)
-            mat.setParameter(
-                "baseColorFactor",
-                com.google.android.filament.Colors.RgbaType.SRGB,
-                r, g, b, 1.0f
-            )
-        }
-    } catch (e: Exception) {
-        Log.e("Body3DDebug", "setNodeColor failed: ${e.message}")
-    }
-}
-
-fun openMuscleDetails(context: android.content.Context, muscleId: String) {
-    val intent = Intent(context, MuscleDetailActivity::class.java)
-    intent.putExtra("MUSCLE_ID", muscleId)
-    context.startActivity(intent)
-}
-
-private fun getMuscleCenter(node: Node): Position {
-    try {
-        val rcm = node.engine.renderableManager
-        val instance = rcm.getInstance(node.entity)
-        if (instance != 0) {
-            // Pass null as the out parameter to let Filament allocate the Box automatically
-            val aabb = rcm.getAxisAlignedBoundingBox(instance, null)
-            val center = aabb.center
-
-            // Uses SceneView's native 'getWorldPosition' helper to transform the center
-            return node.getWorldPosition(Position(center[0], center[1], center[2]))
-        }
-    } catch (e: Exception) {
-        Log.e("Body3DDebug", "Failed to calculate bounding box center: ${e.message}")
-    }
-    return node.worldPosition
 }

@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.sp
 import com.example.coach360.R
 import com.example.coach360.database.AppDatabase
 import com.example.coach360.ui.about.AboutActivity
-import com.example.coach360.ui.ai.ChefActivity
+import com.example.coach360.ui.chef.ChefActivity
 import com.example.coach360.ui.body.BodyActivity
 import com.example.coach360.ui.chat.ChatScreen
 import com.example.coach360.ui.components.*

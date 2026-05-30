@@ -37,7 +37,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.coach360.R
 import com.example.coach360.data.models.UserModel
 import com.example.coach360.ui.about.AboutActivity
-import com.example.coach360.ui.ai.ChefActivity
+import com.example.coach360.ui.chef.ChefActivity
 import com.example.coach360.ui.components.*
 import com.example.coach360.ui.components.Poppins
 import com.example.coach360.ui.dashboard.MainActivity

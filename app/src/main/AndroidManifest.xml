@@ -75,7 +75,7 @@
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
         <activity
-            android:name=".ui.ai.ChefActivity"
+            android:name=".ui.chef.ChefActivity"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
         <activity
@@ -85,7 +85,7 @@
             android:theme="@style/Theme.Coach360" />
         <activity
             android:name=".ui.body.BodyActivity"
-            android:exported="true"
+            android:exported="false"
             android:theme="@style/Theme.Coach360" />
         <activity
             android:name=".ui.body.MuscleDetailActivity"

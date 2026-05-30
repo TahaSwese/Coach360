@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.coach360.R
 import com.example.coach360.base.BaseActivity
-import com.example.coach360.ui.ai.ChefActivity
+import com.example.coach360.ui.chef.ChefActivity
 import com.example.coach360.ui.components.AppTopBar
 import com.example.coach360.ui.components.BottomNavScreen
 import com.example.coach360.ui.components.MainBottomBar

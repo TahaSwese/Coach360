@@ -1,5 +1,6 @@
 package com.example.coach360.ui.components
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import androidx.annotation.DrawableRes
@@ -60,6 +61,10 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import androidx.core.net.toUri
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Paint
 import android.os.Build
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -124,13 +129,55 @@ import java.util.Date
 import java.util.Locale
 import android.graphics.RenderEffect
 import android.graphics.Shader
+import android.net.Uri
+import android.util.Log
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import com.example.coach360.data.chef.ChefArchiveEntity
+import com.example.coach360.data.food.FoodLogEntry
+import com.example.coach360.data.weightlog.DailyLogEntity
+import com.example.coach360.ui.body.MuscleDetailActivity
+import com.example.coach360.ui.chef.ChefAIViewModel
+import com.example.coach360.ui.chef.ChefUiState
+import com.example.coach360.ui.chef.createCountImageFile
+import com.example.coach360.ui.chef.formatText
+import com.example.coach360.ui.chef.getBitmapFromUri
 import com.example.coach360.ui.navigation.PlaceItem
+import com.example.coach360.ui.reports.DateRange
+import com.example.coach360.ui.reports.ReportsUIState
 import com.google.openlocationcode.OpenLocationCode
+import io.github.sceneview.math.Position
+import io.github.sceneview.node.Node
+import kotlin.collections.component1
+import kotlin.collections.component2
+import kotlin.math.cos
+import kotlin.math.sin
 
 // ==========================
-// SECTION 1: FONTS & COLORS & ENUM
+// FONTS & COLORS & ENUMS
 // ==========================
-
 val Poppins = FontFamily(
     Font(R.font.poppins_regular, FontWeight.Normal),
     Font(R.font.poppins_medium, FontWeight.Medium),
@@ -149,19 +196,13 @@ val BluePrimary = Color(0xFF1976D2)
 val RedPrimary = Color(0xFFAD1457)
 val LightGrayBg = Color(0xFFF2F6F7)
 val TextDark = Color(0xFF040000)
-enum class BottomNavScreen {
-    HOME,
-    REPORTS,
-    CHEF,
-    COACHES,
-    ABOUT
-}
-
-// Helpers — detects if the text's is Arabic/RTL
+enum class BottomNavScreen { HOME, REPORTS, CHEF, COACHES, ABOUT }
+// ==========================
+// SECTION 1: HELPERS
+// ==========================
 fun isArabic(text: String): Boolean {
     return text.any { it in '\u0600'..'\u06FF' }
 }
-
 fun String.isRtl(): Boolean {
     for (char in this) {
         val direction = Character.getDirectionality(char)
@@ -172,7 +213,6 @@ fun String.isRtl(): Boolean {
     }
     return false
 }
-
 @androidx.annotation.OptIn(UnstableApi::class)
 object VideoCache {
     private var instance: SimpleCache? = null
@@ -185,13 +225,26 @@ object VideoCache {
         return instance!!
     }
 }
+fun getFileFromRaw(context: Context, resId: Int): File {
+    val file = File(context.cacheDir, "temp_video_$resId.mp4")
+
+    // Only copy if it doesn't exist yet (Performance optimization)
+    if (!file.exists()) {
+        try {
+            val inputStream = context.resources.openRawResource(resId)
+            val outputStream = FileOutputStream(file)
+            inputStream.copyTo(outputStream)
+            inputStream.close()
+            outputStream.close()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+    return file
+}
 // ==========================
 // SECTION 2: TOP BARS
 // ==========================
-/**
- * Generic top bar used by: About, Chef, Gallery, Nearby Locations,
- * Reports, Settings, Notifications, Weight, Body, Favorite Workouts, Food
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppTopBar(
@@ -750,9 +803,8 @@ fun LiveChatTopBar(
     )
 }
 // ==========================
-// SECTION 3: BUTTONS
+// SECTION 3: LOGIN ACTIVITES
 // ==========================
-
 @Composable
 fun PrimaryButton(
     text: String,
@@ -781,7 +833,6 @@ fun PrimaryButton(
         )
     }
 }
-
 @Composable
 fun SecondaryButton(
     text: String,
@@ -809,12 +860,6 @@ fun SecondaryButton(
         )
     }
 }
-
-
-// ==========================
-// SECTION 3: TEXT FIELDS
-// ==========================
-
 @Composable
 fun SelectorField(
     modifier: Modifier = Modifier,
@@ -845,12 +890,6 @@ fun SelectorField(
         )
     }
 }
-
-
-// ==========================
-// SECTION 5: ANY CARDS & (RADIOS) & SHAPES
-// ==========================
-
 @Composable
 fun SelectionCard(
     title: String,
@@ -902,6 +941,9 @@ fun SelectionCard(
         }
     }
 }
+// ==========================
+// SECTION 4: MAIN DASHBOARD
+// ==========================
 @Composable
 fun ActionCard(
     title: String,
@@ -989,7 +1031,750 @@ fun ActionCard(
         }
     }
 }
+@Composable
+fun MainBottomBar(
+    currentScreen: BottomNavScreen,
+    onHomeClick: () -> Unit,
+    onReportsClick: () -> Unit,
+    onChefClick: () -> Unit,
+    onCoachesClick: () -> Unit,
+    onAboutClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(64.dp),
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        color = Color.White,
+        shadowElevation = 24.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            // HOME
+            Box(modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onHomeClick
+                ), contentAlignment = Alignment.Center) {
+                BottomNavIcon(R.drawable.ic_home, "Home", currentScreen == BottomNavScreen.HOME)
+            }
 
+            // REPORTS
+            Box(modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onReportsClick
+                ), contentAlignment = Alignment.Center) {
+                BottomNavIcon(R.drawable.ic_reports, "Reports", currentScreen == BottomNavScreen.REPORTS)
+            }
+
+            // CHEF
+            Box(modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onChefClick
+                ), contentAlignment = Alignment.Center) {
+                BottomNavIcon(R.drawable.ic_chef, "AI Chef", currentScreen == BottomNavScreen.CHEF)
+            }
+
+            // COACHES
+            Box(modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onCoachesClick
+                ), contentAlignment = Alignment.Center) {
+                BottomNavIcon(R.drawable.ic_chat, "Chat", currentScreen == BottomNavScreen.COACHES) // Using home icon temporarily until we have a real icon
+            }
+
+            // ABOUT
+            Box(modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onAboutClick
+                ), contentAlignment = Alignment.Center) {
+                BottomNavIcon(R.drawable.ic_about, "About", currentScreen == BottomNavScreen.ABOUT)
+            }
+        }
+    }
+}
+@Composable
+fun BottomNavIcon(
+    @DrawableRes iconRes: Int,
+    label: String,
+    isSelected: Boolean
+) {
+    // 1. Colors
+    val activeColor = Color(0xFFFF5722)
+    val inactiveColor = Color.Gray
+
+    val circleBackgroundColor by androidx.compose.animation.animateColorAsState(
+        targetValue = if (isSelected) activeColor.copy(alpha = 0.15f) else Color.Transparent,
+        label = "circleBg"
+    )
+
+    val contentColor by androidx.compose.animation.animateColorAsState(
+        targetValue = if (isSelected) activeColor else inactiveColor,
+        label = "contentColor"
+    )
+    
+    val indicatorWidth by animateDpAsState(
+        targetValue = if (isSelected) 32.dp else 0.dp,
+        label = "indicator"
+    )
+
+    Column(
+        modifier = Modifier.wrapContentHeight(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .width(indicatorWidth)
+                .height(3.dp)
+                .clip(RoundedCornerShape(50))
+                .background(activeColor)
+        )
+
+        Spacer(modifier = Modifier.height(3.dp))
+
+        // 3. ICON
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .height(32.dp)
+                .width(54.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(circleBackgroundColor)
+        ) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = label,
+                tint = contentColor,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = label,
+            fontFamily = Poppins,
+            fontSize = 11.sp,
+            lineHeight = 11.sp,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+            color = contentColor,
+            maxLines = 1,
+            letterSpacing = 0.sp,
+            textAlign = TextAlign.Center,
+            style = LocalTextStyle.current.copy(
+                platformStyle = PlatformTextStyle(
+                    includeFontPadding = false
+                )
+            )
+        )
+    }
+}
+// ==========================
+// SECTION 5: REPORTS
+// ==========================
+@Composable
+fun ModernWeightLineChart(logs: List<DailyLogEntity>) {
+    // 1. Filter invalid zero weights and sort by date
+    val validLogs = remember(logs) { logs.filter { it.weight > 0.1 }.sortedBy { it.date } }
+
+    if (validLogs.isEmpty()) {
+        Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
+            Text("No Weight Logs Yet", color = Color.LightGray, fontFamily = Poppins)
+        }
+        return
+    }
+    // 2. Prepare Min/Max for Scaling
+    val weights = validLogs.map { it.weight.toFloat() }
+    val maxWeight = (weights.maxOrNull() ?: 100f) + 2f // Padding top
+    val minWeight = (weights.minOrNull() ?: 0f) - 2f   // Padding bottom
+    val weightRange = (maxWeight - minWeight).coerceAtLeast(1f) // Avoid divide by zero
+    // 3. Animation State
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(validLogs) {
+        progress.animateTo(1f, animationSpec = tween(1000))
+    }
+    val chartHeight = 220.dp
+    val primaryColor = Color(0xFF1976D2)
+    val gradientFill = Brush.verticalGradient(
+        colors = listOf(primaryColor.copy(alpha = 0.3f), Color.Transparent)
+    )
+    Canvas(modifier = Modifier.fillMaxWidth().height(chartHeight)) {
+        val width = size.width
+        val height = size.height
+        val paddingBottom = 40f // Space for Date Text
+        val effectiveHeight = height - paddingBottom
+        // Draw Background Grid Lines (3 lines)
+        val gridSteps = 3
+        Paint().apply {
+            color = android.graphics.Color.LTGRAY
+            strokeWidth = 2f
+            isAntiAlias = true
+        }
+        val textPaint = Paint().apply {
+            color = android.graphics.Color.GRAY
+            textSize = 30f
+            textAlign = Paint.Align.RIGHT
+        }
+        for (i in 0..gridSteps) {
+            val ratio = i.toFloat() / gridSteps
+            val y = effectiveHeight * ratio
+            val wValue = maxWeight - (ratio * weightRange)
+            // Grid Line
+            drawLine(
+                start = Offset(0f, y),
+                end = Offset(width, y),
+                color = Color.LightGray.copy(alpha = 0.5f),
+                strokeWidth = 1.dp.toPx()
+            )
+            // Y-Axis Text
+            drawContext.canvas.nativeCanvas.drawText(
+                "${wValue.toInt()}", width - 10f, y - 5f, textPaint
+            )
+        }
+        // --- THE GRAPH LOGIC ---
+        if (validLogs.size == 1) {
+            // Case A: Single Day Log (Draw a pulsed Point)
+            val point = Offset(width / 2, effectiveHeight / 2)
+            drawCircle(primaryColor, radius = 8.dp.toPx() * progress.value, center = point)
+            drawCircle(Color.White, radius = 4.dp.toPx(), center = point)
+
+            val textPaintCenter = Paint().apply {
+                color = android.graphics.Color.DKGRAY
+                textSize = 36f
+                textAlign = Paint.Align.CENTER
+            }
+            drawContext.canvas.nativeCanvas.drawText(
+                "${validLogs[0].weight} kg", point.x, point.y - 40f, textPaintCenter
+            )
+            // Date Label for Single point
+            drawContext.canvas.nativeCanvas.drawText(
+                formatDate(validLogs[0].date), point.x, height - 5f, textPaintCenter
+            )
+
+        } else {
+            // Case B: Multiple Days (Draw Curved Line)
+
+            // Calculate coordinates
+            val points = validLogs.mapIndexed { index, log ->
+                val x = (index.toFloat() / (validLogs.size - 1)) * width
+                // Invert Y because canvas 0 is top
+                val normalizedY = (log.weight.toFloat() - minWeight) / weightRange
+                val y = effectiveHeight - (normalizedY * effectiveHeight)
+                Offset(x, y)
+            }
+            val strokePath = Path().apply {
+                moveTo(points.first().x, points.first().y)
+
+                // Logic for Smooth Cubic Bézier curves
+                for (i in 0 until points.size - 1) {
+                    val p0 = points[i]
+                    val p1 = points[i + 1]
+                    // Control points calculation
+                    val controlX1 = (p0.x + p1.x) / 2f
+                    val controlX2 = (p0.x + p1.x) / 2f
+
+                    cubicTo(controlX1, p0.y, controlX2, p1.y, p1.x, p1.y)
+                }
+            }
+            // Create Fill Path (Close the loop at the bottom)
+            val fillPath = Path().apply {
+                addPath(strokePath)
+                lineTo(points.last().x, effectiveHeight)
+                lineTo(points.first().x, effectiveHeight)
+                close()
+            }
+            // Draw Fill (With opacity animation)
+            drawPath(
+                path = fillPath,
+                brush = gradientFill,
+                alpha = progress.value
+            )
+            // Draw Line Stroke
+            drawPath(
+                path = strokePath,
+                color = primaryColor,
+                style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round),
+                alpha = progress.value
+            )
+            // Draw Dots on points
+            points.forEach { point ->
+                drawCircle(Color.White, radius = 4.dp.toPx(), center = point)
+                drawCircle(primaryColor, radius = 4.dp.toPx(), center = point, style = Stroke(2.dp.toPx()))
+            }
+            // Draw X-Axis Dates (Start and End)
+            val textPaintDate = Paint().apply {
+                color = android.graphics.Color.GRAY
+                textSize = 30f
+            }
+            // First Date
+            textPaintDate.textAlign = Paint.Align.LEFT
+            drawContext.canvas.nativeCanvas.drawText(
+                formatDate(validLogs.first().date), 10f, height - 5f, textPaintDate
+            )
+            // Last Date
+            textPaintDate.textAlign = Paint.Align.RIGHT
+            drawContext.canvas.nativeCanvas.drawText(
+                formatDate(validLogs.last().date), width - 10f, height - 5f, textPaintDate
+            )
+        }
+    }
+}
+@Composable
+fun ModernCalorieBarChart(logs: List<DailyLogEntity>) {
+    // 1. Prepare Data (Sorted by date)
+    val validLogs = remember(logs) { logs.sortedBy { it.date } }
+
+    if (validLogs.isEmpty()) {
+        Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
+            Text("No Calorie Logs Yet", color = Color.LightGray, fontFamily = Poppins)
+        }
+        return
+    }
+
+    val maxCalories = (validLogs.maxOfOrNull { it.calories } ?: 2000).toFloat().coerceAtLeast(2000f)
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(validLogs) {
+        progress.animateTo(1f, animationSpec = tween(1000))
+    }
+
+    val chartHeight = 220.dp
+    val primaryColor = Color(0xFF1976D2)
+    val barGradient = Brush.verticalGradient(
+        colors = listOf(primaryColor, primaryColor.copy(alpha = 0.5f))
+    )
+
+    Canvas(modifier = Modifier.fillMaxWidth().height(chartHeight)) {
+        val width = size.width
+        val height = size.height
+        val paddingBottom = 40f
+        val effectiveHeight = height - paddingBottom
+
+        // --- BACKGROUND GRID ---
+        val gridSteps = 3
+        val textPaintGrid = Paint().apply {
+            color = android.graphics.Color.GRAY
+            textSize = 30f
+            textAlign = Paint.Align.RIGHT
+            isAntiAlias = true
+        }
+
+        for (i in 0..gridSteps) {
+            val ratio = i.toFloat() / gridSteps
+            val y = effectiveHeight * ratio
+            val value = maxCalories - (ratio * maxCalories)
+            drawLine(
+                start = Offset(0f, y),
+                end = Offset(width, y),
+                color = Color.LightGray.copy(alpha = 0.5f),
+                strokeWidth = 1.dp.toPx()
+            )
+            if (i < gridSteps) {
+                drawContext.canvas.nativeCanvas.drawText(
+                    "${value.toInt()}", width - 10f, y - 5f, textPaintGrid
+                )
+            }
+        }
+
+        // --- DRAW BARS ---
+        val barCount = validLogs.size
+        val spacing = 12.dp.toPx()
+        val totalSpacing = (barCount - 1) * spacing
+        val maxBarWidth = 40.dp.toPx()
+        val computedBarWidth = ((width - totalSpacing) / barCount).coerceAtMost(maxBarWidth)
+
+        val totalContentWidth = (computedBarWidth * barCount) + ((barCount - 1) * spacing).coerceAtLeast(0f)
+        val startXOffset = (width - totalContentWidth) / 2f
+
+        validLogs.forEachIndexed { index, log ->
+            val barHeightRaw = (log.calories / maxCalories) * effectiveHeight
+            val barHeight = barHeightRaw * progress.value // Animate height
+
+            val x = startXOffset + index * (computedBarWidth + spacing)
+            val y = effectiveHeight - barHeight
+
+            drawRoundRect(
+                brush = barGradient,
+                topLeft = Offset(x, y),
+                size = Size(computedBarWidth, barHeight),
+                cornerRadius = CornerRadius(10f)
+            )
+
+            if (validLogs.size <= 7) {
+                val textPaintVal = Paint().apply {
+                    color = android.graphics.Color.DKGRAY
+                    textSize = 28f
+                    textAlign = Paint.Align.CENTER
+                    isFakeBoldText = true
+                }
+                drawContext.canvas.nativeCanvas.drawText(
+                    "${log.calories}", x + computedBarWidth / 2, y - 10f, textPaintVal
+                )
+            }
+        }
+
+        val textPaintDate = Paint().apply {
+            color = android.graphics.Color.GRAY
+            textSize = 30f
+            isAntiAlias = true
+        }
+        textPaintDate.textAlign = Paint.Align.LEFT
+        drawContext.canvas.nativeCanvas.drawText(
+            formatDate(validLogs.first().date), 0f, height - 5f, textPaintDate
+        )
+        textPaintDate.textAlign = Paint.Align.RIGHT
+        drawContext.canvas.nativeCanvas.drawText(
+            formatDate(validLogs.last().date), width, height - 5f, textPaintDate
+        )
+        if (validLogs.size > 2) {
+            textPaintDate.textAlign = Paint.Align.CENTER
+            val midIndex = validLogs.size / 2
+            drawContext.canvas.nativeCanvas.drawText(
+                formatDate(validLogs[midIndex].date), width / 2, height - 5f, textPaintDate
+            )
+        }
+    }
+}
+@SuppressLint("DefaultLocale")
+@Composable
+fun SummaryStatsCalories(logs: List<DailyLogEntity>) {
+    val calorieLogs = logs.filter { it.calories > 0 }
+    val totalCals = calorieLogs.sumOf { it.calories }
+    val avgCals = if (calorieLogs.isNotEmpty()) totalCals / calorieLogs.size else 0
+
+    Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp) {
+        Row(modifier = Modifier.padding(20.dp).fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Avg Daily Cals", fontSize = 12.sp, color = Color.Gray, fontFamily = Poppins)
+                Text("$avgCals", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1976D2))
+            }
+        }
+    }
+}
+@SuppressLint("DefaultLocale")
+@Composable
+fun SummaryStatsWeight(logs: List<DailyLogEntity>) {
+    val weightLogs = logs.filter { it.weight > 0.1 }.sortedBy { it.date }
+    val startW = weightLogs.firstOrNull()?.weight ?: 0.0
+    val endW = weightLogs.lastOrNull()?.weight ?: 0.0
+    val diff = if (weightLogs.isNotEmpty()) endW - startW else 0.0
+
+    val diffStr = if(diff > 0) "+${String.format("%.1f", diff)}" else String.format("%.1f", diff)
+    val diffColor = if (diff <= 0) Color(0xFF4CAF50) else Color(0xFFE53935)
+
+    Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp) {
+        Row(modifier = Modifier.padding(20.dp).fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Weight Change", fontSize = 12.sp, color = Color.Gray, fontFamily = Poppins)
+                if (weightLogs.isEmpty()) {
+                    Text("--", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
+                } else {
+                    Text("$diffStr kg", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = diffColor)
+                }
+            }
+        }
+    }
+}
+@Composable
+fun MacrosPieChartTab(log: DailyLogEntity) {
+    val carbs = log.carbs
+    val fat = log.fats
+    val protein = log.protein
+    val total = carbs + fat + protein
+
+    // Safety check
+    if (total <= 0) {
+        EmptyState("Log meals to start calculating macros")
+        return
+    }
+
+    val carbsPct = (carbs / total).toFloat() * 100f
+    val fatPct = (fat / total).toFloat() * 100f
+    val proteinPct = (protein / total).toFloat() * 100f
+
+    val carbsColor = Color(0xFF4A7EAE) // Muted Blue from image
+    val fatColor = Color(0xFFE55D52)    // Muted Red from image
+    val proteinColor = Color(0xFFA1CA47) // Muted Green from image
+
+    Column(
+        modifier = Modifier.fillMaxWidth().background(Color.White).padding(vertical = 30.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // Pie Chart
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(200.dp)) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val startAngle = -90f // Start from top
+                var currentAngle = startAngle
+
+                // Carbs arc
+                val carbsSweep = (carbsPct / 100f) * 360f
+                drawArc(color = carbsColor, startAngle = currentAngle, sweepAngle = carbsSweep, useCenter = true)
+                currentAngle += carbsSweep
+
+                // Protein arc (In the image, protein comes after carbs clockwise)
+                val proteinSweep = (proteinPct / 100f) * 360f
+                drawArc(color = proteinColor, startAngle = currentAngle, sweepAngle = proteinSweep, useCenter = true)
+                currentAngle += proteinSweep
+
+                // Fat arc
+                val fatSweep = (fatPct / 100f) * 360f
+                drawArc(color = fatColor, startAngle = currentAngle, sweepAngle = fatSweep, useCenter = true)
+
+                // Draw text labels on the pie chart
+                val radius = size.width / 4 // Middle of the arc
+
+                fun drawTextLabel(percentage: Int, startAngle: Float, sweepAngle: Float) {
+                    if (percentage < 3) return // Don't draw if too small
+                    val angleInRadians = (startAngle + sweepAngle / 2) * (Math.PI / 180)
+                    val x = center.x + radius * cos(angleInRadians).toFloat()
+                    val y = center.y + radius * sin(angleInRadians).toFloat()
+
+                    val textPaint = Paint().apply {
+                        color = android.graphics.Color.WHITE
+                        textSize = 36f
+                        textAlign = Paint.Align.CENTER
+                        isFakeBoldText = true
+                    }
+                    drawContext.canvas.nativeCanvas.drawText("${percentage}%", x, y + 10f, textPaint)
+                }
+
+                var labelAngle = startAngle
+                drawTextLabel(carbsPct.toInt(), labelAngle, carbsSweep)
+                labelAngle += carbsSweep
+                drawTextLabel(proteinPct.toInt(), labelAngle, proteinSweep)
+                labelAngle += proteinSweep
+                drawTextLabel(fatPct.toInt(), labelAngle, fatSweep)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(30.dp))
+
+        // Legend and List Rows
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+
+            // Header Row
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Spacer(modifier = Modifier.weight(1f))
+                Text("Total", fontSize = 12.sp, color = Color.Gray, modifier = Modifier.weight(0.3f), textAlign = TextAlign.End)
+                Text("Goal", fontSize = 12.sp, color = Color.Gray, modifier = Modifier.weight(0.3f), textAlign = TextAlign.End)
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+            HorizontalDivider(color = Color(0xFFF1F5F9))
+
+            // Carbs Row
+            MacroListRow("Carbohydrates", carbs, carbsPct.toInt(), "45%", carbsColor)
+            HorizontalDivider(color = Color(0xFFF1F5F9))
+
+            // Fat Row
+            MacroListRow("Fat", fat, fatPct.toInt(), "25%", fatColor)
+            HorizontalDivider(color = Color(0xFFF1F5F9))
+
+            // Protein Row
+            MacroListRow("Protein", protein, proteinPct.toInt(), "30%", proteinColor)
+            HorizontalDivider(color = Color(0xFFF1F5F9))
+        }
+    }
+}
+@Composable
+fun MacroListRow(name: String, amount: Double, actualPct: Int, goalPct: String, color: Color) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Color Square
+        Box(modifier = Modifier.size(14.dp).background(color))
+        Spacer(modifier = Modifier.width(12.dp))
+
+        // Name & Grams
+        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            Text(name, fontSize = 14.sp, color = Color(0xFF333333))
+            Spacer(modifier = Modifier.width(4.dp))
+            Text("(${amount.toInt()}g)", fontSize = 12.sp, color = Color.Gray)
+        }
+
+        // Total %
+        Text("$actualPct%", fontSize = 14.sp, color = Color.Gray, modifier = Modifier.weight(0.3f).padding(top=2.dp), textAlign = TextAlign.End)
+
+        // Goal %
+        Text(goalPct, fontSize = 14.sp, color = Color(0xFF5CA3D3), modifier = Modifier.weight(0.3f).padding(top=2.dp), textAlign = TextAlign.End)
+    }
+}
+@Composable
+fun FoodHistoryList(foods: List<FoodLogEntry>) {
+    val grouped = remember(foods) { foods.groupBy { it.date } }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        grouped.forEach { (date, items) ->
+            // 1. STATE: Track if this specific date is expanded (defaults to true)
+            var isExpanded by remember { mutableStateOf(!ReportsUIState.collapsedDates.contains(date)) }
+
+            val dateLabel = try {
+                when (val parsed = LocalDate.parse(date)) {
+                    LocalDate.now() -> "Today"
+                    LocalDate.now().minusDays(1) -> "Yesterday"
+                    else -> parsed.format(DateTimeFormatter.ofPattern("EEE, MMM dd"))
+                }
+            } catch (_: Exception) { date }
+
+            Surface(shape = RoundedCornerShape(12.dp), color = Color.White, shadowElevation = 1.dp) {
+                Column(modifier = Modifier.padding(16.dp)) {
+
+                    // 2. HEADER: Clickable row to toggle expansion
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(
+                                // Removes the gray ripple block so it feels cleaner
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = { isExpanded = !isExpanded
+                                    if (isExpanded) ReportsUIState.collapsedDates.remove(date)
+                                    else ReportsUIState.collapsedDates.add(date)
+                                }
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(dateLabel, color = Color(0xFF1976D2), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+
+                        // Arrow Icon that changes based on state
+                        Icon(
+                            imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                            contentDescription = if (isExpanded) "Collapse" else "Expand",
+                            tint = Color(0xFF1976D2)
+                        )
+                    }
+
+                    // 3. CONTENT: Animated Expand/Collapse
+                    androidx.compose.animation.AnimatedVisibility(visible = isExpanded) {
+                        Column {
+                            HorizontalDivider(Modifier.padding(top = 12.dp, bottom = 8.dp), color = Color(0xFFF0F0F0))
+
+                            items.forEachIndexed { _, item ->
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 6.dp)) {
+                                    Box(modifier = Modifier.size(40.dp).clip(CircleShape).background(Color(0xFFE3F2FD)), contentAlignment = Alignment.Center) {
+                                        val amountStr = if(item.amount % 1.0 == 0.0) item.amount.toInt().toString() else item.amount.toString()
+                                        val unitLabel = if(item.unitType.length > 3) item.unitType.take(1).uppercase() else item.unitType
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text(amountStr, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                            Text(unitLabel, fontSize = 8.sp, color = Color.Gray)
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(item.foodName, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+                                        Text("P:${item.protein.toInt()} C:${item.carbs.toInt()} F:${item.fat.toInt()}", color = Color.Gray, fontSize = 11.sp)
+                                    }
+                                    Text("${item.calories} kcal", fontWeight = FontWeight.Bold, color = Color(0xFF4CAF50))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+@Composable
+fun ChartCard(title: String, subtitle: String, content: @Composable () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = Color.White,
+        shadowElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Spacer(modifier = Modifier.weight(1f))
+                Text(subtitle, color = Color.Gray, fontSize = 12.sp, fontFamily = Poppins)
+            }
+            Spacer(modifier = Modifier.height(20.dp))
+            content()
+        }
+    }
+}
+@Composable
+fun TimeRangeSelector(selectedRange: DateRange, onRangeSelected: (DateRange) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.White)
+            .padding(vertical = 12.dp)
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.SpaceEvenly
+    ) {
+        Spacer(modifier = Modifier.width(8.dp))
+        DateRange.entries.forEach { range ->
+            val isSelected = range == selectedRange
+            val bgColor = if (isSelected) Color(0xFF1976D2) else Color(0xFFF0F4F8)
+            val txtColor = if (isSelected) Color.White else Color.Gray
+
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(bgColor)
+                    .clickable { onRangeSelected(range) }
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = range.label,
+                    color = txtColor,
+                    fontSize = 13.sp,
+                    fontFamily = Poppins,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+        }
+    }
+}
+fun formatDate(dateString: String): String {
+    return try {
+        val date = LocalDate.parse(dateString)
+        date.format(DateTimeFormatter.ofPattern("MMM dd", Locale.getDefault()))
+    } catch (_: Exception) {
+        ""
+    }
+}
+@Composable
+fun EmptyState(message: String) {
+    Box(Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(Icons.Default.Warning, null, tint = Color.LightGray)
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(message, color = Color.Gray, fontSize = 14.sp)
+        }
+    }
+}
+// ==========================
+// SECTION 6: CHEF AI
+// ==========================
 @Composable
 fun ActionTile(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp, modifier = modifier.height(80.dp)) {
@@ -1005,6 +1790,428 @@ fun ActionTile(title: String, icon: androidx.compose.ui.graphics.vector.ImageVec
         }
     }
 }
+@Composable
+fun MainChefScreen(
+    viewModel: ChefAIViewModel,
+    context: Context,
+    uiState: ChefUiState
+) {
+    val scrollState = rememberScrollState()
+
+    // State for Images
+    var selectedBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var currentPhotoUri by remember { mutableStateOf<Uri?>(null) }
+
+    // --- LAUNCHERS ---
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+        if (success && currentPhotoUri != null) {
+            selectedBitmap = getBitmapFromUri(context, currentPhotoUri!!)
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            val photoFile = createCountImageFile(context)
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", photoFile)
+            currentPhotoUri = uri
+            cameraLauncher.launch(uri)
+        }
+    }
+
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        uri?.let { selectedBitmap = getBitmapFromUri(context, it) }
+    }
+
+    val primaryBlue = Color(0xFF1976D2)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp)
+            .verticalScroll(scrollState),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+
+        Text(
+            text = buildAnnotatedString {
+                withStyle(style = SpanStyle(color = Color.Black)) {
+                    append("Take a picture of your ")
+                }
+                withStyle(style = SpanStyle(color = Color(0xFFFFA500))) {
+                    append("FOOD\n")
+                }
+                withStyle(style = SpanStyle(color = Color.Black)) {
+                    append(" And Get AI  ")
+                }
+                withStyle(style = SpanStyle(color = Color(0xFF00AA00))) {
+                    append("RECIPES")
+                }
+                withStyle(style = SpanStyle(color = Color.Black)) {
+                    append("!")
+                }
+            },
+            fontFamily = Poppins,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.Blue,
+            textAlign = TextAlign.Center,
+            lineHeight = 18.sp
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // PREVIEW BOX
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(260.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(Color.White)
+                .animateContentSize()
+        ) {
+            if (selectedBitmap != null) {
+                Image(
+                    bitmap = selectedBitmap!!.asImageBitmap(),
+                    contentDescription = "Food",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawRoundRect(
+                        color = Color.LightGray,
+                        style = Stroke(width = 4f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(20f, 20f), 0f)),
+                        cornerRadius = CornerRadius(24.dp.toPx())
+                    )
+                }
+                Column(modifier = Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Default.CameraAlt, null, tint = primaryBlue.copy(alpha = 0.8f), modifier = Modifier.size(48.dp))
+                    Text("No Image Selected", color = Color.Black, fontFamily = Poppins)
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // ACTION BUTTONS
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            ActionTile(title = "Camera", icon = Icons.Default.CameraAlt, color = primaryBlue, onClick = {
+                if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                    val photoFile = createCountImageFile(context)
+                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", photoFile)
+                    currentPhotoUri = uri
+                    cameraLauncher.launch(uri)
+                } else {
+                    permissionLauncher.launch(Manifest.permission.CAMERA)
+                }
+            }, modifier = Modifier.weight(1f))
+
+            ActionTile(title = "Gallery", icon = Icons.Default.PhotoLibrary, color = Color(0xFFFB8C00), onClick = { galleryLauncher.launch("image/*") }, modifier = Modifier.weight(1f))
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // ANALYZE BUTTON
+        val isLoading = uiState is ChefUiState.Loading
+        Button(
+            onClick = { selectedBitmap?.let { viewModel.analyzeImage(it) } },
+            enabled = selectedBitmap != null && !isLoading,
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color.Black, disabledContainerColor = Color.Gray),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+        ) {
+            if (isLoading) {
+                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                Spacer(modifier = Modifier.width(12.dp))
+                Text("Processing...", fontFamily = Poppins)
+            } else {
+                Icon(Icons.Default.AutoAwesome, null, tint = Color(0xFFFFD700))
+                Spacer(modifier = Modifier.width(10.dp))
+                Text("Identify & Get Recipes", fontFamily = Poppins, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // DISPLAY RESULTS
+        AnimatedVisibility(
+            visible = uiState is ChefUiState.Success,
+            enter = fadeIn() + slideInVertically(initialOffsetY = { 100 })
+        ) {
+            if (uiState is ChefUiState.Success) {
+                val resultText = uiState.recipeText
+
+                val archivedList by viewModel.archivedRecipes.collectAsState(initial = emptyList())
+
+                val isSaved = remember(resultText, archivedList) {
+                    archivedList.any { it.content == resultText }
+                }
+
+                Column {
+                    Card(
+                        shape = RoundedCornerShape(24.dp),
+                        elevation = CardDefaults.cardElevation(8.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column {
+                            // Header with SAVE Button
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(74.dp)
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            colors = listOf(Color(0xFFFF9800), Color(0xFFFFC107))
+                                        )
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("Analysis & Recipes", fontFamily = Poppins, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                    Spacer(modifier = Modifier.weight(1f))
+
+                                    // 1. SAVE BUTTON
+                                    IconButton(
+                                        onClick = {
+                                            if (!isSaved) {
+                                                viewModel.saveToArchive(resultText)
+                                                Toast.makeText(context, "Recipe Saved!", Toast.LENGTH_SHORT).show()
+                                            } else {
+                                                Toast.makeText(context, "Already Saved!", Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = if(isSaved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                                            contentDescription = "Save",
+                                            tint = if(isSaved) Color.Green else Color.Blue.copy(alpha = 0.6f),
+                                            modifier = Modifier.size(32.dp)
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(9.dp))
+
+                                    // 2. DELETE (X) BUTTON
+                                    IconButton(
+                                        onClick = { viewModel.clearResponse() }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = "Clear",
+                                            tint = Color.Red.copy(alpha = 0.8f),
+                                            modifier = Modifier
+                                                .size(74.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            SelectionContainer {
+                                val cleanText = formatText(resultText)
+                                val isArabic = cleanText.trim().firstOrNull()?.let { char ->
+                                    val dir = Character.getDirectionality(char)
+                                    dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT || dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC
+                                } ?: false
+
+                                Text(
+                                    text = cleanText,
+                                    fontFamily = if (isArabic) Tajawal else Poppins,
+                                    fontWeight = if (isArabic) FontWeight.Medium else FontWeight.Normal,
+                                    fontSize = 14.sp,
+                                    color = Color(0xFF37474F),
+                                    lineHeight = 26.sp,
+                                    textAlign = if (isArabic) TextAlign.Right else TextAlign.Left,
+                                    style = LocalTextStyle.current.copy(
+                                        textDirection = if (isArabic) TextDirection.Rtl
+                                        else TextDirection.Content
+                                    ),
+                                    modifier = Modifier
+                                        .padding(20.dp)
+                                        .fillMaxWidth()
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (uiState is ChefUiState.Error) {
+            Text(uiState.message, color = Color.Red, modifier = Modifier.padding(16.dp))
+        }
+
+        Spacer(modifier = Modifier.height(60.dp))
+    }
+}
+@Composable
+fun SavedRecipesScreen(viewModel: ChefAIViewModel) {
+    val savedList by viewModel.archivedRecipes.collectAsState(initial = emptyList())
+
+    if (savedList.isEmpty()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Default.BookmarkBorder, null, tint = Color.Gray, modifier = Modifier.size(60.dp))
+                Spacer(modifier = Modifier.height(16.dp))
+                Text("No Saved Recipes", fontFamily = Poppins, color = Color.Gray)
+            }
+        }
+    } else {
+        LazyColumn(
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            items(savedList) { item ->
+                SavedRecipeCard(
+                    item = item,
+                    onDelete = { viewModel.deleteArchive(it) }
+                )
+            }
+        }
+    }
+}
+@Composable
+fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Unit) {
+    var isExpanded by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+
+    // --- ARABIC TITLE EXTRACTION ---
+    val title = remember(item.content) {
+        val raw = item.content.replace(Regex("[*#]"), "")
+        val lines = raw.lines().map { it.trim() }.filter { it.isNotBlank() }
+        val index = lines.indexOfFirst {
+            it.startsWith("1") || it.startsWith("١") || it.contains("اسم")
+        }.let { if (it == -1) 0 else it }
+
+        val targetLine = lines.getOrElse(index) { "" }
+        val extracted = if (targetLine.contains(":")) {
+            val afterColon = targetLine.substringAfter(":").trim()
+            afterColon.ifEmpty { lines.getOrElse(index + 1) { "" } }
+        } else { targetLine }
+
+        extracted
+            .replace(Regex("^[0-9١-٩]+[.\\-)]"), "")
+            .replace("اسم الطعام", "")
+            .replace("الاسم", "")
+            .replace("اسم الطبق", "")
+            .replace(":", "")
+            .trim()
+            .ifBlank { "وجبة غير محددة" }
+    }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(2.dp),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.clickable { isExpanded = !isExpanded }
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+
+            // Force RTL for Arabic support
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalLayoutDirection provides LayoutDirection.Rtl
+            ) {
+                Row(verticalAlignment = Alignment.Top) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = title,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = Tajawal, // Enforced Arabic Font
+                            fontSize = 17.sp,
+                            lineHeight = 22.sp,
+                            color = Color.Black
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = item.dateSaved,
+                            fontSize = 12.sp,
+                            color = Color.Gray,
+                            fontFamily = Poppins
+                        )
+                    }
+
+                    IconButton(onClick = { showDeleteDialog = true }) {
+                        Icon(
+                            Icons.Default.Delete,
+                            contentDescription = "Delete",
+                            tint = Color.Red.copy(alpha = 0.7f),
+                            modifier = Modifier.size(32.dp)
+                        )
+                    }
+                }
+            }
+
+            if (isExpanded) {
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+                val cleanText = formatText(item.content)
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides LayoutDirection.Rtl
+                ) {
+                    Text(
+                        text = cleanText,
+                        fontFamily = Tajawal,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        lineHeight = 24.sp,
+                        textAlign = TextAlign.Right,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            } else {
+                Text(
+                    text = "انقر هنا لإظهار المزيد",
+                    fontSize = 14.sp,
+                    color = Color(0xFF1976D2),
+                    fontFamily = Tajawal,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .padding(top = 8.dp)
+                        .fillMaxWidth()
+                )
+            }
+
+            if (showDeleteDialog) {
+                AlertDialog(
+                    onDismissRequest = { showDeleteDialog = false },
+                    title = { Text(text = "حذف الوصفة", fontFamily = Tajawal) },
+                    text = { Text("هل أنت متأكد من حذف هذه الوصفة؟", fontFamily = Tajawal) },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                onDelete(item)
+                                showDeleteDialog = false
+                            }
+                        ) {
+                            Text("حذف", color = Color.Red, fontFamily = Tajawal, fontWeight = FontWeight.Bold)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showDeleteDialog = false }) {
+                            Text("إلغاء", fontFamily = Tajawal)
+                        }
+                    },
+                    containerColor = Color.White,
+                    shape = RoundedCornerShape(16.dp)
+                )
+            }
+        }
+    }
+}
+// ==========================
+// SECTION 7: BODY ACTIVITY
+// ==========================
 @Composable
 fun ExerciseCard(
     exercise: Exercise,
@@ -1168,168 +2375,6 @@ fun ExerciseCard(
     }
 }
 @Composable
-fun BottomNavIcon(
-    @DrawableRes iconRes: Int,
-    label: String,
-    isSelected: Boolean
-) {
-    // 1. Colors
-    val activeColor = Color(0xFFFF5722)
-    val inactiveColor = Color.Gray
-
-    val circleBackgroundColor by androidx.compose.animation.animateColorAsState(
-        targetValue = if (isSelected) activeColor.copy(alpha = 0.15f) else Color.Transparent,
-        label = "circleBg"
-    )
-
-    val contentColor by androidx.compose.animation.animateColorAsState(
-        targetValue = if (isSelected) activeColor else inactiveColor,
-        label = "contentColor"
-    )
-    
-    val indicatorWidth by animateDpAsState(
-        targetValue = if (isSelected) 32.dp else 0.dp,
-        label = "indicator"
-    )
-
-    Column(
-        modifier = Modifier.wrapContentHeight(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .width(indicatorWidth)
-                .height(3.dp)
-                .clip(RoundedCornerShape(50))
-                .background(activeColor)
-        )
-
-        Spacer(modifier = Modifier.height(3.dp))
-
-        // 3. ICON
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .height(32.dp)
-                .width(54.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(circleBackgroundColor)
-        ) {
-            Icon(
-                painter = painterResource(id = iconRes),
-                contentDescription = label,
-                tint = contentColor,
-                modifier = Modifier.size(24.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = label,
-            fontFamily = Poppins,
-            fontSize = 11.sp,
-            lineHeight = 11.sp,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            color = contentColor,
-            maxLines = 1,
-            letterSpacing = 0.sp,
-            textAlign = TextAlign.Center,
-            style = LocalTextStyle.current.copy(
-                platformStyle = PlatformTextStyle(
-                    includeFontPadding = false
-                )
-            )
-        )
-    }
-}
-@Composable
-fun MainBottomBar(
-    currentScreen: BottomNavScreen,
-    onHomeClick: () -> Unit,
-    onReportsClick: () -> Unit,
-    onChefClick: () -> Unit,
-    onCoachesClick: () -> Unit,
-    onAboutClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(64.dp),
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-        color = Color.White,
-        shadowElevation = 24.dp
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                // HOME
-                Box(modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onHomeClick
-                    ), contentAlignment = Alignment.Center) {
-                    BottomNavIcon(R.drawable.ic_home, "Home", currentScreen == BottomNavScreen.HOME)
-                }
-
-                // REPORTS
-                Box(modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onReportsClick
-                    ), contentAlignment = Alignment.Center) {
-                    BottomNavIcon(R.drawable.ic_reports, "Reports", currentScreen == BottomNavScreen.REPORTS)
-                }
-
-                // CHEF
-                Box(modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onChefClick
-                    ), contentAlignment = Alignment.Center) {
-                    BottomNavIcon(R.drawable.ic_chef, "AI Chef", currentScreen == BottomNavScreen.CHEF)
-                }
-
-                // COACHES
-                Box(modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onCoachesClick
-                    ), contentAlignment = Alignment.Center) {
-                    BottomNavIcon(R.drawable.ic_chat, "Chat", currentScreen == BottomNavScreen.COACHES) // Using home icon temporarily until we have a real icon
-                }
-
-                // ABOUT
-                Box(modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onAboutClick
-                    ), contentAlignment = Alignment.Center) {
-                    BottomNavIcon(R.drawable.ic_about, "About", currentScreen == BottomNavScreen.ABOUT)
-                }
-            }
-        }
-}
-@Composable
 fun PaginationBar(
     currentPage: Int,
     totalPages: Int,
@@ -1355,7 +2400,7 @@ fun PaginationBar(
                     .height(3.dp),
                 color = Color(0xFF1976D2),
                 trackColor = Color(0xFFE0E0E0),
-                strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
+                strokeCap = StrokeCap.Round
             )
 
             Row(
@@ -1434,7 +2479,65 @@ fun PaginationBar(
     }
 }
 
-//===- NAVIGATION SECTION -===
+ fun setNodeColor(node: Node, defaultColor: Boolean) {
+    try {
+        val rcm      = node.engine.renderableManager
+        val instance = rcm.getInstance(node.entity)
+        if (instance == 0) return
+
+        val r: Float
+        val g: Float
+        val b: Float
+        if (defaultColor) {
+            // Your exact Blender material surface base color
+            r = 0.906f
+            g = 0.798f
+            b = 0.645f
+        } else {
+            // Muscle highlight color
+            r = 0.94f; g = 0.33f; b = 0.31f
+        }
+
+        val count = rcm.getPrimitiveCount(instance)
+        for (i in 0 until count) {
+            val mat = rcm.getMaterialInstanceAt(instance, i)
+            mat.setParameter(
+                "baseColorFactor",
+                com.google.android.filament.Colors.RgbaType.SRGB,
+                r, g, b, 1.0f
+            )
+        }
+    } catch (e: Exception) {
+        Log.e("Body3DDebug", "setNodeColor failed: ${e.message}")
+    }
+}
+
+fun openMuscleDetails(context: Context, muscleId: String) {
+    val intent = Intent(context, MuscleDetailActivity::class.java)
+    intent.putExtra("MUSCLE_ID", muscleId)
+    context.startActivity(intent)
+}
+
+fun getMuscleCenter(node: Node): Position {
+    try {
+        val rcm = node.engine.renderableManager
+        val instance = rcm.getInstance(node.entity)
+        if (instance != 0) {
+            // Pass null as the out parameter to let Filament allocate the Box automatically
+            val aabb = rcm.getAxisAlignedBoundingBox(instance, null)
+            val center = aabb.center
+
+            // Uses SceneView's native 'getWorldPosition' helper to transform the center
+            return node.getWorldPosition(Position(center[0], center[1], center[2]))
+        }
+    } catch (e: Exception) {
+        Log.e("Body3DDebug", "Failed to calculate bounding box center: ${e.message}")
+    }
+    return node.worldPosition
+}
+// ==========================
+// SECTION 8: NAVIGATION
+// ==========================
 @Composable
 fun NavigationCard(
     title: String,
@@ -1610,15 +2713,13 @@ fun plusCode(name: String, vicinity: String, fullPlusCode: String): PlaceItem? {
                 rating = 0.0
             )
         } catch (e: Exception) {
-            android.util.Log.e("PLACES_DEBUG", "Invalid Plus Code: '$fullPlusCode' - Reason: ${e.message}")
+            Log.e("PLACES_DEBUG", "Invalid Plus Code: '$fullPlusCode' - Reason: ${e.message}")
             null
         }
     }
-
 // ==========================
-// SECTION 6: THE CHAT SCREEN FUNCTIONS
+// SECTION 9: THE CHAT SCREEN
 // ==========================
-
 @Composable
 fun ChatInputBar(
     messageText: String,
@@ -1782,7 +2883,6 @@ fun ChatInputBar(
         }
     }
 }
-
 @Composable
 fun AttachmentOption(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, color: Color, onClick: () -> Unit) {
     Column(
@@ -1802,7 +2902,6 @@ fun AttachmentOption(icon: androidx.compose.ui.graphics.vector.ImageVector, labe
         Text(label, fontSize = 12.sp, color = V0TextGray, fontFamily = Poppins)
     }
 }
-
 @Composable
 fun MessageDateHeader(msgDate: LocalDate) {
     val today = LocalDate.now()
@@ -1850,7 +2949,6 @@ fun DirectoryCoachCard(coach: UserModel, onClick: () -> Unit) {
         }
     }
 }
-
 @Composable
 fun InboxChatCard(
     room: ChatRoom,
@@ -2584,11 +3682,9 @@ fun MediaGridItem(
         }
     }
 }
-
 // ==========================
-// SECTION 7: Animations & Video Players
+// SECTION 10: Animations & Video Players
 // ==========================
-
 @Composable
 fun StaggeredEnterAnimation(
     visible: Boolean,
@@ -2659,7 +3755,7 @@ fun ChatVideoPlayer(videoUrl: String, isFocused: Boolean, modifier: Modifier) {
 }
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-fun SilentVideoPlayer(
+fun SilentVideoPlayer(  //For The Exercise
     @RawRes videoRes: Int,
     modifier: Modifier = Modifier
 ) {
@@ -2709,21 +3805,4 @@ fun SilentVideoPlayer(
         },
         modifier = modifier
     )
-}
-fun getFileFromRaw(context: Context, resId: Int): File {
-    val file = File(context.cacheDir, "temp_video_$resId.mp4")
-
-    // Only copy if it doesn't exist yet (Performance optimization)
-    if (!file.exists()) {
-        try {
-            val inputStream = context.resources.openRawResource(resId)
-            val outputStream = FileOutputStream(file)
-            inputStream.copyTo(outputStream)
-            inputStream.close()
-            outputStream.close()
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
-    return file
 }
