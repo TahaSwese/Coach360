@@ -69,12 +69,12 @@ class BodyActivity : BaseActivity() {
 
 val muscleRegionMapping = mapOf(
     "chest"       to Pair("الصدر (Chest)", "chest"),
-    "bie_tri_l"   to Pair("(Biecep & Tricep L) باي وتراي اليسرى", "bie_tri"),
-    "bie_tri_r"   to Pair("(Biecep & Tricep R) باي وتراي اليمنى", "bie_tri"),
-    "forearm_l"   to Pair("الساعد الأيسر (Forearms L)", "forearms"),
-    "forearm_r"   to Pair("الساعد الأيمن (Forearms R)", "forearms"),
-    "shoulder_l"  to Pair("الكتف الأيسر (Shoulders L)", "shoulders"),
-    "shoulder_r"  to Pair("الكتف الأيمن (Shoulders R)", "shoulders"),
+    "bie_tri_l"   to Pair("(Biecep & Tricep) باي وتراي", "bie_tri"),
+    "bie_tri_r"   to Pair("(Biecep & Tricep) باي وتراي", "bie_tri"),
+    "forearm_l"   to Pair("الساعد (Forearms)", "forearms"),
+    "forearm_r"   to Pair("الساعد (Forearms)", "forearms"),
+    "shoulder_l"  to Pair("الكتف (Shoulders)", "shoulders"),
+    "shoulder_r"  to Pair("الكتف (Shoulders)", "shoulders"),
     "traps"       to Pair("الترابيس والرقبة (Traps-Neck)", "traps"),
     "core"        to Pair("البطن والخواصر (Core)", "core"),
     "frontlegs"   to Pair("الفخذ الأمامي (Front Legs)", "frontlegs"),
@@ -121,13 +121,27 @@ fun BodyScreen(onBack: () -> Unit) {
         if (clickedNode != null) {
             Log.d("Body3DDebug", "Muscle selected: '$nodeName'")
 
-            // Deselect previous highlight
-            selectedNodeRef?.let { prev -> setNodeColor(prev, defaultColor = true) }
+            // Reset all highlights on the body to their default color first
+            nodeMap.values.forEach { setNodeColor(it, defaultColor = true) }
 
-            // Select and highlight new muscle
+            // Select and highlight the tapped muscle
             selectedNodeName = nodeName
             selectedNodeRef = clickedNode
             setNodeColor(clickedNode, defaultColor = false)
+
+            // Highlight the symmetrical counterpart if it is a bilateral arm/shoulder
+            val counterpartName = when (nodeName) {
+                "shoulder_l" -> "shoulder_r"
+                "shoulder_r" -> "shoulder_l"
+                "bie_tri_l"  -> "bie_tri_r"
+                "bie_tri_r"  -> "bie_tri_l"
+                "forearm_l"  -> "forearm_r"
+                "forearm_r"  -> "forearm_l"
+                else -> null
+            }
+            counterpartName?.let { name ->
+                nodeMap[name]?.let { setNodeColor(it, defaultColor = false) }
+            }
 
             // Zoom-in targeting directly at the real center of the selected muscle
             val center = getMuscleCenter(clickedNode)
@@ -470,18 +484,32 @@ fun BodyScreen(onBack: () -> Unit) {
                         modifier = Modifier.size(24.dp)
                     )
                 }
+                val dropdownItems = listOf(
+                    "chest"      to "الصدر (Chest)",
+                    "bie_tri_l"  to "الباي والتراي (Biceps & Triceps)",
+                    "forearm_l"  to "الساعد (Forearms)",
+                    "shoulder_l" to "الكتف (Shoulders)",
+                    "traps"      to "الترابيس والرقبة (Traps-Neck)",
+                    "core"       to "البطن والخواصر (Core)",
+                    "frontlegs"  to "الفخذ الأمامي (Front Legs)",
+                    "upperback"  to "الظهر العلوي (Upper Back)",
+                    "lowerback"  to "الظهر السفلي (Lower Back)",
+                    "glutes"     to "الجلوتس (Glutes)",
+                    "hamstrings" to "الفخذ الخلفي (Hamstrings)",
+                    "calves"     to "عضلة السمانة (Calves)"
+                )
+
                 DropdownMenu(
                     expanded = showMuscleList,
                     onDismissRequest = { showMuscleList = false },
                     modifier = Modifier.heightIn(max = 300.dp) // Limits height to make it scrollable
                 ) {
-                    muscleRegionMapping.forEach { (nodeName, pair) ->
-                        val displayName = pair.first
+                    dropdownItems.forEach { (nodeName, displayName) ->
                         DropdownMenuItem(
                             text = { Text(displayName, fontFamily = Tajawal, fontWeight = FontWeight.Bold) },
                             onClick = {
                                 showMuscleList = false
-                                selectMuscle(nodeName) // Triggers highlight, zoom, and bottom card
+                                selectMuscle(nodeName) // Highlights both sides, focuses camera, and displays the card
                             }
                         )
                     }
@@ -498,7 +526,7 @@ fun BodyScreen(onBack: () -> Unit) {
                 if (selectedNodeName != null) {
                     Button(
                         onClick = {
-                            selectedNodeRef?.let { setNodeColor(it, defaultColor = true) }
+                            nodeMap.values.forEach { setNodeColor(it, defaultColor = true) }
                             selectedNodeName = null
                             selectedNodeRef  = null
                             cameraTargetPosition = null
