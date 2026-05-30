@@ -9,14 +9,18 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -30,6 +34,7 @@ import com.example.coach360.ui.components.BluePrimary
 import com.example.coach360.ui.components.V0TextDark
 import io.github.sceneview.math.Position
 import io.github.sceneview.SceneView
+import io.github.sceneview.SurfaceType
 import io.github.sceneview.frameToContent
 import io.github.sceneview.node.ModelNode
 import io.github.sceneview.node.Node
@@ -40,8 +45,8 @@ import io.github.sceneview.rememberCameraManipulator
 import io.github.sceneview.rememberModelInstance
 import io.github.sceneview.rememberOnGestureListener
 import io.github.sceneview.rememberView
-import io.github.sceneview.utils.worldToScreen
 import kotlin.math.sqrt
+import io.github.sceneview.utils.worldToScreen
 
 class BodyActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -61,25 +66,20 @@ class BodyActivity : BaseActivity() {
 
 val muscleRegionMapping = mapOf(
     "chest"       to Pair("الصدر (Chest)", "chest"),
-    "biceps_l"    to Pair("البايسبس (Biceps L)", "biceps"),
-    "biceps_r"    to Pair("البايسبس (Biceps R)", "biceps"),
-    "triceps_l"   to Pair("الترايسيبس (Triceps L)", "triceps"),
-    "triceps_r"   to Pair("الترايسيبس (Triceps R)", "triceps"),
+    "bie_tri_l"   to Pair("(Biecep & Tricep)\nباي وتراي", "bie_tri"),
+    "bie_tri_r"   to Pair("(Biecep & Tricep)\nباي وتراي", "bie_tri"),
     "forearm_l"   to Pair("الساعد (Forearms L)", "forearms"),
     "forearm_r"   to Pair("الساعد (Forearms R)", "forearms"),
     "shoulder_l"  to Pair("الكتف (Shoulders L)", "shoulders"),
     "shoulder_r"  to Pair("الكتف (Shoulders R)", "shoulders"),
     "traps"       to Pair("الترابيس والرقبة (Traps-Neck)", "traps"),
     "core"        to Pair("البطن والخواصر (Core)", "core"),
-    "frontleg_l"  to Pair("الفخذ الأمامي (Front Legs L)", "frontlegs"),
-    "frontleg_r"  to Pair("الفخذ الأمامي (Front Legs R)", "frontlegs"),
+    "frontlegs"   to Pair("الفخذ الأمامي (Front Legs)", "frontlegs"),
     "upperback"   to Pair("الظهر العلوي (Upper Back)", "upperback"),
     "lowerback"   to Pair("الظهر السفلي (Lower Back)", "lowerback"),
     "glutes"      to Pair("Glutes", "glutes"),
-    "hamstring_l" to Pair("الفخذ الخلفي (Hamstrings L)", "hamstrings"),
-    "hamstring_r" to Pair("الفخذ الخلفي (Hamstrings R)", "hamstrings"),
-    "calves_l"    to Pair("عضلة السمانة (Calves L)", "calves"),
-    "calves_r"    to Pair("عضلة السمانة (Calves R)", "calves")
+    "hamstrings"  to Pair("الفخذ الخلفي (Hamstrings)", "hamstrings"),
+    "calves"     to Pair("عضلة السمانة (Calves)", "calves"),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -102,11 +102,13 @@ fun BodyScreen(onBack: () -> Unit) {
     val modelLoader       = rememberModelLoader(engine)
     val cameraNode        = rememberCameraNode(engine)
 
-    // Configured to start at the fallback home camera position and center target
-    val cameraManipulator = rememberCameraManipulator(
-        orbitHomePosition = Position(0f, 0.1f, desiredRadius),
-        targetPosition = Position(0f, 0.1f, 0f)
-    )
+    // Forces the camera manipulator to refresh and lock onto the calculated dynamic zoom level
+    val cameraManipulator = key(desiredRadius) {
+        rememberCameraManipulator(
+            orbitHomePosition = Position(0f, 0.1f, desiredRadius),
+            targetPosition = Position(0f, 0.1f, 0f)
+        )
+    }
 
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     var isSceneActive by remember { mutableStateOf(true) }
@@ -138,15 +140,24 @@ fun BodyScreen(onBack: () -> Unit) {
                 title = "3D Body",
                 onBack = onBack,
                 actions = {
-                    IconButton(onClick = {
-                        @Suppress("AssignedValueIsNeverRead")
-                        isNavigating = true // Lock camera rendering so it stays completely still
-                        context.startActivity(Intent(context, FavoritesActivity::class.java))
-                    }) {
+                    Box(
+                        modifier = Modifier
+                            .padding(end = 12.dp) // Proper spacing from the screen edge
+                            .size(44.dp) // Adjusted size to fit perfectly in the TopBar
+                            .border(width = 2.dp, color = Color.Black, shape = RoundedCornerShape(8.dp))
+                            .background(Color(0xFFFFCDD2), shape = RoundedCornerShape(8.dp))
+                            .clickable {
+                                @Suppress("AssignedValueIsNeverRead")
+                                isNavigating = true // Lock camera rendering
+                                context.startActivity(Intent(context, FavoritesActivity::class.java))
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
                         Icon(
-                            Icons.Default.FavoriteBorder,
+                            imageVector = Icons.Filled.Favorite,
                             contentDescription = "Favorites",
-                            tint = Color(0xFFE57373)
+                            tint = Color.Red,
+                            modifier = Modifier.size(28.dp) // Slightly smaller icon for better balance
                         )
                     }
                 }
@@ -157,7 +168,13 @@ fun BodyScreen(onBack: () -> Unit) {
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
-                .background(Color(0xFFF8F9FA))
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(Color(0xFF4C515B), Color(0xFF1E2126)), // Dark studio gray radial gradient
+                        center = Offset.Unspecified,
+                        radius = Float.POSITIVE_INFINITY
+                    )
+                )
         ) {
 
             val nodeMap = remember { mutableStateMapOf<String, Node>() }
@@ -169,6 +186,8 @@ fun BodyScreen(onBack: () -> Unit) {
                     modelLoader = modelLoader,
                     cameraNode = cameraNode,
                     cameraManipulator = if (selectedNodeName == null) cameraManipulator else null,
+                    isOpaque = false, // Enables background transparency inside Filament
+                    surfaceType = SurfaceType.TextureSurface, // Blends 3D graphics smoothly on top of your gradient
                     onTouchEvent = { event, _ ->
                         // Block multitouch gestures (zoom and pan) but allow single-touch (orbit rotation)
                         event.pointerCount > 1
@@ -180,41 +199,38 @@ fun BodyScreen(onBack: () -> Unit) {
 
                             if (targetPos != null && targetLook != null) {
                                 // 1. Slower cinematic Zoom-In animation
-                                val lerpSpeed = 0.04f // Reduced from 0.12f for a slower transition
+                                val lerpSpeed = 0.04f
                                 val currentPos = cameraNode.position
 
-                                val smoothX =
-                                    currentPos.x + (targetPos.x - currentPos.x) * lerpSpeed
-                                val smoothY =
-                                    currentPos.y + (targetPos.y - currentPos.y) * lerpSpeed
-                                val smoothZ =
-                                    currentPos.z + (targetPos.z - currentPos.z) * lerpSpeed
+                                val smoothX = currentPos.x + (targetPos.x - currentPos.x) * lerpSpeed
+                                val smoothY = currentPos.y + (targetPos.y - currentPos.y) * lerpSpeed
+                                val smoothZ = currentPos.z + (targetPos.z - currentPos.z) * lerpSpeed
 
                                 cameraNode.position = Position(smoothX, smoothY, smoothZ)
                                 cameraNode.lookAt(targetWorldPosition = targetLook)
                             } else {
-                                // 2. Slower cinematic Zoom-Out & Horizontal Orbit Lock
+                                // 2. Clamped 3D Spherical Orbit Lock (Zero zoom, zero warping)
                                 val targetCenter = Position(0f, 0.1f, 0f)
                                 val currentPos = cameraNode.position
 
                                 val dx = currentPos.x - targetCenter.x
+
+                                // Limit how far down the camera can tilt (relative to targetCenter.y)
+                                val minVerticalOffset = -1.50f //TODO i still can go beneath the platform idk why
+                                val dy = maxOf(currentPos.y - targetCenter.y, minVerticalOffset)
+
                                 val dz = currentPos.z - targetCenter.z
 
-                                val lenHorizontal = sqrt((dx * dx + dz * dz).toDouble()).toFloat()
-                                if (lenHorizontal > 0f) {
-                                    val targetX =
-                                        targetCenter.x + (dx / lenHorizontal) * desiredRadius
-                                    val targetZ =
-                                        targetCenter.z + (dz / lenHorizontal) * desiredRadius
+                                val len3D = sqrt((dx * dx + dy * dy + dz * dz).toDouble()).toFloat()
+                                if (len3D > 0f) {
+                                    val targetX = targetCenter.x + (dx / len3D) * desiredRadius
+                                    val targetY = targetCenter.y + (dy / len3D) * desiredRadius
+                                    val targetZ = targetCenter.z + (dz / len3D) * desiredRadius
 
-                                    // Smoothly ease back to the full body orbit at the exact same slow speed (0.04f)
                                     val lerpSpeed = 0.04f
-                                    val smoothX =
-                                        currentPos.x + (targetX - currentPos.x) * lerpSpeed
-                                    val smoothY =
-                                        currentPos.y + (targetCenter.y - currentPos.y) * lerpSpeed
-                                    val smoothZ =
-                                        currentPos.z + (targetZ - currentPos.z) * lerpSpeed
+                                    val smoothX = currentPos.x + (targetX - currentPos.x) * lerpSpeed
+                                    val smoothY = currentPos.y + (targetY - currentPos.y) * lerpSpeed
+                                    val smoothZ = currentPos.z + (targetZ - currentPos.z) * lerpSpeed
 
                                     cameraNode.position = Position(smoothX, smoothY, smoothZ)
                                     cameraNode.lookAt(targetWorldPosition = targetCenter)
@@ -223,7 +239,7 @@ fun BodyScreen(onBack: () -> Unit) {
                         }
                     },
                     onGestureListener = rememberOnGestureListener(
-                        onSingleTapConfirmed = { e, tappedNode ->
+                        onSingleTapConfirmed = { e, tappedNode -> // Ensure 'e' is defined as the first parameter here
                             Log.d("Body3DDebug", "TAP EVENT TRIGGERED! Raw tappedNode name: '${tappedNode?.name}'")
 
                             // 1. Block taps if a muscle is already selected (must click Reset first)
@@ -232,27 +248,41 @@ fun BodyScreen(onBack: () -> Unit) {
                                 return@rememberOnGestureListener
                             }
 
-                            // 2. Gather candidates
+                            // Symmetrical front/back tap groupings
+                            val frontMuscles = setOf("chest", "core", "frontlegs", "bie_tri_l", "bie_tri_r", "forearm_l", "forearm_r", "shoulder_l", "shoulder_r", "traps")
+                            val backMuscles = setOf("upperback", "lowerback", "glutes", "hamstrings", "calves", "bie_tri_l", "bie_tri_r", "traps")
+
+                            val isLookingAtFront = cameraNode.position.z >= 0f
+                            val maxClickRadiusSq = 250f * 250f // Extremely reliable tap radius
+
+                            // Filter nodes, checking distance using the automated bounding box center
                             val candidates = nodeMap.values.filter { child ->
-                                val screenPos = view.worldToScreen(child.worldPosition)
+                                val name = child.name ?: ""
+                                val isCorrectSide = if (isLookingAtFront) frontMuscles.contains(name) else backMuscles.contains(name)
+                                if (!isCorrectSide) return@filter false
+
+                                val trueCenter = getMuscleCenter(child)
+                                val screenPos = view.worldToScreen(trueCenter)
                                 if (screenPos != null) {
                                     val dx = screenPos.x - e.x
                                     val dy = screenPos.y - e.y
-                                    val dist = sqrt((dx * dx + dy * dy).toDouble())
-                                    dist < 120.0 // Extremely precise target boundary
+                                    (dx * dx + dy * dy) < maxClickRadiusSq
                                 } else {
                                     false
                                 }
                             }
 
-                            // 2. Select the front-most muscle closest to the camera
+                            // Select the muscle that is physically closest to your finger on the screen
                             val clickedNode = candidates.minByOrNull { child ->
-                                val childPos = child.worldPosition
-                                val camPos = cameraNode.worldPosition
-                                val dx = childPos.x - camPos.x
-                                val dy = childPos.y - camPos.y
-                                val dz = childPos.z - camPos.z
-                                (dx * dx) + (dy * dy) + (dz * dz)
+                                val centerPos = getMuscleCenter(child)
+                                val screenPos = view.worldToScreen(centerPos)
+                                if (screenPos != null) {
+                                    val dx = screenPos.x - e.x
+                                    val dy = screenPos.y - e.y
+                                    (dx * dx + dy * dy) // 2D screen distance squared
+                                } else {
+                                    Float.MAX_VALUE
+                                }
                             }
 
                             if (clickedNode != null) {
@@ -268,8 +298,8 @@ fun BodyScreen(onBack: () -> Unit) {
                                     selectedNodeRef = clickedNode
                                     setNodeColor(clickedNode, defaultColor = false)
 
-                                    // Set target positions based on your current camera angle (prevents flipping to front)
-                                    val center = clickedNode.worldPosition
+                                    // Zoom-in targeting directly at the real center of the tapped muscle
+                                    val center = getMuscleCenter(clickedNode)
                                     val currentPos = cameraNode.position
                                     val dx = currentPos.x - center.x
                                     val dy = currentPos.y - center.y
@@ -277,12 +307,12 @@ fun BodyScreen(onBack: () -> Unit) {
                                     val len = sqrt((dx * dx + dy * dy + dz * dz).toDouble()).toFloat()
 
                                     if (len > 0f) {
-                                        val zoomDist = 0.6f
-                                        val targetX = center.x + (dx / len) * zoomDist
-                                        val targetY = center.y + (dy / len) * zoomDist
-                                        val targetZ = center.z + (dz / len) * zoomDist
+                                        val zoomDist = 0.8f
+                                        val targetXPos = center.x + (dx / len) * zoomDist
+                                        val targetYPos = center.y + (dy / len) * zoomDist
+                                        val targetZPos = center.z + (dz / len) * zoomDist
 
-                                        cameraTargetPosition = Position(targetX, targetY, targetZ)
+                                        cameraTargetPosition = Position(targetXPos, targetYPos, targetZPos)
                                         cameraTargetLookAt = Position(center.x, center.y, center.z)
                                     }
                                 }
@@ -292,6 +322,18 @@ fun BodyScreen(onBack: () -> Unit) {
                         }
                     )
                 ) {
+                    // Procedural white cylinder pedestal he is standing on (highly optimized)
+                    CylinderNode(
+                        radius = 0.55f, // Slightly wider than the footprint of your model
+                        height = 0.03f, // A thin disc pedestal shape
+                        position = Position(x = 0f, y = -0.51f, z = 0f), // Aligns perfectly with his feet at -0.5f
+                        materialInstance = materialLoader.createColorInstance(
+                            color = Color.White,
+                            roughness = 0.4f, // A clean, satin-matte finish
+                            metallic = 0.0f
+                        )
+                    )
+
                     rememberModelInstance(modelLoader, "model/human_body.glb")?.let { instance ->
                         ModelNode(
                             modelInstance = instance,
@@ -328,9 +370,7 @@ fun BodyScreen(onBack: () -> Unit) {
                                 val dz = currentPos.z - targetCenter.z
                                 val rawRadius = sqrt((dx * dx + dy * dy + dz * dz).toDouble()).toFloat()
 
-                                // Zoom out a tiny bit (1.08f multiplier).
-                                // Increase this slightly (e.g., 1.12f) to zoom out more, or decrease it (e.g., 1.04f) to bring it closer.
-                                desiredRadius = rawRadius * 1.08f
+                                desiredRadius = rawRadius * 1.02f
 
                                 // Instantly position the camera at this adjusted zoom level on load to avoid any jump
                                 if (rawRadius > 0f) {
@@ -456,8 +496,12 @@ private fun setNodeColor(node: Node, defaultColor: Boolean) {
         val g: Float
         val b: Float
         if (defaultColor) {
-            r = 0.8f; g = 0.8f; b = 0.8f
+            // Your exact Blender material surface base color
+            r = 0.906f
+            g = 0.798f
+            b = 0.645f
         } else {
+            // Muscle highlight color
             r = 0.94f; g = 0.33f; b = 0.31f
         }
 
@@ -479,4 +523,22 @@ fun openMuscleDetails(context: android.content.Context, muscleId: String) {
     val intent = Intent(context, MuscleDetailActivity::class.java)
     intent.putExtra("MUSCLE_ID", muscleId)
     context.startActivity(intent)
+}
+
+private fun getMuscleCenter(node: Node): Position {
+    try {
+        val rcm = node.engine.renderableManager
+        val instance = rcm.getInstance(node.entity)
+        if (instance != 0) {
+            // Pass null as the out parameter to let Filament allocate the Box automatically
+            val aabb = rcm.getAxisAlignedBoundingBox(instance, null)
+            val center = aabb.center
+
+            // Uses SceneView's native 'getWorldPosition' helper to transform the center
+            return node.getWorldPosition(Position(center[0], center[1], center[2]))
+        }
+    } catch (e: Exception) {
+        Log.e("Body3DDebug", "Failed to calculate bounding box center: ${e.message}")
+    }
+    return node.worldPosition
 }
