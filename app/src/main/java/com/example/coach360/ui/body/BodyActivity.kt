@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -92,7 +93,6 @@ fun BodyScreen(onBack: () -> Unit) {
     var desiredRadius by remember { mutableFloatStateOf(1.0f) }
     var isNavigating by remember { mutableStateOf(false) }
 
-
     // camera target trackers
     var cameraTargetPosition by remember { mutableStateOf<Position?>(null) }
     var cameraTargetLookAt by remember { mutableStateOf<Position?>(null) }
@@ -102,12 +102,49 @@ fun BodyScreen(onBack: () -> Unit) {
     val modelLoader       = rememberModelLoader(engine)
     val cameraNode        = rememberCameraNode(engine)
 
-    // Forces the camera manipulator to refresh and lock onto the calculated dynamic zoom level
+    // Declared at the top level of the screen so it is accessible to all helpers
+    val nodeMap = remember { mutableStateMapOf<String, Node>() }
+
+    // Configured to start at the fallback home camera position and center target
     val cameraManipulator = key(desiredRadius) {
         rememberCameraManipulator(
             orbitHomePosition = Position(0f, 0.1f, desiredRadius),
             targetPosition = Position(0f, 0.1f, 0f)
         )
+    }
+
+    // Helper declared here AFTER cameraNode, nodeMap, and view are fully declared
+    val selectMuscle = { nodeName: String ->
+        val clickedNode = nodeMap[nodeName]
+        if (clickedNode != null) {
+            Log.d("Body3DDebug", "Muscle selected: '$nodeName'")
+
+            // Deselect previous highlight
+            selectedNodeRef?.let { prev -> setNodeColor(prev, defaultColor = true) }
+
+            // Select and highlight new muscle
+            selectedNodeName = nodeName
+            selectedNodeRef = clickedNode
+            setNodeColor(clickedNode, defaultColor = false)
+
+            // Zoom-in targeting directly at the real center of the selected muscle
+            val center = getMuscleCenter(clickedNode)
+            val currentPos = cameraNode.position
+            val dx = currentPos.x - center.x
+            val dy = currentPos.y - center.y
+            val dz = currentPos.z - center.z
+            val len = sqrt((dx * dx + dy * dy + dz * dz).toDouble()).toFloat()
+
+            if (len > 0f) {
+                val zoomDist = 0.8f
+                val targetXPos = center.x + (dx / len) * zoomDist
+                val targetYPos = center.y + (dy / len) * zoomDist
+                val targetZPos = center.z + (dz / len) * zoomDist
+
+                cameraTargetPosition = Position(targetXPos, targetYPos, targetZPos)
+                cameraTargetLookAt = Position(center.x, center.y, center.z)
+            }
+        }
     }
 
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
@@ -177,7 +214,6 @@ fun BodyScreen(onBack: () -> Unit) {
                 )
         ) {
 
-            val nodeMap = remember { mutableStateMapOf<String, Node>() }
             if (isSceneActive) {
                 SceneView(
                     modifier = Modifier.fillMaxSize(),
@@ -251,6 +287,8 @@ fun BodyScreen(onBack: () -> Unit) {
                             // Symmetrical front/back tap groupings
                             val frontMuscles = setOf("chest", "core", "frontlegs", "bie_tri_l", "bie_tri_r", "forearm_l", "forearm_r", "shoulder_l", "shoulder_r", "traps")
                             val backMuscles = setOf("upperback", "lowerback", "glutes", "hamstrings", "calves", "bie_tri_l", "bie_tri_r", "traps")
+                            //TODO ADD sideMuscles if possible
+                            //TODO دير متاع لما ترص من قدام من القائمة فان الكاميرا لا  تظهر من الخلف
 
                             val isLookingAtFront = cameraNode.position.z >= 0f
                             val maxClickRadiusSq = 250f * 250f // Extremely reliable tap radius
@@ -288,33 +326,7 @@ fun BodyScreen(onBack: () -> Unit) {
                             if (clickedNode != null) {
                                 val nodeName = clickedNode.name
                                 if (nodeName != null && muscleRegionMapping.containsKey(nodeName)) {
-                                    Log.d("Body3DDebug", "Target muscle matched successfully: '$nodeName'")
-
-                                    // Deselect previous highlight
-                                    selectedNodeRef?.let { prev -> setNodeColor(prev, defaultColor = true) }
-
-                                    // Select and highlight new muscle
-                                    selectedNodeName = nodeName
-                                    selectedNodeRef = clickedNode
-                                    setNodeColor(clickedNode, defaultColor = false)
-
-                                    // Zoom-in targeting directly at the real center of the tapped muscle
-                                    val center = getMuscleCenter(clickedNode)
-                                    val currentPos = cameraNode.position
-                                    val dx = currentPos.x - center.x
-                                    val dy = currentPos.y - center.y
-                                    val dz = currentPos.z - center.z
-                                    val len = sqrt((dx * dx + dy * dy + dz * dz).toDouble()).toFloat()
-
-                                    if (len > 0f) {
-                                        val zoomDist = 0.8f
-                                        val targetXPos = center.x + (dx / len) * zoomDist
-                                        val targetYPos = center.y + (dy / len) * zoomDist
-                                        val targetZPos = center.z + (dz / len) * zoomDist
-
-                                        cameraTargetPosition = Position(targetXPos, targetYPos, targetZPos)
-                                        cameraTargetLookAt = Position(center.x, center.y, center.z)
-                                    }
+                                    selectMuscle(nodeName)
                                 }
                             } else {
                                 Log.d("Body3DDebug", "Tap did not hit near any registered muscle.")
@@ -391,6 +403,45 @@ fun BodyScreen(onBack: () -> Unit) {
             else {
                 // Temporary static placeholder while 3D is safely sleeping in the background
                 Box(modifier = Modifier.fillMaxSize().background(Color(0xFFF8F9FA)))
+            }
+
+            // State to toggle the scrollable list dropdown
+            var showMuscleList by remember { mutableStateOf(false) }
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(16.dp)
+            ) {
+                FloatingActionButton(
+                    onClick = { showMuscleList = true },
+                    containerColor = Color.White.copy(alpha = 0.85f),
+                    contentColor = Color.Black,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Menu,
+                        contentDescription = "Show Muscle List",
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+                DropdownMenu(
+                    expanded = showMuscleList,
+                    onDismissRequest = { showMuscleList = false },
+                    modifier = Modifier.heightIn(max = 300.dp) // Limits height to make it scrollable
+                ) {
+                    muscleRegionMapping.forEach { (nodeName, pair) ->
+                        val displayName = pair.first
+                        DropdownMenuItem(
+                            text = { Text(displayName, fontFamily = Tajawal, fontWeight = FontWeight.Bold) },
+                            onClick = {
+                                showMuscleList = false
+                                selectMuscle(nodeName) // Triggers highlight, zoom, and bottom card
+                            }
+                        )
+                    }
+                }
             }
 
             // Reset / hint overlay
