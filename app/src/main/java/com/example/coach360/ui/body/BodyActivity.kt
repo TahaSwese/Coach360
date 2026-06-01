@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -119,8 +120,6 @@ fun BodyScreen(onBack: () -> Unit) {
     val selectMuscle = { nodeName: String ->
         val clickedNode = nodeMap[nodeName]
         if (clickedNode != null) {
-            Log.d("Body3DDebug", "Muscle selected: '$nodeName'")
-
             // Reset all highlights on the body to their default color first
             nodeMap.values.forEach { setNodeColor(it, defaultColor = true) }
 
@@ -196,9 +195,9 @@ fun BodyScreen(onBack: () -> Unit) {
                 cameraTargetPosition = null
                 cameraTargetLookAt = null
             } else if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-        isSceneActive = true // Re-creates 3D canvas fresh
-        isNavigating = false // Unfreeze the camera when returning to this screen
-    }
+                isSceneActive = true // Re-creates 3D canvas fresh
+                isNavigating = false // Unfreeze the camera when returning to this screen
+            }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
@@ -212,25 +211,53 @@ fun BodyScreen(onBack: () -> Unit) {
                 title = "3D Body",
                 onBack = onBack,
                 actions = {
-                    Box(
-                        modifier = Modifier
-                            .padding(end = 12.dp)
-                            .size(44.dp)
-                            .border(width = 2.dp, color = Color.Black, shape = RoundedCornerShape(8.dp))
-                            .background(Color(0xFFFFCDD2), shape = RoundedCornerShape(8.dp))
-                            .clickable {
-                                @Suppress("AssignedValueIsNeverRead")
-                                isNavigating = true // Lock camera rendering
-                                context.startActivity(Intent(context, FavoritesActivity::class.java))
-                            },
-                        contentAlignment = Alignment.Center
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Favorite,
-                            contentDescription = "Favorites",
-                            tint = Color.Red,
-                            modifier = Modifier.size(28.dp)
-                        )
+                        //AI WORKOUT PLANNER BUTTON
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .border(width = 2.dp, color = Color.Black, shape = RoundedCornerShape(8.dp))
+                                .background(Color(0xFFE3F2FD), shape = RoundedCornerShape(8.dp))
+                                .clickable {
+                                    @Suppress("AssignedValueIsNeverRead")
+                                    isNavigating = true // Lock camera rendering
+                                    val intent = Intent(context, AiWorkoutPlannerActivity::class.java)
+                                    context.startActivity(intent)
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.FitnessCenter,
+                                contentDescription = "AI Planner",
+                                tint = Color(0xFF1976D2),
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+
+                        //FAVORITES BUTTON
+                        Box(
+                            modifier = Modifier
+                                .padding(end = 12.dp)
+                                .size(44.dp)
+                                .border(width = 2.dp, color = Color.Black, shape = RoundedCornerShape(8.dp))
+                                .background(Color(0xFFFFCDD2), shape = RoundedCornerShape(8.dp))
+                                .clickable {
+                                    @Suppress("AssignedValueIsNeverRead")
+                                    isNavigating = true // Lock camera rendering
+                                    context.startActivity(Intent(context, FavoritesActivity::class.java))
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Favorite,
+                                contentDescription = "Favorites",
+                                tint = Color.Red,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
                     }
                 }
             )
@@ -335,12 +362,10 @@ fun BodyScreen(onBack: () -> Unit) {
                         }
                     },
                     onGestureListener = rememberOnGestureListener(
-                        onSingleTapConfirmed = { e, tappedNode ->
-                            Log.d("Body3DDebug", "TAP EVENT TRIGGERED! Raw tappedNode name: '${tappedNode?.name}'")
+                        onSingleTapConfirmed = { e, _ ->
 
                             // 1. Block taps if a muscle is already selected (must click Reset first)
                             if (selectedNodeName != null) {
-                                Log.d("Body3DDebug", "Tap ignored: A muscle is already active. Reset first.")
                                 return@rememberOnGestureListener
                             }
 
@@ -387,7 +412,7 @@ fun BodyScreen(onBack: () -> Unit) {
                                     selectMuscle(nodeName)
                                 }
                             } else {
-                                Log.d("Body3DDebug", "Tap did not hit near any registered muscle.")
+                                Log.ERROR
                             }
                         }
                     )
@@ -412,7 +437,6 @@ fun BodyScreen(onBack: () -> Unit) {
                                 // Keep parent hittable so the tap events can be safely triggered
                                 isHittable = true
                                 isTouchable = true
-                                Log.d("Body3DDebug", "GLB model instance loaded. Setting up hierarchy...")
 
                                 fun setupNode(node: Node) {
                                     val nodeName = node.name
@@ -420,7 +444,6 @@ fun BodyScreen(onBack: () -> Unit) {
                                         node.isHittable = true
                                         node.isTouchable = true
                                         nodeMap[nodeName] = node
-                                        Log.d("Body3DDebug", "Registered hit-test muscle node: '${nodeName}', isTouchable = ${node.isTouchable}")
                                     }
                                     node.childNodes.forEach { setupNode(it) }
                                 }
@@ -452,7 +475,6 @@ fun BodyScreen(onBack: () -> Unit) {
                                     )
                                     cameraNode.lookAt(targetWorldPosition = targetCenter)
                                 }
-                                Log.d("Body3DDebug", "Adjusted radius to: $desiredRadius (raw: $rawRadius)")
                             }
                         )
                     }
@@ -471,19 +493,22 @@ fun BodyScreen(onBack: () -> Unit) {
                     .align(Alignment.TopStart)
                     .padding(16.dp)
             ) {
+                // 1. Modernized FAB
                 FloatingActionButton(
                     onClick = { showMuscleList = true },
-                    containerColor = Color.White.copy(alpha = 0.85f),
-                    contentColor = Color.Black,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.size(44.dp)
+                    containerColor = Color.White.copy(alpha = 0.95f),
+                    contentColor = Color(0xFF111827), // Dark, sleek icon color
+                    shape = RoundedCornerShape(14.dp), // Softer corners
+                    elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp),
+                    modifier = Modifier.size(50.dp) // Slightly larger for better touch target
                 ) {
                     Icon(
                         imageVector = Icons.Default.Menu,
                         contentDescription = "Show Muscle List",
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(26.dp)
                     )
                 }
+
                 val dropdownItems = listOf(
                     "chest"      to "الصدر (Chest)",
                     "bie_tri_l"  to "الباي والتراي (Biceps & Triceps)",
@@ -499,19 +524,48 @@ fun BodyScreen(onBack: () -> Unit) {
                     "calves"     to "عضلة السمانة (Calves)"
                 )
 
-                DropdownMenu(
-                    expanded = showMuscleList,
-                    onDismissRequest = { showMuscleList = false },
-                    modifier = Modifier.heightIn(max = 300.dp) // Limits height to make it scrollable
+                // 2. Wrap in MaterialTheme to safely force deeply rounded corners on the Dropdown
+                MaterialTheme(
+                    shapes = MaterialTheme.shapes.copy(extraSmall = RoundedCornerShape(16.dp))
                 ) {
-                    dropdownItems.forEach { (nodeName, displayName) ->
-                        DropdownMenuItem(
-                            text = { Text(displayName, fontFamily = Tajawal, fontWeight = FontWeight.Bold) },
-                            onClick = {
-                                showMuscleList = false
-                                selectMuscle(nodeName) // Highlights both sides, focuses camera, and displays the card
+                    DropdownMenu(
+                        expanded = showMuscleList,
+                        onDismissRequest = { showMuscleList = false },
+                        modifier = Modifier
+                            .width(260.dp) // Wider for a premium look
+                            .heightIn(max = 450.dp) // Allow more visible items
+                            .background(Color.White)
+                    ) {
+                        // --- Menu Items ---
+                        dropdownItems.forEachIndexed { index, (nodeName, displayName) ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = displayName,
+                                        fontFamily = Tajawal,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp,
+                                        color = Color(0xFF374151),
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                },
+                                onClick = {
+                                    showMuscleList = false
+                                    selectMuscle(nodeName)
+                                },
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+                            )
+
+                            // Add a subtle divider between items (but not after the very last one)
+                            if (index < dropdownItems.lastIndex) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    color = Color(0xFFF9FAFB),
+                                    thickness = 1.dp
+                                )
                             }
-                        )
+                        }
                     }
                 }
             }

@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
     id("com.google.devtools.ksp") version "2.3.6"
     id("com.google.gms.google-services")
 }
@@ -96,6 +97,7 @@ dependencies {
     implementation(libs.generativeai)
     implementation(libs.gson)
     implementation(libs.konfetti.compose)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.livekit.android)
     implementation(libs.livekit.android.compose.components)
     implementation(libs.lottie)

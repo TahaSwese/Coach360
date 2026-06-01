@@ -14,6 +14,8 @@ import com.example.coach360.data.food.FoodLogEntry
 import com.example.coach360.data.weightlog.DailyLogDao
 import com.example.coach360.data.weightlog.DailyLogEntity
 import com.example.coach360.data.body.FavoriteExerciseEntity
+import com.example.coach360.data.body.InBodyDao
+import com.example.coach360.data.body.InBodyEntity
 import com.example.coach360.data.gallery.GalleryDao
 import com.example.coach360.data.gallery.ProgressPhotoEntity
 import com.google.gson.Gson
@@ -29,9 +31,10 @@ import kotlinx.coroutines.launch
         FoodLogEntry::class,
         ChefArchiveEntity::class,
         FavoriteExerciseEntity::class,
-        ProgressPhotoEntity::class ],
+        ProgressPhotoEntity::class,
+        InBodyEntity::class ],
 
-    version = 22, exportSchema = false
+    version = 23, exportSchema = false
 )
 
 abstract class AppDatabase : RoomDatabase() {
@@ -40,6 +43,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun chefArchiveDao(): ChefArchiveDao
     abstract fun favoriteExerciseDao(): FavoriteExerciseDao
     abstract fun galleryDao(): GalleryDao
+    abstract fun inBodyDao(): InBodyDao
 
 
     companion object {
@@ -49,12 +53,12 @@ abstract class AppDatabase : RoomDatabase() {
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
-                    context.applicationContext,
-                    AppDatabase::class.java,
-                    "food_database"
-                )
+                                context.applicationContext,
+                                AppDatabase::class.java,
+                                "food_database"
+                            )
                     .addCallback(FoodDatabaseCallback(context))
-                    .fallbackToDestructiveMigration()
+                    .fallbackToDestructiveMigration(false)
                     .build()
                 INSTANCE = instance
                 instance
@@ -99,7 +103,7 @@ abstract class AppDatabase : RoomDatabase() {
          * Smart Auto-Filler
          * - Sets 'unitType' (Cup, Tbsp, Piece, Scoop)
          * - Sets 'unitWeight' ONLY IF it is missing in the JSON
-         *EDIT IN THE FUTURE IF YOU WANNA ADD ANOTHER SMART CATEGORIZE  <- TODO
+         *EDIT IN THE FUTURE IF YOU WANNA ADD ANOTHER SMART CATEGORIZE
          **/
         private fun smartCategorize(food: FoodEntity): FoodEntity {
             // SAFE DEFAULTS: If JSON didn't have these, use "piece" and false

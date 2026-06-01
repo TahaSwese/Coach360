@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.coach360.base.BaseActivity
 import com.example.coach360.database.AppDatabase
+import com.example.coach360.ui.components.FoodSearchScreenLayout
 import com.example.coach360.utils.app.UserStore
 
 

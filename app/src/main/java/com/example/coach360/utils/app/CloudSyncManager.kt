@@ -24,9 +24,6 @@ object CloudSyncManager {
     private val firestore = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
 
-   /* fun syncAll(context: Context, userStore: UserStore) {
-    }*/
-
     suspend fun restoreAll(context: Context, userStore: UserStore) {
         val uid = auth.currentUser?.uid ?: return
         val db = AppDatabase.getDatabase(context)
@@ -59,6 +56,7 @@ object CloudSyncManager {
                 val foodLogDef = async { firestore.collection("Users").document(uid).collection("FoodLogs").get().await() }
                 val chefDef = async { firestore.collection("Users").document(uid).collection("ChefArchives").get().await() }
                 val photosDef = async { firestore.collection("Users").document(uid).collection("ProgressPhotos").get().await() }
+                val inbodyDef = async { firestore.collection("Users").document(uid).collection("InBodyRecords").get().await() }
 
                 val foodsSnapshot = foodsDef.await()
                 val exercisesSnapshot = execsDef.await()
@@ -66,6 +64,7 @@ object CloudSyncManager {
                 val foodLogSnapshot = foodLogDef.await()
                 val chefSnap = chefDef.await()
                 val photosSnapshot = photosDef.await()
+                val inbodySnapshot = inbodyDef.await()
 
                 // 4. RESTORE FOODS (Hyper-Optimized In-Memory Search)
                 // Fetch all local foods exactly ONCE (Takes ~5 milliseconds) instead of searching the DB 100 times.
@@ -162,6 +161,26 @@ object CloudSyncManager {
                         )
                     }
                 }
+
+                // 10. RESTORE INBODY RECORDS
+                inbodySnapshot.documents.forEach { doc ->
+                    val imageUrl = doc.getString("imageUrl") ?: ""
+                    val timestamp = doc.getLong("timestamp") ?: System.currentTimeMillis()
+                    val dateAdded = doc.getString("dateAdded") ?: ""
+
+                    if (imageUrl.isNotEmpty()) {
+                        db.inBodyDao().insertRecord(
+                            com.example.coach360.data.body.InBodyEntity(
+                                id = 0,
+                                filePath = imageUrl,
+                                dateAdded = dateAdded,
+                                timestamp = timestamp,
+                                userId = uid
+                            )
+                        )
+                    }
+                }
+
             } catch (e: Exception) {
                 e.printStackTrace()
             }

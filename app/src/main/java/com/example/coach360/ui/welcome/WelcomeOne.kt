@@ -1,5 +1,6 @@
 package com.example.coach360.ui.welcome
 
+import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
 import com.example.coach360.base.BaseActivity
@@ -38,7 +39,6 @@ class WelcomeOne : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         setContent {
             MaterialTheme {
                 WelcomeOneContent()
@@ -137,6 +137,7 @@ class WelcomeOne : BaseActivity() {
                     lifecycleScope.launch { UserStore(this@WelcomeOne).setHasSeenWelcome(true) }
                     val intent = Intent(this@WelcomeOne, AuthActivity::class.java)
                     startActivity(intent)
+                    @Suppress("DEPRECATION")
                     overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                     finish()
                 }
@@ -147,17 +148,17 @@ class WelcomeOne : BaseActivity() {
             // 6. Leave Button
             SecondaryButton(
                 text = "Leave",
-                onClick = { /*showLeaveConfirmationDialog()*/ }
+                onClick = { showLeaveConfirmationDialog() }
             )
             Spacer(modifier = Modifier.height(16.dp))
         }
     }
-/*
+
     private fun showLeaveConfirmationDialog() {
-        AlertDialog.Builder(this, R.style.AnimatedDialog)
+        AlertDialog.Builder(this)
             .setMessage("Are you sure you want to leave?")
             .setPositiveButton("Yes") { _, _ -> finishAffinity() }
             .setNegativeButton("No", null)
             .show()
-    }*/
+    }
 }

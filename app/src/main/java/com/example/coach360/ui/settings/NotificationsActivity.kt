@@ -20,9 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -41,13 +39,14 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.material.icons.filled.CheckCircle
 import com.example.coach360.ui.components.AppTopBar
+import com.example.coach360.ui.components.NotificationOptionCard
 import kotlinx.coroutines.delay
 
 class NotificationsActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val userStore = UserStore(this)
-
+        @Suppress("DEPRECATION")
         setContent {
                 NotificationsScreen(
                     userStore = userStore,
@@ -117,8 +116,8 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
     }
 
     // Dialog States
-    var showFoodDialog by remember { mutableStateOf(false) }
-    var showWeightDialog by remember { mutableStateOf(false) }
+    val showFoodDialog = remember { mutableStateOf(false) }
+    val showWeightDialog = remember { mutableStateOf(false) }
 
 
     Scaffold(
@@ -143,7 +142,7 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
                 icon = Icons.Default.Notifications,
                 color = Color(0xFFFFA726),
                 isOn = foodNotifEnabled,
-                onClick = { showFoodDialog = true }
+                onClick = { showFoodDialog.value = true }
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -157,7 +156,7 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
                 icon = Icons.Default.MonitorWeight,
                 color = Color(0xFF42A5F5),
                 isOn = weightNotifEnabled,
-                onClick = { showWeightDialog = true }
+                onClick = { showWeightDialog.value = true }
             )
 
             Spacer(modifier = Modifier.height(40.dp))
@@ -203,8 +202,8 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
     // --- DIALOGS ---
 
     // 1. FOOD TOGGLE DIALOG
-    if (showFoodDialog) {
-        Dialog(onDismissRequest = { showFoodDialog = false }) {
+    if (showFoodDialog.value) {
+        Dialog(onDismissRequest = { showFoodDialog.value = false }) {
             Surface(shape = RoundedCornerShape(16.dp), color = Color.White) {
                 Column(Modifier.padding(24.dp)) {
                     Text("App Notifications", fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = Poppins)
@@ -223,13 +222,13 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
                             checked = foodNotifEnabled,
                             onCheckedChange = { isChecked ->
                                 saveFoodPref(isChecked)
-                                showFoodDialog = false
+                                showFoodDialog.value = false
                             },
                             colors = SwitchDefaults.colors(checkedTrackColor = Color(0xFF1976D2))
                         )
                     }
                     Spacer(Modifier.height(10.dp))
-                    TextButton(onClick = { showFoodDialog = false }, modifier = Modifier.align(Alignment.End)) {
+                    TextButton(onClick = { showFoodDialog.value = false }, modifier = Modifier.align(Alignment.End)) {
                         Text("Close", color = Color.Black)
                     }
                 }
@@ -238,14 +237,14 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
     }
 
 // 2. WEIGHT DIALOG
-    if (showWeightDialog) {
+    if (showWeightDialog.value) {
         var tempDays by remember { mutableStateOf(weightFreq.toString()) }
 
         // Animation State
         var showSuccessAnim by remember { mutableStateOf(false) }
         var savedDaysValue by remember { mutableIntStateOf(0) }
 
-        Dialog(onDismissRequest = { showWeightDialog = false }) {
+        Dialog(onDismissRequest = { showWeightDialog.value = false }) {
             Surface(shape = RoundedCornerShape(16.dp), color = Color.White) {
                 Column(Modifier.padding(24.dp)) {
                     Text("Weight Reminders", fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = Poppins)
@@ -329,64 +328,10 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
                         )
                     }
                     Spacer(Modifier.height(10.dp))
-                    TextButton(onClick = { showWeightDialog = false }, modifier = Modifier.align(Alignment.End)) {
+                    TextButton(onClick = { showWeightDialog.value = false }, modifier = Modifier.align(Alignment.End)) {
                         Text("Close", color = Color.Black)
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-fun NotificationOptionCard(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    color: Color,
-    isOn: Boolean,
-    onClick: () -> Unit
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = Color.White,
-        shadowElevation = 2.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(90.dp)
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(color.copy(alpha = 0.1f))
-            ) {
-                Icon(icon, null, tint = color)
-            }
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, fontFamily = Poppins)
-                Text(subtitle, fontSize = 12.sp, color = Color.Gray, fontFamily = Poppins)
-            }
-            // Status Indicator
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(if (isOn) Color(0xFFE8F5E9) else Color(0xFFFFEBEE))
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
-            ) {
-                Text(
-                    text = if (isOn) "ON" else "OFF",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isOn) Color(0xFF4CAF50) else Color(0xFFE53935)
-                )
             }
         }
     }

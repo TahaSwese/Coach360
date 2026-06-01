@@ -292,8 +292,6 @@ class ReportsActivity : BaseActivity() {
                                         SummaryStatsCalories(displayedCharts)
                                     }
 
-                                    Spacer(modifier = Modifier.height(10.dp))
-
                                     Text(
                                         text = "Food History",
                                         fontFamily = Poppins,

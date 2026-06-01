@@ -1,3 +1,4 @@
+@file:Suppress("DEPRECATION")
 package com.example.coach360.ui.chat
 
 import android.annotation.SuppressLint
@@ -158,9 +159,9 @@ fun MainChatScreen(
 
     // Active Chat State
     var activeChatRoomId by remember { mutableStateOf<String?>(null) }
-    var activeChatOtherUserName by remember { mutableStateOf("") }
-    var activeChatOtherUserUid by remember { mutableStateOf("") }
-    var activeChatOtherUserImage by remember { mutableStateOf("") }
+    val activeChatOtherUserName = remember { mutableStateOf("") }
+    val activeChatOtherUserUid = remember { mutableStateOf("") }
+    val activeChatOtherUserImage = remember { mutableStateOf("") }
 
     // Fetch data immediately if it's a regular user
     LaunchedEffect(isCoach) {
@@ -191,9 +192,9 @@ fun MainChatScreen(
         // SHOW LIVE CHAT SCREEN
         LiveChatScreen(
             chatId = activeChatRoomId!!,
-            otherUid = activeChatOtherUserUid,
-            otherUserName = activeChatOtherUserName,
-            otherUserImage = activeChatOtherUserImage,
+            otherUid = activeChatOtherUserUid.value,
+            otherUserName = activeChatOtherUserName.value,
+            otherUserImage = activeChatOtherUserImage.value,
             myUserName = currentUserName,
             myUserImage = currentUserImage,
             viewModel = chatViewModel,
@@ -280,7 +281,7 @@ fun MainChatScreen(
                         items(filteredCoaches) { coach ->
                             DirectoryCoachCard(coach = coach, onClick = {
                                 selectedCoachProfile = coach
-                                activeChatOtherUserImage = coach.profileImageUrl
+                                activeChatOtherUserImage.value = coach.profileImageUrl
                             })
                         }
                     } else {
@@ -318,9 +319,9 @@ fun MainChatScreen(
                                     liveName = liveName,
                                     liveImageUrl = liveImageUrl, // <--- ADD THIS
                                     onClick = { clickedUid, clickedName ->
-                                        activeChatOtherUserUid = clickedUid
-                                        activeChatOtherUserName = clickedName
-                                        activeChatOtherUserImage = liveImageUrl // <--- ADD THIS
+                                        activeChatOtherUserUid.value = clickedUid
+                                        activeChatOtherUserName.value = clickedName
+                                        activeChatOtherUserImage.value = liveImageUrl
                                         activeChatRoomId = room.chatId
                                     }
                                 )
@@ -350,8 +351,8 @@ fun MainChatScreen(
                     onCloseClick = { selectedCoachProfile = null },
                     onMessageClick = {
                         val chatId = chatViewModel.generateChatId(selectedCoachProfile!!.uid)
-                        activeChatOtherUserUid = selectedCoachProfile!!.uid
-                        activeChatOtherUserName = selectedCoachProfile!!.name
+                        activeChatOtherUserUid.value = selectedCoachProfile!!.uid
+                        activeChatOtherUserName.value = selectedCoachProfile!!.name
                         activeChatRoomId = chatId
                         selectedCoachProfile = null
                     }
@@ -386,8 +387,8 @@ fun MainChatScreen(
                     onCloseClick = { selectedUserProfile = null },
                     onMessageClick = {
                         val chatId = chatViewModel.generateChatId(selectedUserProfile!!.uid)
-                        activeChatOtherUserUid = selectedUserProfile!!.uid
-                        activeChatOtherUserName = selectedUserProfile!!.name
+                        activeChatOtherUserUid.value = selectedUserProfile!!.uid
+                        activeChatOtherUserName.value = selectedUserProfile!!.name
                         activeChatRoomId = chatId
                         selectedUserProfile = null
                     }

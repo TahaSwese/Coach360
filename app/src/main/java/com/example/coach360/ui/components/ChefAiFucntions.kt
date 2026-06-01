@@ -1,0 +1,562 @@
+package com.example.coach360.ui.components
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import com.example.coach360.data.chef.ChefArchiveEntity
+import com.example.coach360.ui.chef.ChefAIViewModel
+import com.example.coach360.ui.chef.ChefUiState
+import com.example.coach360.ui.chef.createCountImageFile
+import com.example.coach360.ui.chef.formatText
+import com.example.coach360.ui.chef.getBitmapFromUri
+import com.example.coach360.utils.app.FailDialog
+import com.example.coach360.utils.app.SuccessDialog
+
+// ==========================
+// SECTION: CHEF AI
+// ==========================
+@Composable
+fun ActionTile(title: String, icon: ImageVector, color: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp, modifier = modifier.height(80.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(color.copy(alpha = 0.1f))) {
+                Icon(icon, null, tint = color)
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(title, fontFamily = Poppins, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+@Composable
+fun MainChefScreen(
+    viewModel: ChefAIViewModel,
+    context: Context,
+    uiState: ChefUiState
+) {
+    val scrollState = rememberScrollState()
+
+    // States
+    var selectedBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var currentPhotoUri by remember { mutableStateOf<Uri?>(null) }
+    val showSuccessDialog = remember { mutableStateOf(false) }
+    val failMessage = remember { mutableStateOf<String?>(null) }
+    val showLangDialog = remember { mutableStateOf(false) }
+
+    // --- LAUNCHERS ---
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+        if (success && currentPhotoUri != null) {
+            selectedBitmap = getBitmapFromUri(context, currentPhotoUri!!)
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            val photoFile = createCountImageFile(context)
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", photoFile)
+            currentPhotoUri = uri
+            cameraLauncher.launch(uri)
+        }
+    }
+
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        uri?.let { selectedBitmap = getBitmapFromUri(context, it) }
+    }
+
+    val primaryBlue = Color(0xFF1976D2)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp)
+            .verticalScroll(scrollState),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+
+        Text(
+            text = buildAnnotatedString {
+                withStyle(style = SpanStyle(color = Color.Black)) {
+                    append("Take a picture of your ")
+                }
+                withStyle(style = SpanStyle(color = Color(0xFFFFA500))) {
+                    append("FOOD\n")
+                }
+                withStyle(style = SpanStyle(color = Color.Black)) {
+                    append(" And Get AI  ")
+                }
+                withStyle(style = SpanStyle(color = Color(0xFF00AA00))) {
+                    append("RECIPES")
+                }
+                withStyle(style = SpanStyle(color = Color.Black)) {
+                    append("!")
+                }
+            },
+            fontFamily = Poppins,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.Blue,
+            textAlign = TextAlign.Center,
+            lineHeight = 18.sp
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // PREVIEW BOX
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(260.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(Color.White)
+                .animateContentSize()
+        ) {
+            if (selectedBitmap != null) {
+                Image(
+                    bitmap = selectedBitmap!!.asImageBitmap(),
+                    contentDescription = "Food",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawRoundRect(
+                        color = Color.LightGray,
+                        style = Stroke(width = 4f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(20f, 20f), 0f)),
+                        cornerRadius = CornerRadius(24.dp.toPx())
+                    )
+                }
+                Column(modifier = Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Default.CameraAlt, null, tint = primaryBlue.copy(alpha = 0.8f), modifier = Modifier.size(48.dp))
+                    Text("No Image Selected", color = Color.Black, fontFamily = Poppins)
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // ACTION BUTTONS
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            ActionTile(title = "Camera", icon = Icons.Default.CameraAlt, color = primaryBlue, onClick = {
+                if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                    val photoFile = createCountImageFile(context)
+                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", photoFile)
+                    currentPhotoUri = uri
+                    cameraLauncher.launch(uri)
+                } else {
+                    permissionLauncher.launch(Manifest.permission.CAMERA)
+                }
+            }, modifier = Modifier.weight(1f))
+
+            ActionTile(title = "Gallery", icon = Icons.Default.PhotoLibrary, color = Color(0xFFFB8C00), onClick = { galleryLauncher.launch("image/*") }, modifier = Modifier.weight(1f))
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // ANALYZE BUTTON
+        val isLoading = uiState is ChefUiState.Loading
+        Button(
+            onClick = {
+                if (!isOnline(context)) {
+                    failMessage.value = "No Internet Connection. Please check your Wi-Fi!"
+                    return@Button
+                }
+                showLangDialog.value = true // <--- Opens the popup instead
+            },
+            enabled = selectedBitmap != null && !isLoading,
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color.Black, disabledContainerColor = Color.Gray),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+        ) {
+            if (isLoading) {
+                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                Spacer(modifier = Modifier.width(12.dp))
+                Text("Processing...", fontFamily = Poppins)
+            } else {
+                Icon(Icons.Default.AutoAwesome, null, tint = Color(0xFFFFD700))
+                Spacer(modifier = Modifier.width(10.dp))
+                Text("Identify & Get Recipes", fontFamily = Poppins, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // DISPLAY RESULTS
+        AnimatedVisibility(
+            visible = uiState is ChefUiState.Success,
+            enter = fadeIn() + slideInVertically(initialOffsetY = { 100 })
+        ) {
+            if (uiState is ChefUiState.Success) {
+                val resultText = uiState.recipeText
+
+                val archivedList by viewModel.archivedRecipes.collectAsState(initial = emptyList())
+
+                val isSaved = remember(resultText, archivedList) {
+                    archivedList.any { it.content == resultText }
+                }
+
+                Column {
+                    Card(
+                        shape = RoundedCornerShape(24.dp),
+                        elevation = CardDefaults.cardElevation(8.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column {
+                            // Header with SAVE Button
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(74.dp)
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            colors = listOf(Color(0xFFFF9800), Color(0xFFFFC107))
+                                        )
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("Analysis & Recipes", fontFamily = Poppins, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                    Spacer(modifier = Modifier.weight(1f))
+
+                                    // 1. SAVE BUTTON
+                                    IconButton(
+                                        onClick = {
+                                            if (!isSaved) {
+                                                viewModel.saveToArchive(resultText)
+                                                showSuccessDialog.value = true
+                                            } else {
+                                                Toast.makeText(context, "Already Saved!", Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = if(isSaved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                                            contentDescription = "Save",
+                                            tint = if(isSaved) Color.Green else Color.Blue.copy(alpha = 0.6f),
+                                            modifier = Modifier.size(32.dp)
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(9.dp))
+
+                                    // 2. DELETE (X) BUTTON
+                                    IconButton(
+                                        onClick = { viewModel.clearResponse() },
+                                        modifier = Modifier.size(48.dp) // Set the clickable area size here
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = "Clear",
+                                            tint = Color.Red.copy(alpha = 0.8f),
+                                            modifier = Modifier.size(32.dp) // Set the visible icon size here
+                                        )
+                                    }
+                                }
+                            }
+                            SelectionContainer {
+                                val cleanText = formatText(resultText)
+                                val isArabic = cleanText.trim().firstOrNull()?.let { char ->
+                                    val dir = Character.getDirectionality(char)
+                                    dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT || dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC
+                                } ?: false
+
+                                Text(
+                                    text = cleanText,
+                                    fontFamily = if (isArabic) Tajawal else Poppins,
+                                    fontWeight = if (isArabic) FontWeight.Bold else FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    color = Color(0xFF37474F),
+                                    lineHeight = 26.sp,
+                                    textAlign = if (isArabic) TextAlign.Right else TextAlign.Left,
+                                    style = LocalTextStyle.current.copy(
+                                        textDirection = if (isArabic) TextDirection.Rtl
+                                        else TextDirection.Content
+                                    ),
+                                    modifier = Modifier
+                                        .padding(20.dp)
+                                        .fillMaxWidth()
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (uiState is ChefUiState.Error) {
+            Text(uiState.message, color = Color.Red, modifier = Modifier.padding(16.dp))
+        }
+
+        Spacer(modifier = Modifier.height(60.dp))
+    }
+    if (showSuccessDialog.value) {
+        SuccessDialog(
+            message = "Recipe Saved",
+            onDismiss = { showSuccessDialog.value = false }
+        )
+    }
+    if (failMessage.value != null) {
+        FailDialog(message = failMessage.value!!) { failMessage.value = null }
+    }
+    if (showLangDialog.value) {
+        LanguageSelectionDialog(
+            onDismiss = { showLangDialog.value = false },
+            onLanguageSelected = { lang ->
+                showLangDialog.value = false
+                selectedBitmap?.let { viewModel.analyzeImage(it, lang) }
+            }
+        )
+    }
+}
+@Composable
+fun SavedRecipesScreen(viewModel: ChefAIViewModel) {
+    val savedList by viewModel.archivedRecipes.collectAsState(initial = emptyList())
+
+    if (savedList.isEmpty()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Default.BookmarkBorder, null, tint = Color.Gray, modifier = Modifier.size(60.dp))
+                Spacer(modifier = Modifier.height(16.dp))
+                Text("No Saved Recipes", fontFamily = Poppins, color = Color.Gray)
+            }
+        }
+    } else {
+        LazyColumn(
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            items(savedList) { item ->
+                SavedRecipeCard(
+                    item = item,
+                    onDelete = { viewModel.deleteArchive(it) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Unit) {
+    var isExpanded by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+
+    // --- ARABIC TITLE EXTRACTION ---
+    val title = remember(item.content) {
+        val raw = item.content.replace(Regex("[*#]"), "")
+        val lines = raw.lines().map { it.trim() }.filter { it.isNotBlank() }
+        val index = lines.indexOfFirst {
+            it.startsWith("1") || it.startsWith("١") || it.contains("اسم")
+        }.let { if (it == -1) 0 else it }
+
+        val targetLine = lines.getOrElse(index) { "" }
+        val extracted = if (targetLine.contains(":")) {
+            val afterColon = targetLine.substringAfter(":").trim()
+            afterColon.ifEmpty { lines.getOrElse(index + 1) { "" } }
+        } else { targetLine }
+
+        extracted
+            .replace(Regex("^[0-9١-٩]+[.\\-)]"), "")
+            .replace("اسم الطعام", "")
+            .replace("الاسم", "")
+            .replace("اسم الطبق", "")
+            .replace(":", "")
+            .trim()
+            .ifBlank { "وجبة غير محددة" }
+    }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(2.dp),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.clickable { isExpanded = !isExpanded }
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+
+            // Force RTL for Arabic support
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalLayoutDirection provides LayoutDirection.Rtl
+            ) {
+                Row(verticalAlignment = Alignment.Top) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = title,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = Tajawal, // Enforced Arabic Font
+                            fontSize = 17.sp,
+                            lineHeight = 22.sp,
+                            color = Color.Black
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = item.dateSaved,
+                            fontSize = 12.sp,
+                            color = Color.Gray,
+                            fontFamily = Poppins
+                        )
+                    }
+
+                    IconButton(onClick = { showDeleteDialog = true }) {
+                        Icon(
+                            Icons.Default.Delete,
+                            contentDescription = "Delete",
+                            tint = Color.Red.copy(alpha = 0.7f),
+                            modifier = Modifier.size(32.dp)
+                        )
+                    }
+                }
+            }
+
+            if (isExpanded) {
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+                val cleanText = formatText(item.content)
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides LayoutDirection.Rtl
+                ) {
+                    Text(
+                        text = cleanText,
+                        fontFamily = Tajawal,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        lineHeight = 24.sp,
+                        textAlign = TextAlign.Right,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            } else {
+                Text(
+                    text = "انقر هنا لإظهار المزيد",
+                    fontSize = 14.sp,
+                    color = Color(0xFF1976D2),
+                    fontFamily = Tajawal,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .padding(top = 8.dp)
+                        .fillMaxWidth()
+                )
+            }
+
+            if (showDeleteDialog) {
+                AlertDialog(
+                    onDismissRequest = { showDeleteDialog = false },
+                    title = { Text(text = "حذف الوصفة", fontFamily = Tajawal) },
+                    text = { Text("هل أنت متأكد من حذف هذه الوصفة؟", fontFamily = Tajawal) },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                onDelete(item)
+                                showDeleteDialog = false
+                            }
+                        ) {
+                            Text("حذف", color = Color.Red, fontFamily = Tajawal, fontWeight = FontWeight.Bold)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showDeleteDialog = false }) {
+                            Text("إلغاء", fontFamily = Tajawal)
+                        }
+                    },
+                    containerColor = Color.White,
+                    shape = RoundedCornerShape(16.dp)
+                )
+            }
+        }
+    }
+}

@@ -55,6 +55,10 @@
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
         <activity
+            android:name=".ui.weight.InBodyActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Coach360" />
+        <activity
             android:name=".ui.welcome.WelcomeFive"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
@@ -87,6 +91,10 @@
             android:name=".ui.body.BodyActivity"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
+        <activity
+            android:name=".ui.body.AiWorkoutPlannerActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Coach360"/>
         <activity
             android:name=".ui.body.MuscleDetailActivity"
             android:exported="false"

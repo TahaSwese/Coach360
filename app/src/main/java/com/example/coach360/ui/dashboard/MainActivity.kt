@@ -2,11 +2,15 @@ package com.example.coach360.ui.dashboard
 
 import android.content.Intent
 import android.os.Bundle
+import androidx.activity.compose.BackHandler
 import com.example.coach360.base.BaseActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -16,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.example.coach360.R
 import com.example.coach360.database.AppDatabase
 import com.example.coach360.ui.about.AboutActivity
@@ -85,6 +90,13 @@ class MainActivity : BaseActivity() {
                         }
                     }
                     val context = LocalContext.current
+
+                val showExitDialog = remember { mutableStateOf(false) }
+
+                // Intercept the physical back button
+                BackHandler {
+                    showExitDialog.value = true
+                }
 
                 MainDashboardScreen(
                         username = userState.username,
@@ -173,6 +185,71 @@ class MainActivity : BaseActivity() {
                             )
                         }
                     )
+                // --- EXIT CONFIRMATION DIALOG ---
+                if (showExitDialog.value) {
+                    Dialog(onDismissRequest = { showExitDialog.value = false }) {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth(0.95f)
+                                .wrapContentHeight(),
+                            shape = RoundedCornerShape(20.dp),
+                            color = Color.White
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(20.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.ExitToApp,
+                                        contentDescription = null,
+                                        tint = Color.Red,
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Text(
+                                        text = "Exit App",
+                                        fontFamily = Poppins,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 22.sp,
+                                        color = Color.Black
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Text(
+                                    text = "Are you sure you want to leave Coach 360?",
+                                    fontSize = 14.sp,
+                                    fontFamily = Poppins,
+                                    fontWeight = FontWeight.Medium,
+                                    color = Color.DarkGray
+                                )
+                                Spacer(modifier = Modifier.height(20.dp))
+
+                                // Action Buttons
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End
+                                ) {
+                                    TextButton(
+                                        onClick = { showExitDialog.value = false }
+                                    ) {
+                                        Text("Cancel", color = Color.Gray, fontFamily = Poppins, fontWeight = FontWeight.Bold)
+                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    TextButton(
+                                        onClick = {
+                                            showExitDialog.value = false
+                                            (context as? android.app.Activity)?.finishAffinity()
+                                        }
+                                    ) {
+                                        Text("Exit", color = Color.Red, fontFamily = Poppins, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 }
             }
         }
@@ -381,33 +458,3 @@ fun MainDashboardScreen(
         }
     }
 }
-/*
-@Preview(showBackground = true)
-@Composable
-fun DashboardPreview() {
-    MaterialTheme{
-        MainDashboardScreen(
-            username = "User",
-            profileImageUri = null,
-            gender = "Male",
-            currentCalories = 1200,
-            targetCalories = 2500,
-            currentProtein = 70,
-            targetProtein = 150,
-            currentCarbs = 100,
-            targetCarbs = 200,
-            currentFats = 30,
-            targetFats = 60,
-            onFoodClick = {},
-            onAboutClick = {},
-            onWeightClick = {},
-            onSettingsClick = {},
-            onReportsClick = {},
-            onChefClick = {},
-            onBodyClick = {},
-            onNavClick = {},
-            onGalleryClick = {},
-            onCoachesClick = {}
-        )
-    }
-}*/

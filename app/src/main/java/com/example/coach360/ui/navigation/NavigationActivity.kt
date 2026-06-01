@@ -27,7 +27,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.example.coach360.R
 import com.example.coach360.base.BaseActivity
-import com.example.coach360.ui.components.AppTopBar
 import com.example.coach360.ui.components.NavigationCard
 import com.example.coach360.ui.components.NavigationTopBar
 import com.example.coach360.ui.components.Poppins
@@ -134,6 +133,7 @@ fun NavigationScreen(onBack: () -> Unit) {
                     .fillMaxSize()
                     .padding(20.dp)
                     .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(20.dp) // Automatically adds space between stacked cards!
             ) {
                 Text(
                     "Explore Your Area",
@@ -141,52 +141,40 @@ fun NavigationScreen(onBack: () -> Unit) {
                     fontSize   = 18.sp,
                     color      = Color.Black,
                     fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(bottom = 8.dp)
                 )
-                Spacer(modifier = Modifier.height(16.dp))
 
-                // First Row
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    NavigationCard(
-                        title      = "Gyms & Fitness",
-                        subtitle   = "Workout centers & CrossFit",
-                        iconRes    = R.drawable.ic_gym,
-                        accentColor = Color(0xFFE57373),
-                        modifier   = Modifier.weight(1f),
-                        onClick    = { openPlacesList("Gyms & Fitness", R.drawable.ic_gym, Color(0xFFE57373)) }
-                    )
-                    Spacer(modifier = Modifier.width(16.dp))
-                    NavigationCard(
-                        title      = "Healthy Food",
-                        subtitle   = "Healthy food restaurants",
-                        iconRes    = R.drawable.ic_salad_nav,
-                        accentColor = Color(0xFF81C784),
-                        modifier   = Modifier.weight(1f),
-                        onClick    = { openPlacesList("Healthy Food", R.drawable.ic_salad_nav, Color(0xFF81C784)) }
-                    )
-                }
+                NavigationCard(
+                    title      = "Gyms & Fitness",
+                    subtitle   = "Workout centers & CrossFit",
+                    iconRes    = R.drawable.ic_gym,
+                    accentColor = Color(0xFFE57373),
+                    onClick    = { openPlacesList("Gyms & Fitness", R.drawable.ic_gym, Color(0xFFE57373)) }
+                )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                NavigationCard(
+                    title      = "Healthy Food",
+                    subtitle   = "Healthy food restaurants",
+                    iconRes    = R.drawable.ic_salad_nav,
+                    accentColor = Color(0xFF81C784),
+                    onClick    = { openPlacesList("Healthy Food", R.drawable.ic_salad_nav, Color(0xFF81C784)) }
+                )
 
-                // Second Row
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    NavigationCard(
-                        title      = "Supplements",
-                        subtitle   = "Protein & nutrition shops",
-                        iconRes    = R.drawable.ic_supplements,
-                        accentColor = Color(0xFFE6AF91),
-                        modifier   = Modifier.weight(1f),
-                        onClick    = { openPlacesList("Supplements", R.drawable.ic_supplements, Color(0xFFE6AF91)) }
-                    )
-                    Spacer(modifier = Modifier.width(16.dp))
-                    NavigationCard(
-                        title      = "Dietitians",
-                        subtitle   = "Nutritionists & clinics",
-                        iconRes    = R.drawable.ic_dietitians,
-                        accentColor = Color(0xFFAAD3DF),
-                        modifier   = Modifier.weight(1f),
-                        onClick    = { openPlacesList("Dietitians", R.drawable.ic_dietitians, Color(0xFFAAD3DF)) }
-                    )
-                }
+                NavigationCard(
+                    title      = "Supplements",
+                    subtitle   = "Protein & nutrition shops",
+                    iconRes    = R.drawable.ic_supplements,
+                    accentColor = Color(0xFFE6AF91),
+                    onClick    = { openPlacesList("Supplements", R.drawable.ic_supplements, Color(0xFFE6AF91)) }
+                )
+
+                NavigationCard(
+                    title      = "Dietitians",
+                    subtitle   = "Nutritionists & clinics",
+                    iconRes    = R.drawable.ic_dietitians,
+                    accentColor = Color(0xFFAAD3DF),
+                    onClick    = { openPlacesList("Dietitians", R.drawable.ic_dietitians, Color(0xFFAAD3DF)) }
+                )
             }
         }
     }
