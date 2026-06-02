@@ -356,7 +356,7 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                                 onClick = {
                                     if (!isOnline(context)) {
                                         failMessage.value =
-                                            "No Internet Connection. Please check your Wi-Fi!"
+                                            "No Internet Connection. Please check your Wi-Fi"
                                         return@Button
                                     }
                                     showLangDialog.value = true

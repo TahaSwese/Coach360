@@ -19,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
@@ -37,7 +38,8 @@ class InBodyViewModel(application: Application) : AndroidViewModel(application) 
     val records = _records.asStateFlow()
 
     init {
-        viewModelScope.launch(Dispatchers.IO) { dao.getAllRecords().collect { _records.value = it } }
+        val uid = auth.currentUser?.uid ?: ""
+        viewModelScope.launch(Dispatchers.IO) { dao.getUserRecords(uid).collect { _records.value = it } }
     }
 
     fun addRecord(context: Context, uri: Uri) {
@@ -61,7 +63,7 @@ class InBodyViewModel(application: Application) : AndroidViewModel(application) 
                     val url = resultData?.get("secure_url") as? String ?: return
                     viewModelScope.launch(Dispatchers.IO) {
                         dao.updateFilePath(id, url)
-                        firestore.collection("Users").document(uid).collection("InBodyRecords").document(id.toString())
+                        firestore.collection("Users").document(uid).collection("InBodyRecords").document(ts.toString())
                             .set(mapOf("imageUrl" to url, "timestamp" to ts, "dateAdded" to dateStr))
                     }
                 }
@@ -73,7 +75,11 @@ class InBodyViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch(Dispatchers.IO) {
             dao.deleteRecord(record)
             val uid = auth.currentUser?.uid ?: return@launch
-            firestore.collection("Users").document(uid).collection("InBodyRecords").document(record.id.toString()).delete()
+            try {
+                firestore.collection("Users").document(uid).collection("InBodyRecords").document(record.timestamp.toString()).delete().await()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
 

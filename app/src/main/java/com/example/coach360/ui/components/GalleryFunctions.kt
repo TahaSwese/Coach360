@@ -137,7 +137,7 @@ fun GalleryScreen(onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            AppTopBar(title = "Weight Journey", onBack = onBack)
+            AppTopBar(title = "Progress Photos", onBack = onBack)
         },
         floatingActionButton = {
             FloatingActionButton(
@@ -168,7 +168,7 @@ fun GalleryScreen(onBack: () -> Unit) {
             // --- PHOTO GRID ---
             if (photos.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No photos yet. Start tracking!", fontFamily = Poppins, color = Color.Gray)
+                    Text("No photos yet.", fontFamily = Poppins, color = Color.Gray)
                 }
             } else {
                 Row(
@@ -527,13 +527,36 @@ fun PhotoGridItem(photo: ProgressPhotoEntity, isSelected: Boolean, onSelect: () 
                 }
                 Row(modifier = Modifier.fillMaxWidth().padding(8.dp, 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(photo.dateAdded, fontSize = 12.sp, fontFamily = Poppins, color = TextDark, fontWeight = FontWeight.Medium)
-                    Icon(Icons.Default.Delete, "Delete", tint = Color.LightGray, modifier = Modifier.size(18.dp).clickable { showDeleteDialog.value = true })
+                    Icon(Icons.Default.Delete, "Delete", tint = Color.Red, modifier = Modifier.size(18.dp).clickable { showDeleteDialog.value = true })
                 }
             }
             if(isSelected) Icon(Icons.Default.CheckCircle, "Selected", tint = BluePrimary, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).background(Color.White, CircleShape).border(1.dp, BluePrimary, CircleShape))
         }
     }
     if (showDeleteDialog.value) {
-        AlertDialog(onDismissRequest = { showDeleteDialog.value = false }, title = { Text("Delete?", fontFamily = Poppins) }, confirmButton = { Button(onClick = { onDelete(); showDeleteDialog.value = false }, colors = ButtonDefaults.buttonColors(containerColor = Color.Red)) { Text("Delete", fontFamily = Poppins) } }, dismissButton = { TextButton(onClick = { showDeleteDialog.value = false }) { Text("Cancel", fontFamily = Poppins) } })
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog.value = false },
+            title = { Text("Delete Photo", fontFamily = Poppins, fontWeight = FontWeight.Bold) },
+            text = { Text("Are you sure you want to delete this photo? This action cannot be undone.", fontFamily = Poppins) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onDelete()
+                        showDeleteDialog.value = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F))
+                ) {
+                    Text("Delete", fontFamily = Poppins)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog.value = false }) {
+                    Text("Cancel", fontFamily = Poppins, color = Color.Gray)
+                }
+            },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(16.dp)
+        )
     }
+
 }

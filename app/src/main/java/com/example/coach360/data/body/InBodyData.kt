@@ -19,8 +19,8 @@ data class InBodyEntity(
 
 @Dao
 interface InBodyDao {
-    @Query("SELECT * FROM inbody_records ORDER BY timestamp DESC")
-    fun getAllRecords(): Flow<List<InBodyEntity>>
+    @Query("SELECT * FROM inbody_records WHERE userId = :userId ORDER BY timestamp DESC")
+    fun getUserRecords(userId: String): Flow<List<InBodyEntity>>
 
     @Insert
     suspend fun insertRecord(record: InBodyEntity): Long

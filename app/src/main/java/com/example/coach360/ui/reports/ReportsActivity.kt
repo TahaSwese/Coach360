@@ -1,5 +1,6 @@
 package com.example.coach360.ui.reports
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import com.example.coach360.base.BaseActivity
@@ -36,6 +37,7 @@ import com.example.coach360.ui.components.BottomNavScreen
 import com.example.coach360.ui.components.ChartCard
 import com.example.coach360.ui.components.EmptyState
 import com.example.coach360.ui.components.FoodHistoryList
+import com.example.coach360.ui.components.GoalProgressTracker
 import com.example.coach360.ui.components.MacrosPieChartTab
 import com.example.coach360.ui.components.MainBottomBar
 import com.example.coach360.ui.components.ModernCalorieBarChart
@@ -52,17 +54,33 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.core.content.edit
+import androidx.wear.compose.material.MaterialTheme
+import com.example.coach360.utils.app.CalorieEngine
 
 enum class DateRange(val label: String, val daysBack: Int) {
     Today("Today", 0),
     ThreeDays("3 Days", 3),
     Week("7 Days", 7),
-    Month("30 Days", 30),
     All("All Time", -1)
 }
 
 object ReportsUIState {
     val collapsedDates = mutableSetOf<String>()
+
+    // Loads saved dates from memory
+    fun load(context: Context) {
+        val prefs = context.getSharedPreferences("reports_prefs", Context.MODE_PRIVATE)
+        collapsedDates.clear()
+        collapsedDates.addAll(prefs.getStringSet("collapsed_dates", emptySet()) ?: emptySet())
+    }
+
+    // Saves dates to memory instantly
+    fun save(context: Context) {
+        val prefs = context.getSharedPreferences("reports_prefs", Context.MODE_PRIVATE)
+        // Creating a HashSet copy ensures Android saves the Set correctly
+        prefs.edit { putStringSet("collapsed_dates", HashSet(collapsedDates)) }
+    }
 }
 
 class ReportsActivity : BaseActivity() {
@@ -80,6 +98,13 @@ class ReportsActivity : BaseActivity() {
             MaterialTheme {
                 val context = LocalContext.current
                 val userData by userStore.userFlow.collectAsState(initial = UserData())
+
+                // Add Calorie Targets Calculator
+                val targets by remember {
+                    derivedStateOf {
+                        CalorieEngine.calculateTargets(userData)
+                    }
+                }
 
                 // --- NAVIGATION LOGIC ---
                 fun navToHome() {
@@ -128,10 +153,17 @@ class ReportsActivity : BaseActivity() {
                 var selectedTab by remember { mutableIntStateOf(0) }
                 val tabs = listOf("Calories", "Weight", "Macros")
 
+                // 1. Initialize persistent UI states
+                val prefs = context.getSharedPreferences("reports_prefs", MODE_PRIVATE)
+                val savedRangeName = prefs.getString("selected_range", DateRange.Week.name) ?: DateRange.Week.name
+                val initialRange = DateRange.entries.find { it.name == savedRangeName } ?: DateRange.Week
+
+                LaunchedEffect(Unit) { ReportsUIState.load(context) } // Load collapsed dates on start
+
                 // Data State for DATABASE logs
                 var dbDailyLogs by remember { mutableStateOf<List<DailyLogEntity>>(emptyList()) }
                 var allFoodHistory by remember { mutableStateOf<List<FoodLogEntry>>(emptyList()) }
-                var selectedRange by remember { mutableStateOf(DateRange.Week) }
+                var selectedRange by remember { mutableStateOf(initialRange) }
 
                 // Load data from DB (History)
                 LaunchedEffect(Unit) {
@@ -238,7 +270,11 @@ class ReportsActivity : BaseActivity() {
                     ) {
 
                         if (selectedTab != 2) {
-                            TimeRangeSelector(selectedRange) { selectedRange = it }
+                            TimeRangeSelector(selectedRange) {
+                                selectedRange = it
+                                // Save the selection instantly to memory!
+                                prefs.edit { putString("selected_range", it.name) }
+                            }
                         }
 
                         // Custom TabRow
@@ -284,7 +320,7 @@ class ReportsActivity : BaseActivity() {
                                         if (displayedCharts.isEmpty()) {
                                             EmptyState("No logs available")
                                         } else {
-                                            ModernCalorieBarChart(displayedCharts)
+                                            ModernCalorieBarChart(displayedCharts, targets.calories)
                                         }
                                     }
 
@@ -315,12 +351,20 @@ class ReportsActivity : BaseActivity() {
                                         if (displayedCharts.isEmpty()) {
                                             EmptyState("No weight data available")
                                         } else {
-                                            ModernWeightLineChart(displayedCharts)
+                                            ModernWeightLineChart(displayedCharts, userData.goalWeight)
                                         }
                                     }
 
                                     if (displayedCharts.isNotEmpty()) {
-                                        SummaryStatsWeight(displayedCharts)
+                                        SummaryStatsWeight(displayedCharts, userData.goalWeight)
+
+                                        if (userData.goalWeight > 0.1) {
+                                            GoalProgressTracker(
+                                                logs = displayedCharts,
+                                                goalWeight = userData.goalWeight,
+                                                currentWeight = userData.weight
+                                            )
+                                        }
                                     }
                                 }
                                 2 -> { // MACROS TAB
@@ -419,7 +463,7 @@ class ReportsActivity : BaseActivity() {
                                     if (logForDate != null && (logForDate.carbs > 0 || logForDate.protein > 0 || logForDate.fats > 0)) {
                                         MacrosPieChartTab(logForDate)
                                     } else {
-                                        EmptyState("No macro data available for $dateStr")
+                                        EmptyState("No data available for $dateStr")
                                     }
                                 }
                             }

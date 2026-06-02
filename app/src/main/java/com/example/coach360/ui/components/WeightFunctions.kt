@@ -1,6 +1,7 @@
 package com.example.coach360.ui.components
 
 import android.annotation.SuppressLint
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -27,10 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -56,14 +54,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.example.coach360.R
 import com.example.coach360.ui.weight.InBodyActivity
 import com.example.coach360.utils.app.UserData
 import nl.dionsegijn.konfetti.compose.KonfettiView
@@ -169,7 +168,7 @@ fun WeightScreenContent(
                 ModernActionButton(
                     text = "Weigh In",
                     subtext = "Update today's record",
-                    icon = Icons.Default.Edit,
+                    iconRes = R.drawable.ic_weighin,
                     color = Color(0xFF1976D2),
                     onClick = { showWeighInput.value = true }
                 )
@@ -179,7 +178,7 @@ fun WeightScreenContent(
                 ModernActionButton(
                     text = "Set Goal",
                     subtext = "Adjust your target",
-                    icon = Icons.Default.Star,
+                    iconRes = R.drawable.ic_setgoal,
                     color = Color(0xFFFFA000),
                     onClick = { showGoalInput.value = true }
                 )
@@ -193,7 +192,7 @@ fun WeightScreenContent(
                 ModernActionButton(
                     text = "InBody Paper",
                     subtext = "Track your InBody progress",
-                    icon = Icons.Default.WorkspacePremium,
+                    iconRes = R.drawable.ic_inbody,
                     color = Color(0xFFFFA000),
                     onClick = {
                         val intent = android.content.Intent(context, InBodyActivity::class.java)
@@ -332,7 +331,7 @@ fun WeightStatCard(
 fun ModernActionButton(
     text: String,
     subtext: String,
-    icon: ImageVector,
+    @DrawableRes iconRes: Int,
     color: Color,
     onClick: () -> Unit
 ) {
@@ -353,7 +352,12 @@ fun ModernActionButton(
                     .clip(RoundedCornerShape(12.dp))
                     .background(color.copy(alpha = 0.15f))
             ) {
-                Icon(icon, null, tint = color)
+                Icon(
+                    painter = painterResource(id = iconRes),
+                    contentDescription = null,
+                    tint = Color.Unspecified,
+                    modifier = Modifier.size(34.dp)
+                )
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column {

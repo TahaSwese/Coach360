@@ -77,8 +77,6 @@ import com.example.coach360.utils.calls.CallManager
 import java.time.Instant.ofEpochMilli
 import java.time.ZoneId.systemDefault
 
-@Suppress("DEPRECATION")
-
 class ChatScreen : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -151,6 +149,13 @@ fun MainChatScreen(
     // UI States
     var showFindCoaches by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
+
+    // Grace Period to stop the empty text from flickering!
+    var showEmptyGracePeriod by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        delay(400)
+        showEmptyGracePeriod = false
+    }
 
     // Dialog & Profile States
     var selectedCoachProfile by remember { mutableStateOf<UserModel?>(null) }
@@ -234,27 +239,45 @@ fun MainChatScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(V0Surface)
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp) // Creates the perfect gap between buttons!
                     ) {
-                        Button(
+                        // My Chats Tab
+                        Surface(
                             onClick = { showFindCoaches = false },
-                            colors = ButtonDefaults.buttonColors(containerColor = if (!showFindCoaches) V0Emerald else Color(0xFFE2E8F0)),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(45.dp),
-                            shape = RoundedCornerShape(12.dp)
-                        ) { Text("My Chats",fontFamily = Poppins, color = if (!showFindCoaches) V0Surface else V0TextDark) }
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (!showFindCoaches) Color(0xFF007BFF) else Color(0xFFF1F5F9),
+                            modifier = Modifier.weight(1f).height(48.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.ChatBubbleOutline, null, tint = if (!showFindCoaches) Color.White else Color.Gray, modifier = Modifier.size(20.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("My Chats", fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = if (!showFindCoaches) Color.White else Color.Gray)
+                            }
+                        }
 
-                        Button(
+                        // Find Coaches Tab
+                        Surface(
                             onClick = { showFindCoaches = true },
-                            colors = ButtonDefaults.buttonColors(containerColor = if (showFindCoaches) V0Emerald else Color(0xFFE2E8F0)),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(45.dp),
-                            shape = RoundedCornerShape(12.dp)
-                        ) { Text("Find Coaches",fontFamily = Poppins, color = if (showFindCoaches) V0Surface else V0TextDark) }
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (showFindCoaches) Color(0xFF007BFF) else Color(0xFFF1F5F9),
+                            modifier = Modifier.weight(1f).height(48.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                // Using standard Material Icons that are guaranteed not to crash
+                                Icon(Icons.Default.PeopleOutline, null, tint = if (showFindCoaches) Color.White else Color.Gray, modifier = Modifier.size(22.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Find Coaches", fontFamily = Poppins, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = if (showFindCoaches) Color.White else Color.Gray)
+                            }
+                        }
                     }
                 }
 
@@ -262,27 +285,36 @@ fun MainChatScreen(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    modifier = Modifier
-                        .fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                     shape = RoundedCornerShape(12.dp),
-                    placeholder = { Text("Search",fontFamily = Poppins, color = V0TextGray, fontSize = 14.sp) },
-                    leadingIcon = { Icon(Icons.Default.Search, "Search", tint = V0TextGray) },
+                    placeholder = { Text(if (showFindCoaches) "Search coaches..." else "Search Users...", fontFamily = Poppins, color = Color.Gray, fontSize = 14.sp) },
+                    leadingIcon = { Icon(Icons.Default.Search, "Search", tint = Color.Gray) },
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = V0Surface, unfocusedContainerColor = V0Surface,
-                        focusedBorderColor = V0Emerald, unfocusedBorderColor = Color(0xFFE2E8F0)
-                    )
+                        focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+                        focusedBorderColor = Color(0xFF007BFF), unfocusedBorderColor = Color(0xFFE5E7EB)
+                    ),
+                    singleLine = true
                 )
 
                 // --- LISTS ---
-                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(0.5.dp)) {
                     if (showFindCoaches) {
                         // SHOW DIRECTORY (Find Coaches)
                         val filteredCoaches = availableCoaches.filter { it.name.contains(searchQuery, true) }
-                        items(filteredCoaches) { coach ->
-                            DirectoryCoachCard(coach = coach, onClick = {
-                                selectedCoachProfile = coach
-                                activeChatOtherUserImage.value = coach.profileImageUrl
-                            })
+
+                        if (filteredCoaches.isEmpty() && !showEmptyGracePeriod) {
+                            item {
+                                Box(modifier = Modifier.fillMaxWidth().padding(top = 40.dp), contentAlignment = Alignment.Center) {
+                                    Text("No coaches found", color = Color.Gray, fontSize = 15.sp, fontFamily = Poppins)
+                                }
+                            }
+                        } else {
+                            items(filteredCoaches) { coach ->
+                                InboxCoachCard(coach = coach, onClick = {
+                                    selectedCoachProfile = coach
+                                    activeChatOtherUserImage.value = coach.profileImageUrl
+                                })
+                            }
                         }
                     } else {
                         // SHOW INBOX (My Chats)
@@ -298,8 +330,13 @@ fun MainChatScreen(
                         }
 
                         if (filteredInbox.isEmpty()) {
-                            item {
-                                Text("No messages yet", color = Color.Gray, modifier = Modifier.padding(16.dp))
+                            // Only show "No messages" if the grace period is over!
+                            if (!showEmptyGracePeriod) {
+                                item {
+                                    Box(modifier = Modifier.fillMaxWidth().padding(top = 40.dp), contentAlignment = Alignment.Center) {
+                                        Text("No messages yet", color = Color.Gray, fontSize = 15.sp, fontFamily = Poppins)
+                                    }
+                                }
                             }
                         } else {
                             items(filteredInbox) { room ->
@@ -317,7 +354,7 @@ fun MainChatScreen(
                                     currentUid = currentUid,
                                     isCoachContact = isCoachContact,
                                     liveName = liveName,
-                                    liveImageUrl = liveImageUrl, // <--- ADD THIS
+                                    liveImageUrl = liveImageUrl,
                                     onClick = { clickedUid, clickedName ->
                                         activeChatOtherUserUid.value = clickedUid
                                         activeChatOtherUserName.value = clickedName
@@ -346,7 +383,7 @@ fun MainChatScreen(
             Surface(modifier = Modifier
                 .fillMaxWidth(0.92f)
                 .fillMaxHeight(0.9f), shape = RoundedCornerShape(16.dp)) {
-                ProfileScreen(
+                CoachProfileScreen(
                     coach = selectedCoachProfile!!,
                     onCloseClick = { selectedCoachProfile = null },
                     onMessageClick = {
@@ -379,9 +416,12 @@ fun MainChatScreen(
             onDismissRequest = { selectedUserProfile = null },
             properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {
-            Surface(modifier = Modifier
-                .fillMaxWidth(0.92f)
-                .fillMaxHeight(0.6f), shape = RoundedCornerShape(16.dp)) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth(0.92f)
+                    .wrapContentHeight(),
+                shape = RoundedCornerShape(16.dp)
+            ) {
                 UserProfileScreen(
                     user = selectedUserProfile!!,
                     onCloseClick = { selectedUserProfile = null },

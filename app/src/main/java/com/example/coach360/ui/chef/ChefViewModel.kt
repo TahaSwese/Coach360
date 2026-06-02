@@ -15,11 +15,13 @@ import com.example.coach360.data.chef.ChefArchiveEntity
 import com.example.coach360.database.AppDatabase
 import com.example.coach360.utils.api.ChefAiService
 import com.example.coach360.utils.app.UserStore
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
@@ -89,7 +91,7 @@ class ChefAIViewModel(application: Application) : AndroidViewModel(application) 
                 dao.insert(ChefArchiveEntity(content = content, dateSaved = date))
 
                 // Cloud Sync
-                val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+                val uid = FirebaseAuth.getInstance().currentUser?.uid
                 if (uid != null) {
                     val safeId = "archive_${System.currentTimeMillis()}"
                     com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("Users").document(uid).collection("ChefArchives").document(safeId)
@@ -117,24 +119,31 @@ class ChefAIViewModel(application: Application) : AndroidViewModel(application) 
             dao.delete(item)
 
             // --- 2. REAL-TIME CLOUD DELETION ---
-            val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+            val uid = FirebaseAuth.getInstance().currentUser?.uid
             if (uid != null) {
-                // Find the recipe in the cloud that matches this text and delete it
-                com.google.firebase.firestore.FirebaseFirestore.getInstance()
-                    .collection("Users").document(uid)
-                    .collection("ChefArchives")
-                    .whereEqualTo("content", item.content)
-                    .get()
-                    .addOnSuccessListener { snapshot ->
-                        for (doc in snapshot.documents) {
-                            doc.reference.delete()
+                try {
+                    // MAGIC FIX: Firebase cannot use .whereEqualTo() on large AI text!
+                    // So we fetch the recipes, find the exact match manually, and delete it.
+                    val snapshot = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                        .collection("Users").document(uid)
+                        .collection("ChefArchives")
+                        .get()
+                        .await()
+
+                    for (doc in snapshot.documents) {
+                        if (doc.getString("content") == item.content) {
+                            doc.reference.delete().await()
+                            break // Found and deleted! Stop looping.
                         }
                     }
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
             }
         }
     }
 
-    private fun resizeBitmap(source: Bitmap, maxLength: Int = 1024): Bitmap {
+    private fun resizeBitmap(source: Bitmap, maxLength: Int = 768): Bitmap {
         try {
             if (source.height <= maxLength && source.width <= maxLength) return source
             val aspectRatio = source.width.toDouble() / source.height.toDouble()

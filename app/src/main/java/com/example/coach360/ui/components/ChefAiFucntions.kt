@@ -248,7 +248,7 @@ fun MainChefScreen(
         Button(
             onClick = {
                 if (!isOnline(context)) {
-                    failMessage.value = "No Internet Connection. Please check your Wi-Fi!"
+                    failMessage.value = "No Internet Connection. Please check your Wi-Fi"
                     return@Button
                 }
                 showLangDialog.value = true // <--- Opens the popup instead
@@ -313,10 +313,21 @@ fun MainChefScreen(
                                         .padding(horizontal = 16.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("Analysis & Recipes", fontFamily = Poppins, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                                    Spacer(modifier = Modifier.weight(1f))
+                                    // 1. TEXT (Using weight(1f) stops it from crushing the buttons!)
+                                    Text(
+                                        text = "AI Analysis",
+                                        fontFamily = Poppins,
+                                        fontSize = 19.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White,
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
 
-                                    // 1. SAVE BUTTON
+                                    Spacer(modifier = Modifier.width(8.dp))
+
+                                    // 2. SAVE BUTTON
                                     IconButton(
                                         onClick = {
                                             if (!isSaved) {
@@ -325,31 +336,38 @@ fun MainChefScreen(
                                             } else {
                                                 Toast.makeText(context, "Already Saved!", Toast.LENGTH_SHORT).show()
                                             }
-                                        }
+                                        },
+                                        modifier = Modifier.size(40.dp)
                                     ) {
                                         Icon(
-                                            imageVector = if(isSaved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                                            imageVector = if (isSaved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                                             contentDescription = "Save",
-                                            tint = if(isSaved) Color.Green else Color.Blue.copy(alpha = 0.6f),
+                                            tint = if (isSaved) Color.Green else Color.Blue.copy(alpha = 0.6f),
                                             modifier = Modifier.size(32.dp)
                                         )
                                     }
-                                    Spacer(modifier = Modifier.width(9.dp))
 
-                                    // 2. DELETE (X) BUTTON
-                                    IconButton(
-                                        onClick = { viewModel.clearResponse() },
-                                        modifier = Modifier.size(48.dp) // Set the clickable area size here
+                                    Spacer(modifier = Modifier.width(12.dp))
+
+                                    // 3. DELETE (X) BUTTON
+                                    Box(
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(0xFFE53935))
+                                            .clickable { viewModel.clearResponse() },
+                                        contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Close,
                                             contentDescription = "Clear",
-                                            tint = Color.Red.copy(alpha = 0.8f),
-                                            modifier = Modifier.size(32.dp) // Set the visible icon size here
+                                            tint = Color.White,
+                                            modifier = Modifier.size(16.dp)
                                         )
                                     }
                                 }
                             }
+
                             SelectionContainer {
                                 val cleanText = formatText(resultText)
                                 val isArabic = cleanText.trim().firstOrNull()?.let { char ->
@@ -437,28 +455,38 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
     var isExpanded by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
 
-    // --- ARABIC TITLE EXTRACTION ---
+    // --- SMART TITLE EXTRACTION ---
     val title = remember(item.content) {
+        // 1. Remove Markdown bold/header tags
         val raw = item.content.replace(Regex("[*#]"), "")
         val lines = raw.lines().map { it.trim() }.filter { it.isNotBlank() }
-        val index = lines.indexOfFirst {
-            it.startsWith("1") || it.startsWith("١") || it.contains("اسم")
-        }.let { if (it == -1) 0 else it }
 
-        val targetLine = lines.getOrElse(index) { "" }
-        val extracted = if (targetLine.contains(":")) {
-            val afterColon = targetLine.substringAfter(":").trim()
-            afterColon.ifEmpty { lines.getOrElse(index + 1) { "" } }
-        } else { targetLine }
+        // 2. Grab the very first line (since we forced the AI to put the name there)
+        val firstLine = lines.firstOrNull() ?: ""
 
-        extracted
-            .replace(Regex("^[0-9١-٩]+[.\\-)]"), "")
+        // 3. Extract whatever comes AFTER the colon
+        var extracted = if (firstLine.contains(":")) {
+            firstLine.substringAfter(":").trim()
+        } else if (firstLine.contains("：")) { // Handles Asian/Arabic wide colons just in case
+            firstLine.substringAfter("：").trim()
+        } else {
+            firstLine // Fallback to the whole line if AI forgot the colon
+        }
+
+        // 4. Clean up any leftover numbering, generic words, or brackets
+        extracted = extracted
+            .replace(Regex("[\\[\\](){}]"), "")
+            .replace(Regex("^[0-9١-٩]+[.\\-)]\\s*"), "")
+            .replace("Food Name", "", ignoreCase = true)
+            .replace("Name", "", ignoreCase = true)
             .replace("اسم الطعام", "")
-            .replace("الاسم", "")
+            .replace("اسم الوجبة", "")
             .replace("اسم الطبق", "")
-            .replace(":", "")
+            .replace("الاسم", "")
             .trim()
-            .ifBlank { "وجبة غير محددة" }
+
+        // 5. Final fallback
+        extracted.ifBlank { "وجبة غير محددة" }
     }
 
     Card(
@@ -536,8 +564,8 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
             if (showDeleteDialog) {
                 AlertDialog(
                     onDismissRequest = { showDeleteDialog = false },
-                    title = { Text(text = "حذف الوصفة", fontFamily = Tajawal) },
-                    text = { Text("هل أنت متأكد من حذف هذه الوصفة؟", fontFamily = Tajawal) },
+                    title = { Text(text = "Delete Recipe", fontFamily = Poppins, fontWeight = FontWeight.Bold) },
+                    text = { Text("Are you sure you want to delete this recipe?", fontFamily = Poppins, fontWeight = FontWeight.Black) },
                     confirmButton = {
                         TextButton(
                             onClick = {
@@ -545,12 +573,12 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
                                 showDeleteDialog = false
                             }
                         ) {
-                            Text("حذف", color = Color.Red, fontFamily = Tajawal, fontWeight = FontWeight.Bold)
+                            Text("Delete", color = Color.Red, fontFamily = Poppins, fontWeight = FontWeight.Bold)
                         }
                     },
                     dismissButton = {
                         TextButton(onClick = { showDeleteDialog = false }) {
-                            Text("إلغاء", fontFamily = Tajawal)
+                            Text("Cancle", fontFamily = Poppins)
                         }
                     },
                     containerColor = Color.White,

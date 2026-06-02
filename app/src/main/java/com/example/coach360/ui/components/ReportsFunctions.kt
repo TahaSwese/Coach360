@@ -26,9 +26,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,15 +42,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -64,12 +64,13 @@ import kotlin.collections.component1
 import kotlin.collections.component2
 import kotlin.math.cos
 import kotlin.math.sin
+import androidx.core.graphics.toColorInt
 
 // ==========================
 // SECTION: REPORTS
 // ==========================
 @Composable
-fun ModernWeightLineChart(logs: List<DailyLogEntity>) {
+fun ModernWeightLineChart(logs: List<DailyLogEntity>, goalWeight: Double = 0.0) {
     // 1. Filter invalid zero weights and sort by date
     val validLogs = remember(logs) { logs.filter { it.weight > 0.1 }.sortedBy { it.date } }
 
@@ -79,35 +80,43 @@ fun ModernWeightLineChart(logs: List<DailyLogEntity>) {
         }
         return
     }
+
+    // SMART LOGIC: Determine if user is Bulking or Cutting
+    val startW = validLogs.first().weight
+    val isGainingGoal = goalWeight > startW && goalWeight > 0.1
+
     // 2. Prepare Min/Max for Scaling
     val weights = validLogs.map { it.weight.toFloat() }
     val maxWeight = (weights.maxOrNull() ?: 100f) + 2f // Padding top
     val minWeight = (weights.minOrNull() ?: 0f) - 2f   // Padding bottom
     val weightRange = (maxWeight - minWeight).coerceAtLeast(1f) // Avoid divide by zero
-    // 3. Animation State
+
+    // 3. Animation State (Restarts smoothly when data changes)
     val progress = remember { Animatable(0f) }
     LaunchedEffect(validLogs) {
-        progress.animateTo(1f, animationSpec = tween(1000))
+        progress.snapTo(0f) // Reset
+        progress.animateTo(1f, animationSpec = tween(1500, easing = androidx.compose.animation.core.FastOutSlowInEasing))
     }
+
     val chartHeight = 220.dp
     val primaryColor = Color(0xFF1976D2)
+    val successColor = Color(0xFF4CAF50) // Green
+    val failColor = Color(0xFFE53935)    // Red
+
     val gradientFill = Brush.verticalGradient(
         colors = listOf(primaryColor.copy(alpha = 0.3f), Color.Transparent)
     )
+
     Canvas(modifier = Modifier.fillMaxWidth().height(chartHeight)) {
         val width = size.width
         val height = size.height
         val paddingBottom = 40f // Space for Date Text
         val effectiveHeight = height - paddingBottom
-        // Draw Background Grid Lines (3 lines)
+
+        // --- Draw Background Grid Lines ---
         val gridSteps = 3
-        Paint().apply {
-            color = android.graphics.Color.LTGRAY
-            strokeWidth = 2f
-            isAntiAlias = true
-        }
         val textPaint = Paint().apply {
-            color = android.graphics.Color.GRAY
+            color = android.graphics.Color.DKGRAY
             textSize = 30f
             textAlign = Paint.Align.RIGHT
         }
@@ -115,24 +124,24 @@ fun ModernWeightLineChart(logs: List<DailyLogEntity>) {
             val ratio = i.toFloat() / gridSteps
             val y = effectiveHeight * ratio
             val wValue = maxWeight - (ratio * weightRange)
-            // Grid Line
             drawLine(
                 start = Offset(0f, y),
                 end = Offset(width, y),
-                color = Color.LightGray.copy(alpha = 0.5f),
+                color = Color.Gray.copy(alpha = 0.5f),
                 strokeWidth = 1.dp.toPx()
             )
-            // Y-Axis Text
             drawContext.canvas.nativeCanvas.drawText(
                 "${wValue.toInt()}", width - 10f, y - 5f, textPaint
             )
         }
+
         // --- THE GRAPH LOGIC ---
         if (validLogs.size == 1) {
             // Case A: Single Day Log (Draw a pulsed Point)
             val point = Offset(width / 2, effectiveHeight / 2)
-            drawCircle(primaryColor, radius = 8.dp.toPx() * progress.value, center = point)
-            drawCircle(Color.White, radius = 4.dp.toPx(), center = point)
+            drawCircle(primaryColor.copy(alpha = 0.2f), radius = 16.dp.toPx() * progress.value, center = point)
+            drawCircle(primaryColor, radius = 6.dp.toPx(), center = point)
+            drawCircle(Color.White, radius = 3.dp.toPx(), center = point)
 
             val textPaintCenter = Paint().apply {
                 color = android.graphics.Color.DKGRAY
@@ -142,81 +151,95 @@ fun ModernWeightLineChart(logs: List<DailyLogEntity>) {
             drawContext.canvas.nativeCanvas.drawText(
                 "${validLogs[0].weight} kg", point.x, point.y - 40f, textPaintCenter
             )
-            // Date Label for Single point
             drawContext.canvas.nativeCanvas.drawText(
                 formatDate(validLogs[0].date), point.x, height - 5f, textPaintCenter
             )
 
         } else {
             // Case B: Multiple Days (Draw Curved Line)
-
-            // Calculate coordinates
             val points = validLogs.mapIndexed { index, log ->
                 val x = (index.toFloat() / (validLogs.size - 1)) * width
-                // Invert Y because canvas 0 is top
                 val normalizedY = (log.weight.toFloat() - minWeight) / weightRange
                 val y = effectiveHeight - (normalizedY * effectiveHeight)
                 Offset(x, y)
             }
-            val strokePath = Path().apply {
-                moveTo(points.first().x, points.first().y)
 
-                // Logic for Smooth Cubic Bézier curves
+            // Build the full smooth path
+            val strokePath = androidx.compose.ui.graphics.Path().apply {
+                moveTo(points.first().x, points.first().y)
                 for (i in 0 until points.size - 1) {
                     val p0 = points[i]
                     val p1 = points[i + 1]
-                    // Control points calculation
                     val controlX1 = (p0.x + p1.x) / 2f
                     val controlX2 = (p0.x + p1.x) / 2f
-
                     cubicTo(controlX1, p0.y, controlX2, p1.y, p1.x, p1.y)
                 }
             }
-            // Create Fill Path (Close the loop at the bottom)
-            val fillPath = Path().apply {
+
+            // MAGIC: PathMeasure tracks the length of the line so we can draw it over time!
+            val pathMeasure = androidx.compose.ui.graphics.PathMeasure()
+            pathMeasure.setPath(strokePath, false)
+
+            val animatedPath = androidx.compose.ui.graphics.Path()
+            // This grabs a "slice" of the line based on the animation progress (0.0 to 1.0)
+            pathMeasure.getSegment(0f, pathMeasure.length * progress.value, animatedPath, true)
+
+            val fillPath = androidx.compose.ui.graphics.Path().apply {
                 addPath(strokePath)
                 lineTo(points.last().x, effectiveHeight)
                 lineTo(points.first().x, effectiveHeight)
                 close()
             }
-            // Draw Fill (With opacity animation)
+
+            // Draw Fill (Smoothly fading in)
+            drawPath(path = fillPath, brush = gradientFill, alpha = progress.value)
+
+            // Draw Line Stroke (Physically moving left to right, going up and down!)
             drawPath(
-                path = fillPath,
-                brush = gradientFill,
-                alpha = progress.value
-            )
-            // Draw Line Stroke
-            drawPath(
-                path = strokePath,
+                path = animatedPath,
                 color = primaryColor,
-                style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round),
-                alpha = progress.value
+                style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
             )
-            // Draw Dots on points
-            points.forEach { point ->
-                drawCircle(Color.White, radius = 4.dp.toPx(), center = point)
-                drawCircle(primaryColor, radius = 4.dp.toPx(), center = point, style = Stroke(2.dp.toPx()))
+
+            // Draw Smart Dots (They pop in as the line reaches them)
+            points.forEachIndexed { index, point ->
+                val dotProgress = (index.toFloat() / (validLogs.size - 1))
+                if (progress.value >= dotProgress) { // Only draw if the line has reached this dot!
+
+                    // SMART COLOR LOGIC
+                    var dotColor = primaryColor
+                    if (index > 0 && goalWeight > 0.1) {
+                        val diff = validLogs[index].weight - validLogs[index - 1].weight
+                        dotColor = when {
+                            diff == 0.0 -> primaryColor
+                            isGainingGoal && diff > 0 -> successColor // Bulking & Gained = Green
+                            isGainingGoal && diff < 0 -> failColor    // Bulking & Lost = Red
+                            !isGainingGoal && diff < 0 -> successColor// Cutting & Lost = Green
+                            !isGainingGoal && diff > 0 -> failColor   // Cutting & Gained = Red
+                            else -> primaryColor
+                        }
+                    }
+
+                    drawCircle(Color.White, radius = 5.dp.toPx(), center = point)
+                    drawCircle(dotColor, radius = 5.dp.toPx(), center = point, style = Stroke(2.dp.toPx()))
+                }
             }
-            // Draw X-Axis Dates (Start and End)
+
+            // Draw X-Axis Dates
             val textPaintDate = Paint().apply {
-                color = android.graphics.Color.GRAY
+                color = android.graphics.Color.BLACK
                 textSize = 30f
             }
-            // First Date
             textPaintDate.textAlign = Paint.Align.LEFT
-            drawContext.canvas.nativeCanvas.drawText(
-                formatDate(validLogs.first().date), 10f, height - 5f, textPaintDate
-            )
-            // Last Date
+            drawContext.canvas.nativeCanvas.drawText(formatDate(validLogs.first().date), 10f, height - 5f, textPaintDate)
+
             textPaintDate.textAlign = Paint.Align.RIGHT
-            drawContext.canvas.nativeCanvas.drawText(
-                formatDate(validLogs.last().date), width - 10f, height - 5f, textPaintDate
-            )
+            drawContext.canvas.nativeCanvas.drawText(formatDate(validLogs.last().date), width - 10f, height - 5f, textPaintDate)
         }
     }
 }
 @Composable
-fun ModernCalorieBarChart(logs: List<DailyLogEntity>) {
+fun ModernCalorieBarChart(logs: List<DailyLogEntity>, targetCalories: Int = 0) {
     // 1. Prepare Data (Sorted by date)
     val validLogs = remember(logs) { logs.sortedBy { it.date } }
 
@@ -227,17 +250,24 @@ fun ModernCalorieBarChart(logs: List<DailyLogEntity>) {
         return
     }
 
-    val maxCalories = (validLogs.maxOfOrNull { it.calories } ?: 2000).toFloat().coerceAtLeast(2000f)
+    // SMART SCALING: Ensure the chart is tall enough to show the Target Line AND the highest bar
+    val highestLog = validLogs.maxOfOrNull { it.calories } ?: 0
+    val maxScale = maxOf(highestLog, if (targetCalories > 0) targetCalories else 2000).toFloat() * 1.2f
+    val maxCalories = maxScale.coerceAtLeast(2000f)
+
+    // Animation restarts smoothly when changing tabs
     val progress = remember { Animatable(0f) }
     LaunchedEffect(validLogs) {
-        progress.animateTo(1f, animationSpec = tween(1000))
+        progress.snapTo(0f)
+        progress.animateTo(1f, animationSpec = tween(1000, easing = androidx.compose.animation.core.FastOutSlowInEasing))
     }
 
     val chartHeight = 220.dp
-    val primaryColor = Color(0xFF1976D2)
-    val barGradient = Brush.verticalGradient(
-        colors = listOf(primaryColor, primaryColor.copy(alpha = 0.5f))
-    )
+
+    // SMART COLORS
+    val normalGradient = Brush.verticalGradient(listOf(Color(0xFF1976D2), Color(0xFF1976D2).copy(alpha = 0.5f))) // Blue (Under limit)
+    val perfectGradient = Brush.verticalGradient(listOf(Color(0xFF4CAF50), Color(0xFF4CAF50).copy(alpha = 0.5f))) // Green (Hit target exactly)
+    val overGradient = Brush.verticalGradient(listOf(Color(0xFFE53935), Color(0xFFE53935).copy(alpha = 0.5f))) // Red (Over limit)
 
     Canvas(modifier = Modifier.fillMaxWidth().height(chartHeight)) {
         val width = size.width
@@ -248,7 +278,7 @@ fun ModernCalorieBarChart(logs: List<DailyLogEntity>) {
         // --- BACKGROUND GRID ---
         val gridSteps = 3
         val textPaintGrid = Paint().apply {
-            color = android.graphics.Color.GRAY
+            color = android.graphics.Color.DKGRAY
             textSize = 30f
             textAlign = Paint.Align.RIGHT
             isAntiAlias = true
@@ -261,7 +291,7 @@ fun ModernCalorieBarChart(logs: List<DailyLogEntity>) {
             drawLine(
                 start = Offset(0f, y),
                 end = Offset(width, y),
-                color = Color.LightGray.copy(alpha = 0.5f),
+                color = Color.DarkGray.copy(alpha = 0.3f),
                 strokeWidth = 1.dp.toPx()
             )
             if (i < gridSteps) {
@@ -269,6 +299,28 @@ fun ModernCalorieBarChart(logs: List<DailyLogEntity>) {
                     "${value.toInt()}", width - 10f, y - 5f, textPaintGrid
                 )
             }
+        }
+
+        // --- SMART TARGET DASHED LINE ---
+        if (targetCalories > 0) {
+            val targetY = effectiveHeight - ((targetCalories.toFloat() / maxCalories) * effectiveHeight)
+
+            drawLine(
+                color = Color.Black,
+                start = Offset(0f, targetY),
+                end = Offset(width, targetY),
+                strokeWidth = 2.dp.toPx(),
+                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(15f, 15f), 0f)
+            )
+
+            val targetTextPaint = Paint().apply {
+                color = "#376bb0".toColorInt()
+                textSize = 32f
+                isFakeBoldText = true
+                textAlign = Paint.Align.LEFT
+                isAntiAlias = true
+            }
+            drawContext.canvas.nativeCanvas.drawText("Target: $targetCalories", 10f, targetY - 24f, targetTextPaint)
         }
 
         // --- DRAW BARS ---
@@ -282,17 +334,28 @@ fun ModernCalorieBarChart(logs: List<DailyLogEntity>) {
         val startXOffset = (width - totalContentWidth) / 2f
 
         validLogs.forEachIndexed { index, log ->
-            val barHeightRaw = (log.calories / maxCalories) * effectiveHeight
+            val barHeightRaw = (log.calories.toFloat() / maxCalories) * effectiveHeight
             val barHeight = barHeightRaw * progress.value // Animate height
 
             val x = startXOffset + index * (computedBarWidth + spacing)
             val y = effectiveHeight - barHeight
 
+            // SMART COLOR LOGIC
+            val barBrush = if (targetCalories > 0) {
+                when {
+                    log.calories > targetCalories + 100 -> overGradient // Exceeded target by 100+ cals -> RED
+                    kotlin.math.abs(log.calories - targetCalories) <= 100 -> perfectGradient // Within 100 cals -> GREEN
+                    else -> normalGradient // Safely under target -> BLUE
+                }
+            } else {
+                normalGradient
+            }
+
             drawRoundRect(
-                brush = barGradient,
+                brush = barBrush,
                 topLeft = Offset(x, y),
-                size = Size(computedBarWidth, barHeight),
-                cornerRadius = CornerRadius(10f)
+                size = androidx.compose.ui.geometry.Size(computedBarWidth, barHeight),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(10f)
             )
 
             if (validLogs.size <= 7) {
@@ -308,28 +371,26 @@ fun ModernCalorieBarChart(logs: List<DailyLogEntity>) {
             }
         }
 
+        // --- DRAW X-AXIS DATES ---
         val textPaintDate = Paint().apply {
-            color = android.graphics.Color.GRAY
+            color = android.graphics.Color.BLACK
             textSize = 30f
             isAntiAlias = true
         }
         textPaintDate.textAlign = Paint.Align.LEFT
-        drawContext.canvas.nativeCanvas.drawText(
-            formatDate(validLogs.first().date), 0f, height - 5f, textPaintDate
-        )
+        drawContext.canvas.nativeCanvas.drawText(formatDate(validLogs.first().date), 0f, height - 5f, textPaintDate)
+
         textPaintDate.textAlign = Paint.Align.RIGHT
-        drawContext.canvas.nativeCanvas.drawText(
-            formatDate(validLogs.last().date), width, height - 5f, textPaintDate
-        )
+        drawContext.canvas.nativeCanvas.drawText(formatDate(validLogs.last().date), width, height - 5f, textPaintDate)
+
         if (validLogs.size > 2) {
             textPaintDate.textAlign = Paint.Align.CENTER
             val midIndex = validLogs.size / 2
-            drawContext.canvas.nativeCanvas.drawText(
-                formatDate(validLogs[midIndex].date), width / 2, height - 5f, textPaintDate
-            )
+            drawContext.canvas.nativeCanvas.drawText(formatDate(validLogs[midIndex].date), width / 2, height - 5f, textPaintDate)
         }
     }
 }
+
 @SuppressLint("DefaultLocale")
 @Composable
 fun SummaryStatsCalories(logs: List<DailyLogEntity>) {
@@ -348,25 +409,133 @@ fun SummaryStatsCalories(logs: List<DailyLogEntity>) {
 }
 @SuppressLint("DefaultLocale")
 @Composable
-fun SummaryStatsWeight(logs: List<DailyLogEntity>) {
+fun SummaryStatsWeight(logs: List<DailyLogEntity>, goalWeight: Double) {
     val weightLogs = logs.filter { it.weight > 0.1 }.sortedBy { it.date }
+
+    // 1. Compare the very FIRST weight to the CURRENT weight (Total Progress)
     val startW = weightLogs.firstOrNull()?.weight ?: 0.0
     val endW = weightLogs.lastOrNull()?.weight ?: 0.0
+
     val diff = if (weightLogs.isNotEmpty()) endW - startW else 0.0
 
-    val diffStr = if(diff > 0) "+${String.format("%.1f", diff)}" else String.format("%.1f", diff)
-    val diffColor = if (diff <= 0) Color(0xFF4CAF50) else Color(0xFFE53935)
+    // 2. Smart Formatting
+    val diffStr = when {
+        diff > 0 -> "+${String.format("%.1f", diff)} kg"
+        diff < 0 -> "${String.format("%.1f", diff)} kg"
+        else -> "0.0 kg"
+    }
+
+    // 3. Smart Colors (Adapts to Bulking vs Cutting)
+    val isGainingGoal = goalWeight > startW && goalWeight > 0.1
+    val diffColor = when {
+        diff == 0.0 -> Color.DarkGray
+        goalWeight < 0.1 -> if (diff < 0) Color(0xFF4CAF50) else Color(0xFFE53935)
+        isGainingGoal && diff > 0 -> Color(0xFF4CAF50)
+        isGainingGoal -> Color(0xFFE53935)
+        !isGainingGoal && diff < 0 -> Color(0xFF4CAF50)
+        else -> Color(0xFFE53935)
+    }
 
     Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp) {
         Row(modifier = Modifier.padding(20.dp).fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Weight Change", fontSize = 12.sp, color = Color.Gray, fontFamily = Poppins)
-                if (weightLogs.isEmpty()) {
-                    Text("--", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
+                if (weightLogs.size < 2) {
+                    Text("0.0 kg", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
                 } else {
-                    Text("$diffStr kg", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = diffColor)
+                    Text(diffStr, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = diffColor)
                 }
             }
+        }
+    }
+}
+
+@SuppressLint("DefaultLocale")
+@Composable
+fun GoalProgressTracker(logs: List<DailyLogEntity>, goalWeight: Double, currentWeight: Double) {
+    if (goalWeight < 0.1) return // Don't show if they haven't set a goal
+
+    val validLogs = logs.filter { it.weight > 0.1 }.sortedBy { it.date }
+    val startWeight = validLogs.firstOrNull()?.weight ?: currentWeight
+
+    // 1. Smartly determine goal direction (Bulking vs Cutting)
+    val isGaining = goalWeight > startWeight
+
+    val distanceRemaining = kotlin.math.abs(currentWeight - goalWeight)
+    val totalDistance = kotlin.math.abs(startWeight - goalWeight)
+
+    // 2. Check if surpassed/reached
+    val isReached = if (isGaining) currentWeight >= goalWeight else currentWeight <= goalWeight
+    val isSurpassed = if (isGaining) currentWeight > goalWeight else currentWeight < goalWeight
+
+    // 3. Calculate Progress Bar Math (0.0 to 1.0)
+    val progressPct = if (isReached) 1f else if (totalDistance > 0) {
+        ((totalDistance - distanceRemaining) / totalDistance).toFloat().coerceIn(0f, 1f)
+    } else 0f
+
+    // 4. Dynamic Smart Text
+    val statusTitle = when {
+        isSurpassed && distanceRemaining >= 0.5 -> "Goal Surpassed! 🏆"
+        isReached -> "Goal Reached! 🎉"
+        distanceRemaining <= 2.0 -> "Almost There 🔥"
+        progressPct >= 0.5f -> "On Track 🚀"
+        else -> "Keep Pushing 💪"
+    }
+
+    val subtitle = when {
+        isSurpassed && distanceRemaining >= 0.5 -> "You are ${String.format("%.1f", distanceRemaining)} kg past your target!"
+        isReached -> "You hit your target weight!"
+        else -> {
+            val verb = if (isGaining) "gain" else "lose"
+            "${String.format("%.1f", distanceRemaining)} kg left to $verb"
+        }
+    }
+
+    // 5. UI
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = Color.White,
+        shadowElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (isReached) Color(0xFFE8F5E9) else Color(0xFFFFF3E0)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Star,
+                        contentDescription = null,
+                        tint = if (isReached) Color(0xFF4CAF50) else Color(0xFFFF9800)
+                    )
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Column {
+                    Text(statusTitle, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Color.Black, fontFamily = Poppins)
+                    Text(subtitle, fontSize = 13.sp, color = Color.Black, fontFamily = Poppins)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // Progress Bar Header
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Start: ${String.format("%.1f", startWeight)} kg", fontSize = 12.sp, color = Color.Black, fontFamily = Poppins)
+                Text("Target: $goalWeight kg", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (isReached) Color(0xFF4CAF50) else Color(0xFF1976D2), fontFamily = Poppins)
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Animated Progress Bar
+            LinearProgressIndicator(
+                progress = { progressPct },
+                modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)),
+                color = if (isReached) Color(0xFF4CAF50) else Color(0xFF1976D2),
+                trackColor = Color(0xFFE3F2FD)
+            )
         }
     }
 }
@@ -497,6 +666,7 @@ fun MacroListRow(name: String, amount: Double, actualPct: Int, goalPct: String, 
 }
 @Composable
 fun FoodHistoryList(foods: List<FoodLogEntry>) {
+    val context = LocalContext.current
     val grouped = remember(foods) { foods.groupBy { it.date } }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -523,9 +693,13 @@ fun FoodHistoryList(foods: List<FoodLogEntry>) {
                                 // Removes the gray ripple block so it feels cleaner
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
-                                onClick = { isExpanded = !isExpanded
+                                onClick = {
+                                    isExpanded = !isExpanded
                                     if (isExpanded) ReportsUIState.collapsedDates.remove(date)
                                     else ReportsUIState.collapsedDates.add(date)
+
+                                    // Save the new state instantly!
+                                    ReportsUIState.save(context)
                                 }
                             ),
                         verticalAlignment = Alignment.CenterVertically,

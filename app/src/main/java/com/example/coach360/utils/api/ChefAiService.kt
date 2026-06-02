@@ -15,12 +15,24 @@ class ChefAiService(private val apiKey: String) {
     suspend fun analyzeFoodImage(imageBitmap: Bitmap, language: String): String? {
         return withContext(Dispatchers.IO) {
             val prompt = """
-                You are an expert Fitness Chef, And an expert Nutritionist.
-                Identify this food/ingredients.
-                Try to respond quickly.
-                CRITICAL INSTRUCTION: You MUST answer entirely in the $language language. Use correct terminology, use spaces between each Recipe if possible.
-                Provide: 1. The Food Name. 2. Estimated Calories/Macros. 3. Four Healthy Recipe Ideas/Variations  4.Use emojis if possible not everytime, and you must use an emoji after each header.
-            """.trimIndent()
+    You are an expert Fitness Chef and Nutritionist.
+    Carefully analyze ONLY what is visible in this exact image. Do not guess or hallucinate.
+    Look at the colors, textures, ingredients, and context before responding.
+    Try to respond quickly.
+    CRITICAL INSTRUCTION:
+     You MUST answer entirely in the $language language. Use correct terminology, use spaces between each Recipe if possible.
+                    
+    CRITICAL FORMATTING:
+    - The VERY FIRST LINE of your response MUST be the food name formatted EXACTLY like this example:
+      Name: Chicken Salad
+      (In Arabic: اسم الطعام: سلطة الدجاج)
+    - Do NOT use brackets, quotes, or any other symbols around the food name.
+    - Provide: 1. Estimated Calories/Macros. 2. Four Healthy Recipe Ideas/Variations.
+    - Take a good look at the food and before you tell me the Estimated Calories/Macros, under the food name, Tell me exactly what the dish in the picture contains. If this dish is popular in a particular country, mention it; if not, don't say the country.
+    - You must use an emoji after each header, and use some in the recipes too.
+    - But 1 line space between the four recipes, without putting lines (-) or anything like that
+    - Be concise. Do not write long paragraphs.
+""".trimIndent()
 
             val inputContent = content {
                 image(imageBitmap)

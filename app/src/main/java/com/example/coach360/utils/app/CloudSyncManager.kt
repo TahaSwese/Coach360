@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
+@Suppress("unused")
 object CloudSyncManager {
 
     @SuppressLint("StaticFieldLeak")
@@ -47,16 +48,17 @@ object CloudSyncManager {
                 sqlDb.execSQL("DELETE FROM favorite_exercises")
                 sqlDb.execSQL("UPDATE foods SET isFavorite = 0")
                 sqlDb.execSQL("DELETE FROM foods WHERE isCustom = 1")
-                sqlDb.execSQL("DELETE FROM progress_photos") // Prevents Gallery duplicates
+                sqlDb.execSQL("DELETE FROM progress_photos")
+                sqlDb.execSQL("DELETE FROM inbody_records")
 
                 // 3. FETCH EVERYTHING CONCURRENTLY (Lightning fast!)
-                val foodsDef = async { firestore.collection("Users").document(uid).collection("SavedFoods").get().await() }
-                val execsDef = async { firestore.collection("Users").document(uid).collection("FavoriteExercises").get().await() }
-                val dailyDef = async { firestore.collection("Users").document(uid).collection("DailyLogs").get().await() }
+                val foodsDef =   async { firestore.collection("Users").document(uid).collection("SavedFoods").get().await() }
+                val execsDef =   async { firestore.collection("Users").document(uid).collection("FavoriteExercises").get().await() }
+                val dailyDef =   async { firestore.collection("Users").document(uid).collection("DailyLogs").get().await() }
                 val foodLogDef = async { firestore.collection("Users").document(uid).collection("FoodLogs").get().await() }
-                val chefDef = async { firestore.collection("Users").document(uid).collection("ChefArchives").get().await() }
-                val photosDef = async { firestore.collection("Users").document(uid).collection("ProgressPhotos").get().await() }
-                val inbodyDef = async { firestore.collection("Users").document(uid).collection("InBodyRecords").get().await() }
+                val chefDef =    async { firestore.collection("Users").document(uid).collection("ChefArchives").get().await() }
+                val photosDef =  async { firestore.collection("Users").document(uid).collection("ProgressPhotos").get().await() }
+                val inbodyDef =  async { firestore.collection("Users").document(uid).collection("InBodyRecords").get().await() }
 
                 val foodsSnapshot = foodsDef.await()
                 val exercisesSnapshot = execsDef.await()

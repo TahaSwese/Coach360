@@ -14,6 +14,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import androidx.core.graphics.scale
+import kotlinx.coroutines.tasks.await
+
 
 class GalleryViewModel(application: Application) : AndroidViewModel(application) {
     private val dao = AppDatabase.getDatabase(application).galleryDao()
@@ -165,10 +167,14 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
             // --- 4. REAL-TIME CLOUD DELETION ---
             val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
             if (uid != null) {
-                val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
-                // Delete using both the new ID format and old fallback format just to be safe
-                db.collection("Users").document(uid).collection("ProgressPhotos").document("photo_${photo.timestamp}").delete()
-                db.collection("Users").document(uid).collection("ProgressPhotos").document("photo_${photo.timestamp}_${photo.id}").delete()
+                try {
+                    val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                    // .await() forces Firebase to register the deletion before the code continues!
+                    db.collection("Users").document(uid).collection("ProgressPhotos").document("photo_${photo.timestamp}").delete().await()
+                    db.collection("Users").document(uid).collection("ProgressPhotos").document("photo_${photo.timestamp}_${photo.id}").delete().await()
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
             }
         }
     }

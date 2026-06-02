@@ -363,7 +363,7 @@ fun InBodyScreenContent(onBack: () -> Unit) {
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         HorizontalDivider(modifier = Modifier.weight(1f), color = Color(0xFFE5E7EB))
-                        Text(" OR SELECT EXISTING ", color = Color.Gray, fontSize = 10.sp)
+                        Text(" OR SELECT IMAGE ", color = Color.Black, fontSize = 12.sp)
                         HorizontalDivider(modifier = Modifier.weight(1f), color = Color(0xFFE5E7EB))
                     }
                     Spacer(Modifier.height(16.dp))
@@ -376,7 +376,7 @@ fun InBodyScreenContent(onBack: () -> Unit) {
                                 model = record.filePath, contentDescription = null, contentScale = ContentScale.Crop,
                                 modifier = Modifier.aspectRatio(0.7f).clip(RoundedCornerShape(8.dp)).clickable {
                                     if (!isOnline(context)) {
-                                        failMessage.value = "No Internet Connection. Please check your Wi-Fi!"
+                                        failMessage.value = "No Internet Connection. Please check your Wi-Fi"
                                         return@clickable
                                     }
                                     // Save the path and open the language selector!
@@ -456,7 +456,7 @@ fun InBodyScreenContent(onBack: () -> Unit) {
                 viewModel.analyzeExisting(context, path, lang) { result ->
                     isAnalyzing = false
                     if (result == "NOT_INBODY") {
-                        failMessage.value = "This does not appear to be an InBody scan."
+                        failMessage.value = "This does not appear to be an InBody Paper."
                     } else if (result != null) {
                         reportText.value = result
                     } else {

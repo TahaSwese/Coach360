@@ -80,6 +80,7 @@ class SettingsActivity : BaseActivity() {
                                     sqliteDb.execSQL("DELETE FROM favorite_exercises")
                                     sqliteDb.execSQL("DELETE FROM chef_archives")
                                     sqliteDb.execSQL("DELETE FROM progress_photos")
+                                    sqliteDb.execSQL("DELETE FROM inbody_records")
                                     sqliteDb.execSQL("UPDATE foods SET isFavorite = 0")
                                     sqliteDb.execSQL("DELETE FROM foods WHERE isCustom = 1")
 

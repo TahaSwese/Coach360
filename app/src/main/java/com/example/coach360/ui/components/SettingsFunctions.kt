@@ -12,18 +12,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.FormatColorText
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
@@ -31,7 +33,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -51,18 +52,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.example.coach360.utils.app.FailDialog
 
 // ==========================
 // SECTION: Main Setting Screen
 // ==========================
-
-
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
@@ -94,7 +90,14 @@ fun SettingsScreen(
             Text("General", color = Color.Black, fontSize = 16.sp, fontFamily = Poppins, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 12.dp))
             SettingsItem("Notifications", "Reminders & Alerts", Icons.Default.Notifications, onNotificationClick)
             Spacer(modifier = Modifier.height(10.dp))
-            SettingsItem("Languages", "Change App Display Language", Icons.Default.FormatColorText, onClick = { Toast.makeText(context, "Arabic coming soon!", Toast.LENGTH_SHORT).show() })
+            SettingsItem("Languages", "Change App  Language", Icons.Default.FormatColorText,
+                onClick = { Toast.makeText(context, "Arabic coming soon!", Toast.LENGTH_SHORT).show() })
+            Spacer(modifier = Modifier.height(10.dp))
+            SettingsItem("Theme", "Change App Theme", Icons.Default.DarkMode,
+                onClick = { Toast.makeText(context, "Dark Mode coming soon!", Toast.LENGTH_SHORT).show() })
+            Spacer(modifier = Modifier.height(10.dp))
+            SettingsItem("About", "About The App", Icons.Default.DarkMode,
+                onClick = { /*Place Your About here*/})
 
             Spacer(modifier = Modifier.height(32.dp))
 
@@ -203,206 +206,92 @@ fun isInternetAvailable(context: Context): Boolean {
 // ==========================
 
 @Composable
-fun SectionHeader(title: String) {
+fun ProfileSectionHeader(title: String) {
     Text(
-        text = title,
-        color = Color.Gray,
-        fontSize = 13.sp,
+        text = title.uppercase(),
+        color = Color(0xFF64748B), // Slate gray from the image
+        fontSize = 12.sp,
         fontWeight = FontWeight.Bold,
         fontFamily = Poppins,
-        modifier = Modifier.padding(bottom = 12.dp, start = 4.dp)
+        modifier = Modifier.padding(bottom = 8.dp, start = 4.dp, top = 8.dp)
     )
 }
+
 @Composable
-fun ModernInputField(
-    value: String,
-    onValueChange: (String) -> Unit,
+fun ProfileListItem(
     label: String,
-    icon: ImageVector
+    value: String,
+    icon: ImageVector,
+    iconColor: Color,
+    iconBgColor: Color,
+    isEditableText: Boolean = false,
+    onValueChange: (String) -> Unit = {},
+    onClick: (() -> Unit)? = null
 ) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = Color.White,
-        shadowElevation = 2.dp,
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .height(60.dp)
+            .clickable(enabled = onClick != null) { onClick?.invoke() }
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 16.dp)
+        // Colored Icon Box
+        Box(
+            modifier = Modifier.size(44.dp).clip(CircleShape).background(iconBgColor),
+            contentAlignment = Alignment.Center
         ) {
-            Icon(icon, null, tint = Color.LightGray, modifier = Modifier.size(22.dp))
-            Spacer(modifier = Modifier.width(12.dp))
-            Box(modifier = Modifier.weight(1f)) {
-                if (value.isEmpty()) {
-                    Text(label, color = Color.LightGray, fontSize = 16.sp, fontFamily = Poppins)
-                }
+            Icon(icon, null, tint = iconColor, modifier = Modifier.size(22.dp))
+        }
+
+        Spacer(modifier = Modifier.width(16.dp))
+
+        // Text Content
+        Column(modifier = Modifier.weight(1f)) {
+            Text(label, fontSize = 12.sp, color = Color(0xFF64748B), fontFamily = Poppins)
+
+            if (isEditableText) {
                 BasicTextField(
                     value = value,
                     onValueChange = onValueChange,
-                    textStyle = TextStyle(
-                        fontFamily = Poppins,
-                        fontSize = 16.sp,
-                        color = Color.Black,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                    cursorBrush = SolidColor(Color(0xFF1976D2)),
-                    singleLine = true
+                    textStyle = TextStyle(fontFamily = Poppins, fontSize = 15.sp, color = Color(0xFF0F172A), fontWeight = FontWeight.SemiBold),
+                    singleLine = true,
+                    cursorBrush = SolidColor(Color(0xFF2563EB))
                 )
+            } else {
+                Text(value.ifEmpty { "Select..." }, fontSize = 15.sp, fontFamily = Poppins, fontWeight = FontWeight.SemiBold, color = Color(0xFF0F172A))
             }
+        }
+
+        if (onClick != null) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color(0xFFCBD5E1), modifier = Modifier.size(20.dp))
         }
     }
 }
+
 @Composable
-fun StatInputCard(
-    value: String,
-    onValueChange: (String) -> Unit,
+fun ProfileStatCard(
     label: String,
+    value: String,
     unit: String,
-    modifier: Modifier = Modifier
+    unitColor: Color,
+    onClick: () -> Unit
 ) {
     Surface(
+        onClick = onClick,
         shape = RoundedCornerShape(20.dp),
         color = Color.White,
-        shadowElevation = 2.dp,
-        modifier = modifier.height(100.dp)
+        shadowElevation = 1.dp,
+        modifier = Modifier.aspectRatio(0.9f) // Makes them perfectly squarish like the image
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(8.dp)
+            modifier = Modifier.fillMaxSize()
         ) {
-            Text(label, fontSize = 12.sp, color = Color.Gray, fontFamily = Poppins)
-
-            BasicTextField(
-                value = value,
-                onValueChange = { if (it.all { c -> c.isDigit() || c == '.' }) onValueChange(it) },
-                textStyle = TextStyle(
-                    fontFamily = Poppins,
-                    fontSize = 22.sp,
-                    color = Color.Black,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
-                ),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true,
-                modifier = Modifier.width(60.dp),
-                cursorBrush = SolidColor(Color(0xFF1976D2))
-            )
-            Text(
-                unit,
-                fontSize = 12.sp,
-                color = Color(0xFF1976D2),
-                fontWeight = FontWeight.Bold,
-                fontFamily = Poppins
-            )
-        }
-    }
-}
-@Composable
-fun ModernSelector(
-    label: String,
-    value: String,
-    icon: ImageVector,
-    onClick: () -> Unit
-) {
-    ModernSelectorLayout(label, value, onClick) {
-        Icon(icon, null, tint = Color(0xFF1976D2), modifier = Modifier.size(20.dp))
-    }
-}
-@Composable
-private fun ModernSelectorLayout(
-    label: String,
-    value: String,
-    onClick: () -> Unit,
-    iconContent: @Composable () -> Unit
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = Color.White,
-        shadowElevation = 2.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(65.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 16.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFFF0F4F8)),
-                contentAlignment = Alignment.Center
-            ) {
-                iconContent()
-            }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(label, fontSize = 12.sp, color = Color.Gray, fontFamily = Poppins)
-                Text(
-                    text = value.ifEmpty { "Select..." },
-                    fontSize = 15.sp,
-                    fontFamily = Poppins,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.Black
-                )
-            }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color.LightGray)
-        }
-    }
-}
-@Composable
-fun SimpleSelectionDialog(
-    title: String,
-    options: List<String>,
-    onSelect: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = Color.White,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(24.dp)) {
-                Text(
-                    title,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = Poppins,
-                    modifier = Modifier.padding(bottom = 16.dp)
-                )
-                options.forEach { option ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onSelect(option) }
-                            .padding(vertical = 14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            option,
-                            fontSize = 16.sp,
-                            fontFamily = Poppins,
-                            color = Color(0xFF333333)
-                        )
-                        Icon(
-                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            null,
-                            tint = Color.LightGray,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    HorizontalDivider(color = Color(0xFFF0F0F0))
-                }
-            }
+            Text(label, fontSize = 12.sp, color = Color(0xFF64748B), fontFamily = Poppins)
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(value, fontSize = 24.sp, color = Color(0xFF0F172A), fontWeight = FontWeight.ExtraBold, fontFamily = Poppins)
+            Text(unit, fontSize = 12.sp, color = unitColor, fontWeight = FontWeight.Medium, fontFamily = Poppins)
         }
     }
 }

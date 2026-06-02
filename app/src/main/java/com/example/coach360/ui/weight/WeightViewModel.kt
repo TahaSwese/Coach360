@@ -86,21 +86,24 @@ class WeightViewModel(
             }
 
             val user = _userState.value
+            val oldWeight = user.weight
             val targetWeight = user.goalWeight
-            val goalType = user.goal
             var isGoalReached = false
 
-            if (targetWeight > 0.1 && newWeight > 0.1) {
-                if (goalType.contains("Lose", ignoreCase = true)) {
-                    if (newWeight <= targetWeight) isGoalReached = true
-                } else if (goalType.contains("Bulk", ignoreCase = true)) {
+            // Ensure we have valid weights before calculating
+            if (targetWeight > 0.1 && newWeight > 0.1 && oldWeight > 0.1) {
+
+                // Scenario 1: They are gaining weight (Bulk)
+                if (oldWeight < targetWeight) {
                     if (newWeight >= targetWeight) isGoalReached = true
-                } else {
-                    if (kotlin.math.abs(newWeight - targetWeight) <= 0.2) isGoalReached = true
                 }
+                // Scenario 2: They are losing weight (Cut)
+                else if (oldWeight > targetWeight) {
+                    if (newWeight <= targetWeight) isGoalReached = true
+                }
+
             }
             if (isGoalReached) _uiEvent.send(WeightUiEvent.ShowCelebration)
-            _uiEvent.send(WeightUiEvent.ShowToast("Weight updated"))
         }
     }
 }
