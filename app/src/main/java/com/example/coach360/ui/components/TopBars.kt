@@ -152,7 +152,7 @@ fun ChatListTopBar(
                     Icon(
                         Icons.Default.PersonSearch,
                         contentDescription = "Find Users",
-                        tint = Color.Black,
+                        tint = Color(0xFF007BFF),
                         modifier = Modifier.size(32.dp)
                     )
                 }

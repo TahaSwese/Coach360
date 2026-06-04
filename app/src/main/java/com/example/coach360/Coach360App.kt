@@ -6,6 +6,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.cloudinary.android.MediaManager
+import com.example.coach360.theme.ThemeManager
 import com.example.coach360.utils.app.SessionManager
 import com.example.coach360.utils.app.UserStore
 import com.google.firebase.auth.FirebaseAuth
@@ -24,6 +25,9 @@ class Coach360App : Application(), LifecycleEventObserver {
 
     override fun onCreate() {
         super.onCreate()
+
+        // INITIALIZE THEME MODE
+        ThemeManager.init(this)
 
         // INITIALIZE CLOUDINARY
         try {

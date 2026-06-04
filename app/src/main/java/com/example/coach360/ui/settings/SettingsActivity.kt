@@ -106,10 +106,14 @@ class SettingsActivity : BaseActivity() {
                                             this@SettingsActivity,
                                             AuthActivity::class.java
                                         )
-                                        intent.flags =
-                                            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                                        startActivity(intent)
-                                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+                                        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+
+                                        val options = android.app.ActivityOptions.makeCustomAnimation(
+                                            this@SettingsActivity,
+                                            R.anim.fade_in,
+                                            R.anim.fade_out
+                                        )
+                                        startActivity(intent, options.toBundle())
                                         finish()
                                     }
                                 } catch (_: Exception) {

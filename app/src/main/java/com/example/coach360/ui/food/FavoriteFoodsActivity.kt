@@ -2,6 +2,7 @@ package com.example.coach360.ui.food
 
 import android.os.Bundle
 import androidx.activity.compose.setContent
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,22 +24,23 @@ class FavoriteFoodsActivity : BaseActivity() {
         val factory = FoodViewModelFactory(database.foodDao(), userStore)
 
         setContent {
-            val viewModel: FoodViewModel = viewModel(factory = factory)
+            MaterialTheme {
+                val viewModel: FoodViewModel = viewModel(factory = factory)
 
-            // 1. Collect all favorites from the DB
-            val allFavorites by viewModel.favoriteFoods.collectAsState()
+                // 1. Collect all favorites from the DB
+                val allFavorites by viewModel.favoriteFoods.collectAsState()
 
-            // 2. Create a State for the Filter Query
-            var localSearchQuery by remember { mutableStateOf("") }
+                // 2. Create a State for the Filter Query
+                var localSearchQuery by remember { mutableStateOf("") }
 
-            // 3. Logic: If query is empty, show all. If not, filter by name.
-            val displayedList = if (localSearchQuery.isBlank()) {
-                allFavorites
-            } else {
-                allFavorites.filter {
-                    it.name.contains(localSearchQuery, ignoreCase = true)
+                // 3. Logic: If query is empty, show all. If not, filter by name.
+                val displayedList = if (localSearchQuery.isBlank()) {
+                    allFavorites
+                } else {
+                    allFavorites.filter {
+                        it.name.contains(localSearchQuery, ignoreCase = true)
+                    }
                 }
-            }
                 FoodSearchScreenLayout(
                     screenTitle = "Favorites",
                     foodList = displayedList,
@@ -57,6 +59,7 @@ class FavoriteFoodsActivity : BaseActivity() {
                     onDeleteFood = { _ -> },
                     onRestoreDefaults = { }
                 )
+            }
         }
     }
 }

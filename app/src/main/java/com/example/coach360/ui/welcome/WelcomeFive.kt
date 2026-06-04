@@ -36,6 +36,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+@Suppress("DEPRECATION")
 
 class WelcomeFive : BaseActivity() {
 
@@ -163,7 +164,7 @@ fun WelcomeFiveScreen(
                         fontWeight = FontWeight.Bold,
                         fontSize = 24.sp,
                         textAlign = TextAlign.Center,
-                        color = Color(0xFF1976D2)
+                        color = Color(0xFF00BFA5)
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))

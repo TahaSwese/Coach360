@@ -27,6 +27,8 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.FormatColorText
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.AlertDialog
@@ -39,6 +41,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +57,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.coach360.theme.ThemeManager
 import com.example.coach360.utils.app.FailDialog
 
 // ==========================
@@ -70,6 +74,8 @@ fun SettingsScreen(
     val showSignOutDialog = remember { mutableStateOf(false) }
     val showNoInternetDialog = remember { mutableStateOf(false) }
     var isSigningOut by remember { mutableStateOf(false) }
+    val isDark by ThemeManager.isDarkMode.collectAsState()
+
 
     Scaffold(
         topBar = {
@@ -90,13 +96,16 @@ fun SettingsScreen(
             Text("General", color = Color.Black, fontSize = 16.sp, fontFamily = Poppins, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 12.dp))
             SettingsItem("Notifications", "Reminders & Alerts", Icons.Default.Notifications, onNotificationClick)
             Spacer(modifier = Modifier.height(10.dp))
+
             SettingsItem("Languages", "Change App  Language", Icons.Default.FormatColorText,
                 onClick = { Toast.makeText(context, "Arabic coming soon!", Toast.LENGTH_SHORT).show() })
+
             Spacer(modifier = Modifier.height(10.dp))
-            SettingsItem("Theme", "Change App Theme", Icons.Default.DarkMode,
-                onClick = { Toast.makeText(context, "Dark Mode coming soon!", Toast.LENGTH_SHORT).show() })
+            SettingsItem(title = "Theme", subtitle = if (isDark) "Switch to Light Mode" else "Switch to Dark Mode", icon = if (isDark) Icons.Default.LightMode else Icons.Default.DarkMode,
+                onClick = { ThemeManager.toggleTheme(context) })
+
             Spacer(modifier = Modifier.height(10.dp))
-            SettingsItem("About", "About The App", Icons.Default.DarkMode,
+            SettingsItem("About", "About The App", Icons.Default.Info,
                 onClick = { /*Place Your About here*/})
 
             Spacer(modifier = Modifier.height(32.dp))

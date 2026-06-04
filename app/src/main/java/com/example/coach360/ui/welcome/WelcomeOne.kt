@@ -46,7 +46,7 @@ class WelcomeOne : BaseActivity() {
         }
 
         onBackPressedDispatcher.addCallback(this) {
-            //showLeaveConfirmationDialog()
+            showLeaveConfirmationDialog()
         }
     }
 

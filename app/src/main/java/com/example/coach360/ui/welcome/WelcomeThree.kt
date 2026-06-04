@@ -30,6 +30,7 @@ import com.example.coach360.ui.components.*
 import com.example.coach360.utils.app.UserStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+@Suppress("DEPRECATION")
 
 class WelcomeThree : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -132,7 +133,7 @@ fun WelcomeThreeScreen(
                 fontWeight = FontWeight.Bold,
                 fontSize = 24.sp,
                 textAlign = TextAlign.Center,
-                color = Color(0xFF1976D2),
+                color = Color(0xFF00BFA5),
                 modifier = Modifier.padding(bottom = 32.dp)
             )
         }

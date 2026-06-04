@@ -104,6 +104,8 @@ dependencies {
     implementation(libs.material)
     implementation(libs.material3)
     implementation(libs.openlocationcode)
+    //noinspection LoginCredentials
+    implementation(libs.play.services.auth)
     implementation(libs.play.services.location)
     implementation(libs.sceneview)
 

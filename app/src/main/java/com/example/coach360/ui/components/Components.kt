@@ -68,7 +68,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -77,7 +76,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color.Companion.Blue
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -636,13 +634,49 @@ fun UnitSystemSelectionDialog(
     onDismiss: () -> Unit
 ) {
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(16.dp), color = Color.White) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(text = title, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                Spacer(modifier = Modifier.height(8.dp))
-                options.forEach { option ->
-                    TextButton(onClick = { onOptionSelected(option) }) {
-                        Text(text = option, fontSize = 18.sp, color = Blue, textAlign = TextAlign.Center)
+        Surface(
+            shape = RoundedCornerShape(28.dp),   // matches NumberPickerDialog
+            color = Color.White,
+            tonalElevation = 8.dp
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(24.dp)
+            ) {
+                // ── Title ── same style as NumberPickerDialog
+                Text(
+                    text = title,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 22.sp,
+                    color = Color.Black,
+                    fontFamily = Poppins
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // ── Options ── styled like the highlight-selector row
+                options.forEachIndexed { index, option ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFFF0F4FF))
+                            .clickable { onOptionSelected(option) }, // logic unchanged
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = option,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = BluePrimary,
+                            fontFamily = Poppins
+                        )
+                    }
+
+                    // gap between options, but not after the last one
+                    if (index < options.lastIndex) {
+                        Spacer(modifier = Modifier.height(12.dp))
                     }
                 }
             }

@@ -98,7 +98,7 @@ fun SuccessDialog(message: String, onDismiss: () -> Unit) {
 @Composable
 fun FailDialog(message: String, onDismiss: () -> Unit) {
     LaunchedEffect(Unit) {
-        delay(5000) // Stays slightly longer so the user can read the error
+        delay(3000) // Stays slightly longer so the user can read the error
         onDismiss()
     }
     Dialog(onDismissRequest = onDismiss) {
@@ -133,15 +133,7 @@ fun FailDialog(message: String, onDismiss: () -> Unit) {
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(24.dp))
-                Text(
-                    "Oops!",
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.Black,
-                    fontFamily = Poppins
-                )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     message,
                     textAlign = TextAlign.Center,

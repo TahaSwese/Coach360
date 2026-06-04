@@ -89,22 +89,27 @@ class ChatScreen : BaseActivity() {
                 var currentUserName by remember { mutableStateOf("User") }
                 var currentUserImage by remember { mutableStateOf("") }
                 var isCoach by remember { mutableStateOf(false) }
+                var isLoading by remember { mutableStateOf(true) }
 
                 LaunchedEffect(Unit) {
                     val data = userStore.userFlow.first()
                     currentUserName = data.username
                     currentUserImage = data.profileImageUri
                     isCoach = data.role == "coach"
+                    isLoading = false
                 }
 
-                MainChatScreen(
-                    currentUserName = currentUserName,
-                    currentUserImage = currentUserImage,
+                // If loading, show a blank background to prevent flickering!
+                if (isLoading) {
+                    Box(modifier = Modifier.fillMaxSize().background(Color(0xFFF8F9FA)))
+                } else {
+                    MainChatScreen(
+                        currentUserName = currentUserName,
+                        currentUserImage = currentUserImage,
                         isCoach = isCoach,
                         onBackClick = {
-                            val intent = Intent(this, MainActivity::class.java)
-                            intent.flags =
-                                Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                            val intent = Intent(this@ChatScreen, MainActivity::class.java)
+                            intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                             startActivity(intent)
                             overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                             finish()
@@ -117,6 +122,7 @@ class ChatScreen : BaseActivity() {
                 }
             }
         }
+    }
     private fun <T> nav(clazz: Class<T>) {
         val intent = Intent(this, clazz)
         intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -275,7 +281,7 @@ fun MainChatScreen(
                                 // Using standard Material Icons that are guaranteed not to crash
                                 Icon(Icons.Default.PeopleOutline, null, tint = if (showFindCoaches) Color.White else Color.Gray, modifier = Modifier.size(22.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text("Find Coaches", fontFamily = Poppins, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = if (showFindCoaches) Color.White else Color.Gray)
+                                Text("Find Coaches", fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = if (showFindCoaches) Color.White else Color.Gray)
                             }
                         }
                     }

@@ -1,6 +1,6 @@
+@file:Suppress("DEPRECATION")
 package com.example.coach360.ui.components
 
-import android.app.Activity
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -60,6 +60,34 @@ import com.example.coach360.R
 import com.example.coach360.ui.auth.AuthState
 import com.example.coach360.ui.auth.AuthViewModel
 import com.google.firebase.auth.FirebaseAuth
+import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.LockReset
+import androidx.compose.material3.*
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.input.VisualTransformation
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.common.api.ApiException
+import androidx.core.content.edit
+import com.example.coach360.utils.app.FailDialog
+
+enum class AuthMode { LOGIN, SIGNUP, FORGOT_PASSWORD }
 
 // ==========================
 // SECTION: LOGIN ACTIVITES - AUTH SCREEN
@@ -209,18 +237,23 @@ fun RoleSetupScreen(onSetupComplete: (String, String) -> Unit) {
 
     // Form States
     var role by remember { mutableStateOf("user") }
-    var name by remember { mutableStateOf("") }
+
+    // We pre-fill it with their Google name if it exists, but they MUST confirm or type a new one!
+    var name by remember { mutableStateOf(currentUser?.displayName ?: "") }
+
+    // Email stays hidden/automatic because Firebase handles it securely
+    val email = currentUser?.email ?: ""
 
     // Coach specific states
     var specialty by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf(currentUser?.email ?: "") }
     var phone by remember { mutableStateOf(currentUser?.phoneNumber ?: "") }
     var experience by remember { mutableStateOf("") }
+    val showExperienceDialog = remember { mutableStateOf(false) }
     var bio by remember { mutableStateOf("") }
 
-    // Validation
-    val isUserValid = name.isNotBlank() && email.isNotBlank()
-    val isCoachValid = name.isNotBlank() && email.isNotBlank() && specialty.isNotBlank() && phone.isNotBlank() && experience.isNotBlank()
+    // Validation (Now Name is strictly required for EVERYONE!)
+    val isUserValid = name.isNotBlank()
+    val isCoachValid = name.isNotBlank() && specialty.isNotBlank() && phone.isNotBlank() && experience.isNotBlank()
     val isValid = if (role == "coach") isCoachValid else isUserValid
 
     Column(
@@ -231,17 +264,17 @@ fun RoleSetupScreen(onSetupComplete: (String, String) -> Unit) {
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(32.dp))
 
-        Text("Complete Your Profile", fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = Color(0xFF1976D2))
+        Text("Complete Your Profile", fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = Color(0xFF00BFA5))
         Spacer(modifier = Modifier.height(8.dp))
-        Text("How will you be using Coach 360?", fontFamily = Poppins, color = Color.Black, fontSize = 14.sp)
+        Text("How will you be using the app?", fontFamily = Poppins, color = Color.Gray, fontSize = 14.sp)
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(32.dp))
 
         // Role Selection
         SelectionCard(
-            title = "User",
+            title = "Standard User",
             icon = painterResource(id = R.drawable.user),
             isSelected = role == "user",
             onSelect = { role = "user" }
@@ -254,27 +287,21 @@ fun RoleSetupScreen(onSetupComplete: (String, String) -> Unit) {
             onSelect = { role = "coach" }
         )
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(24.dp))
+        HorizontalDivider(color = Color(0xFFF3F4F6))
+        Spacer(modifier = Modifier.height(24.dp))
 
-        // Common Field: Name
+        // Username Field (Required for everyone!)
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
-            label = { Text("Full Name", fontFamily = Poppins) },
+            label = { Text("Choose a Username", fontFamily = Poppins) },
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
-            singleLine = true
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Common Field: Email
-        OutlinedTextField(
-            value = email,
-            onValueChange = { email = it },
-            label = { Text("Email Address", fontFamily = Poppins) },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Color(0xFF00BFA5),
+                focusedLabelColor = Color(0xFF00BFA5)
+            ),
             singleLine = true
         )
 
@@ -286,45 +313,85 @@ fun RoleSetupScreen(onSetupComplete: (String, String) -> Unit) {
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Spacer(modifier = Modifier.height(16.dp))
-                OutlinedTextField(value = specialty, onValueChange = { specialty = it }, label = { Text("Specialty (e.g. Nutritionist)") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), singleLine = true)
+                OutlinedTextField(value = specialty, onValueChange = { specialty = it }, label = { Text("Specialty", fontFamily = Poppins) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), singleLine = true)
 
                 Spacer(modifier = Modifier.height(16.dp))
-                OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("Public Phone Number") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), singleLine = true)
+                OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("Phone Number", fontFamily = Poppins) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), singleLine = true)
 
                 Spacer(modifier = Modifier.height(16.dp))
-                OutlinedTextField(value = experience, onValueChange = { experience = it }, label = { Text("Years of Experience (e.g. 5 Years)") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), singleLine = true)
-
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = if (experience.isNotEmpty()) "$experience Years" else "",
+                        onValueChange = { },
+                        label = { Text("Years of Experience", fontFamily = Poppins) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        readOnly = true, // Stops the keyboard from opening
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Color(0xFF00BFA5),
+                            focusedLabelColor = Color(0xFF00BFA5)
+                        ),
+                        singleLine = true
+                    )
+                    // Invisible overlay to catch the click
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .background(Color.Transparent)
+                            .clickable { showExperienceDialog.value = true }
+                    )
+                }
                 Spacer(modifier = Modifier.height(16.dp))
-                OutlinedTextField(value = bio, onValueChange = { bio = it }, label = { Text("Bio / About you (Optional)") }, modifier = Modifier.fillMaxWidth().height(100.dp), shape = RoundedCornerShape(12.dp), maxLines = 4)
+                OutlinedTextField(value = bio, onValueChange = { bio = it }, label = { Text("Bio / About you (Optional)", fontFamily = Poppins) }, modifier = Modifier.fillMaxWidth().height(100.dp), shape = RoundedCornerShape(12.dp), maxLines = 4)
             }
         }
 
+        Spacer(modifier = Modifier.weight(1f))
         Spacer(modifier = Modifier.height(32.dp))
 
         if (authState is AuthState.Loading) {
-            CircularProgressIndicator(color = Color(0xFF1976D2))
+            CircularProgressIndicator(color = Color(0xFF00BFA5))
         } else {
-            PrimaryButton(
-                text = "Save & Continue",
-                isEnabled = isValid,
+            // Save Button
+            Button(
                 onClick = {
                     viewModel.saveUserProfile(
-                        name = name.trim(),
+                        name = name.trim(), // Passes whatever they typed!
                         role = role,
                         specialty = if (role == "coach") specialty.trim() else "",
-                        email = email.trim(),
+                        email = email,
                         phone = if (role == "coach") phone.trim() else "",
                         experience = if (role == "coach") experience.trim() else "",
                         bio = if (role == "coach") bio.trim() else "",
                         onSuccess = { onSetupComplete(name.trim(), role) }
                     )
-                }
-            )
+                },
+                enabled = isValid,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00BFA5))
+            ) {
+                Text(if (role == "user") "Continue" else "Save & Continue", fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = Poppins, color = Color.White)
+            }
         }
         Spacer(modifier = Modifier.height(24.dp))
     }
+    if (showExperienceDialog.value) {
+        NumberPickerDialog(
+            title = "Years of Experience",
+            isDecimal = false,
+            minValue = 1.0,
+            maxValue = 50.0,
+            currentValue = experience.toDoubleOrNull() ?: 5.0,
+            suffix = "yrs",
+            onDismiss = { showExperienceDialog.value = false },
+            onConfirm = {
+                experience = it.toInt().toString()
+                showExperienceDialog.value = false
+            }
+        )
+    }
 }
-
 
 @Composable
 fun AuthScreen(
@@ -334,24 +401,72 @@ fun AuthScreen(
     val viewModel: AuthViewModel = viewModel()
     val authState by viewModel.authState.collectAsState()
     val context = LocalContext.current
-    val activity = context as Activity // Needed for Phone Auth
 
-    // State Variables
-    var isLoginMode by remember { mutableStateOf(true) }
-    var usePhoneAuth by remember { mutableStateOf(false) } // Toggle Email vs Phone
+    // Preferences for "Remember Me"
+    val prefs = context.getSharedPreferences("AuthPrefs", Context.MODE_PRIVATE)
 
-    // Input States
-    var email by remember { mutableStateOf("") }
+    // States (Removed 'name' since it's handled in RoleSetup!)
+    var mode by remember { mutableStateOf(AuthMode.LOGIN) }
+    var email by remember { mutableStateOf(prefs.getString("savedEmail", "") ?: "") }
     var password by remember { mutableStateOf("") }
-    var phone by remember { mutableStateOf("+218") } // Personalized for Libya!
-    var otpCode by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
+    var rememberMe by remember { mutableStateOf(prefs.getBoolean("rememberMe", false)) }
 
+    // --- ERROR STATES ---
+    var emailError by remember { mutableStateOf(false) }
+    var passwordError by remember { mutableStateOf(false) }
+    val failMessage = remember { mutableStateOf<String?>(null) }
+
+    // Theme Colors (Matching the Image)
+    val primaryGreen = Color(0xFF0091EA)
+    val darkGreen = Color(0xFF00B8D4)
+    val fieldBg = Color(0xFFF4F4F5)
+
+    // --- GOOGLE SIGN IN LAUNCHER ---
+    val googleSignInLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+        try {
+            val account = task.getResult(ApiException::class.java)
+            account?.idToken?.let { viewModel.signWithGoogle(it) }
+        } catch (_: Exception) {
+            Toast.makeText(context, "Google Sign-In Cancelled", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun launchGoogleSignIn() {
+        // REPLACE WITH YOUR WEB CLIENT ID FROM FIREBASE CONSOLE!
+        val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+            .requestIdToken("422101836227-seh69je38i3hcv86hh9dbei29tnmu2ht.apps.googleusercontent.com")
+            .requestEmail()
+            .build()
+        val googleSignInClient = GoogleSignIn.getClient(context, gso)
+        googleSignInLauncher.launch(googleSignInClient.signInIntent)
+    }
+
+    // --- AUTH STATE LISTENER ---
     LaunchedEffect(authState) {
         when (authState) {
             is AuthState.Authenticated -> onNavigateToMain()
             is AuthState.NeedsProfileSetup -> onNavigateToProfileSetup()
+            is AuthState.PasswordResetSent -> {
+                Toast.makeText(context, "Reset link sent to your email!", Toast.LENGTH_LONG).show()
+                mode = AuthMode.LOGIN
+                viewModel.resetState()
+            }
             is AuthState.Error -> {
-                Toast.makeText(context, (authState as AuthState.Error).message, Toast.LENGTH_LONG).show()
+                // Translate Firebase errors into messages
+                val rawError = (authState as AuthState.Error).message.lowercase()
+                failMessage.value = when {
+                    // 1. Most specific errors
+                    rawError.contains("already in use") || rawError.contains("collision") -> "This account already exists"
+                    rawError.contains("weak") || rawError.contains("6 characters") -> "Password must be at least 6 characters long."
+                    rawError.contains("format") || rawError.contains("badly") -> "Please enter a valid email address."
+                    rawError.contains("user not found") || rawError.contains("no user") -> "No account found with this email."
+                    rawError.contains("network") || rawError.contains("connection") -> "No internet connection."
+                    // 2. Generic login failures
+                    rawError.contains("password") || rawError.contains("credential") || rawError.contains("invalid") -> "Incorrect email or password."
+                    else -> "Authentication failed. Please try again."
+                }
                 viewModel.resetState()
             }
             else -> {}
@@ -362,133 +477,276 @@ fun AuthScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.White)
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.coach360),
-            contentDescription = "Logo",
-            modifier = Modifier.size(130.dp)
-        )
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // --- AUTH METHOD TOGGLE (Email vs Phone) ---
-        if (authState != AuthState.OtpSent) { // Hide toggle if we are entering the code
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFFF0F4F8), RoundedCornerShape(12.dp))
-                    .padding(4.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .background(
-                            if (!usePhoneAuth) Color.White else Color.Transparent,
-                            RoundedCornerShape(8.dp)
-                        )
-                        .clickable { usePhoneAuth = false }
-                        .padding(10.dp),
-                    contentAlignment = Alignment.Center
-                ) { Text("Email", fontWeight = if (!usePhoneAuth) FontWeight.Bold else FontWeight.Normal) }
-
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .background(
-                            if (usePhoneAuth) Color.White else Color.Transparent,
-                            RoundedCornerShape(8.dp)
-                        )
-                        .clickable { usePhoneAuth = true }
-                        .padding(10.dp),
-                    contentAlignment = Alignment.Center
-                ) { Text("Phone", fontWeight = if (usePhoneAuth) FontWeight.Bold else FontWeight.Normal) }
+        // --- 1. WAVY HEADER ---
+        Box(modifier = Modifier.fillMaxWidth().height(210.dp)) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val path = Path().apply {
+                    moveTo(0f, 0f)
+                    lineTo(size.width, 0f)
+                    lineTo(size.width, size.height * 0.75f)
+                    quadraticTo(size.width * 0.75f, size.height * 1.05f, size.width * 0.5f, size.height * 0.85f)
+                    quadraticTo(size.width * 0.25f, size.height * 0.65f, 0f, size.height * 0.9f)
+                    close()
+                }
+                drawPath(path = path, brush = Brush.verticalGradient(listOf(darkGreen, primaryGreen)))
             }
+
+            Column(
+                // Use a standard positive padding or 0.dp to stabilize the layout
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.loginlogo),
+                    contentDescription = "Logo",
+                    modifier = Modifier
+                        .size(250.dp)
+                        // Use offset to move it up without affecting the layout boundaries
+                        .offset(y = (-20).dp),
+                    contentScale = ContentScale.Fit
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // --- 2. TITLES ---
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+
+            if (mode == AuthMode.FORGOT_PASSWORD) {
+                Row(modifier = Modifier.fillMaxWidth().clickable { mode = AuthMode.LOGIN }.padding(bottom = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = Color.Gray, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Back to Sign In", color = Color.Black, fontSize = 14.sp, fontFamily = Poppins)
+                }
+                Icon(Icons.Outlined.LockReset, null, tint = primaryGreen, modifier = Modifier.size(64.dp).background(primaryGreen.copy(alpha = 0.1f), CircleShape).padding(16.dp))
+                Spacer(Modifier.height(16.dp))
+            }
+
+            Text(
+                text = when (mode) {
+                    AuthMode.LOGIN -> "Welcome"
+                    AuthMode.SIGNUP -> "Create Account"
+                    AuthMode.FORGOT_PASSWORD -> "Forgot Password?"
+                },
+                fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.Black, fontFamily = Poppins
+            )
+
+            // Only show the subtitle and its spacing if NOT in Login mode
+            if (mode != AuthMode.LOGIN) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = when (mode) {
+                        AuthMode.SIGNUP -> "Start your fitness journey today"
+                        AuthMode.FORGOT_PASSWORD -> "Enter your email address and we'll send you a link to reset your password."
+                        else -> ""
+                    },
+                    fontSize = 14.sp, color = Color.Gray, textAlign = TextAlign.Center, fontFamily = Poppins
+                )
+            }
+
             Spacer(modifier = Modifier.height(24.dp))
-        }
 
-        // --- THE DYNAMIC FORM ---
-        if (authState == AuthState.OtpSent) {
-            // SHOW OTP INPUT
-            Text("Enter Verification Code", fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color(0xFF1976D2))
-            Spacer(modifier = Modifier.height(8.dp))
-            Text("We sent an SMS to $phone", color = Color.Gray, fontSize = 12.sp)
-            Spacer(modifier = Modifier.height(16.dp))
-
-            OutlinedTextField(
-                value = otpCode,
-                onValueChange = { if (it.length <= 6 && it.all { char -> char.isDigit() }) otpCode = it },
-                label = { Text("6-Digit Code") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            )
-        } else if (usePhoneAuth) {
-            // SHOW PHONE INPUT
-            Text(if (isLoginMode) "Login with Phone" else "Sign up with Phone", fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color(0xFF1976D2))
-            Spacer(modifier = Modifier.height(16.dp))
-            OutlinedTextField(
-                value = phone,
-                onValueChange = { phone = it },
-                label = { Text("Phone Number") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                singleLine = true
-            )
-        } else {
-            // SHOW EMAIL INPUT
-            Text(if (isLoginMode) "Welcome Back" else "Create Account", fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color(0xFF1976D2))
-            Spacer(modifier = Modifier.height(16.dp))
-            OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Email") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), singleLine = true)
-            Spacer(modifier = Modifier.height(16.dp))
-            OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text("Password") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), singleLine = true)
-        }
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        // --- THE ACTION BUTTON ---
-        if (authState is AuthState.Loading) {
-            CircularProgressIndicator(color = Color(0xFF1976D2))
-        } else {
-            PrimaryButton(
-                text = if (authState == AuthState.OtpSent) "Verify Code" else if (isLoginMode) "Login" else "Sign Up",
-                onClick = {
-                    if (authState == AuthState.OtpSent) {
-                        if (otpCode.length == 6) viewModel.verifySmsCode(otpCode)
-                        else Toast.makeText(context, "Enter 6-digit code", Toast.LENGTH_SHORT).show()
-                    } else if (usePhoneAuth) {
-                        if (phone.length > 5) viewModel.sendSmsCode(phone.trim(), activity)
-                        else Toast.makeText(context, "Enter valid phone number", Toast.LENGTH_SHORT).show()
-                    } else {
-                        if (email.isNotEmpty() && password.isNotEmpty()) viewModel.signWithEmail(email.trim(), password.trim(), isLoginMode)
-                        else Toast.makeText(context, "Please fill all fields", Toast.LENGTH_SHORT).show()
+            // --- 3. GOOGLE BUTTON (Only for Login/Signup) ---
+            if (mode != AuthMode.FORGOT_PASSWORD) {
+                OutlinedButton(
+                    onClick = { launchGoogleSignIn() },
+                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, Color(0xFFE5E7EB))
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_googlelogo),
+                            contentDescription = "Google Logo",
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text("Continue with Google", color = Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = Poppins)
                     }
                 }
+
+                Spacer(modifier = Modifier.height(24.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    HorizontalDivider(modifier = Modifier.weight(1f), color = Color(0xFF2A2A2A))
+                    Text(" or ", color = Color.Gray, modifier = Modifier.padding(horizontal = 16.dp), fontSize = 14.sp)
+                    HorizontalDivider(modifier = Modifier.weight(1f), color = Color(0xFF2A2A2A))
+                }
+                Spacer(modifier = Modifier.height(24.dp))
+            }
+
+            // --- 4. INPUT FIELDS ---
+            ModernAuthField(
+                label = "Email Address",
+                value = email,
+                onValueChange = { email = it; emailError = false },
+                icon = Icons.Outlined.Email,
+                bgColor = fieldBg,
+                keyboardType = KeyboardType.Email,
+                isError = emailError
             )
+            Spacer(modifier = Modifier.height(16.dp))
+
+            if (mode != AuthMode.FORGOT_PASSWORD) {
+                ModernAuthField(
+                    label = "Password",
+                    value = password,
+                    onValueChange = { password = it; passwordError = false },
+                    icon = Icons.Outlined.Lock,
+                    bgColor = fieldBg,
+                    keyboardType = KeyboardType.Password,
+                    isPassword = true,
+                    passwordVisible = passwordVisible,
+                    onVisibilityToggle = { passwordVisible = !passwordVisible },
+                    isError = passwordError
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+
+
+            // --- 5. REMEMBER ME & FORGOT PASSWORD ---
+            if (mode == AuthMode.LOGIN) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { rememberMe = !rememberMe }) {
+                        Checkbox(
+                            checked = rememberMe,
+                            onCheckedChange = { rememberMe = it },
+                            colors = CheckboxDefaults.colors(checkedColor = primaryGreen)
+                        )
+                        Text("Remember Me", color = Color.Gray, fontSize = 13.sp, fontFamily = Poppins)
+                    }
+                    Text("Forgot Password?", color = primaryGreen, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = Poppins, modifier = Modifier.clickable { mode = AuthMode.FORGOT_PASSWORD; emailError = false; passwordError = false })
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+
+
+            // --- 6. MAIN ACTION BUTTON ---
+            if (authState is AuthState.Loading) {
+                CircularProgressIndicator(color = primaryGreen)
+            } else {
+                Button(
+                    onClick = {
+                        // Validate Fields and trigger red glowing boxes if empty
+                        emailError = email.isBlank()
+                        if (mode != AuthMode.FORGOT_PASSWORD) passwordError = password.isBlank()
+
+                        if (mode == AuthMode.FORGOT_PASSWORD) {
+                            if (!emailError) viewModel.sendPasswordReset(email.trim())
+                        } else {
+                            if (!emailError && !passwordError) {
+                                // Handle Remember Me Prefs
+                                if (rememberMe) prefs.edit {
+                                    putString(
+                                        "savedEmail",
+                                        email
+                                    ).putBoolean("rememberMe", true)
+                                }
+                                else prefs.edit { clear() }
+
+                                viewModel.signWithEmail("", email.trim(), password.trim(), mode == AuthMode.LOGIN)
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = primaryGreen)
+                ) {
+                    Text(
+                        text = when (mode) {
+                            AuthMode.LOGIN -> "Sign In"
+                            AuthMode.SIGNUP -> "Create Account"
+                            AuthMode.FORGOT_PASSWORD -> "Send Reset Link"
+                        },
+                        fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = Poppins, color = Color.White
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            // --- 7. BOTTOM TOGGLE ---
+            Row(modifier = Modifier.fillMaxWidth().padding(bottom = 32.dp), horizontalArrangement = Arrangement.Center) {
+                Text(
+                    text = if (mode == AuthMode.SIGNUP) "Already have an account? " else if (mode == AuthMode.LOGIN) "Don't have an account? " else "Remember your password? ",
+                    color = Color.Gray, fontSize = 14.sp, fontFamily = Poppins
+                )
+                Text(
+                    text = if (mode == AuthMode.SIGNUP || mode == AuthMode.FORGOT_PASSWORD) "Sign In" else "Sign Up",
+                    color = primaryGreen, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = Poppins,
+                    modifier = Modifier.clickable {
+                        mode = if (mode == AuthMode.SIGNUP || mode == AuthMode.FORGOT_PASSWORD) AuthMode.LOGIN else AuthMode.SIGNUP
+                        emailError = false
+                        passwordError = false
+                    }
+                )
+            }
         }
+    }
 
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // --- TOGGLE LOGIN/SIGNUP (Only hide if typing OTP) ---
-        if (authState != AuthState.OtpSent && !usePhoneAuth) {
-            Text(
-                text = if (isLoginMode) "Don't have an account? Sign Up" else "Already have an account? Login",
-                fontFamily = Poppins,
-                color = Color.Gray,
-                modifier = Modifier.clickable { isLoginMode = !isLoginMode }
+    // --- SHOW THE CUSTOM FAIL DIALOG ---
+    if (failMessage.value != null) {
+        FailDialog(message = failMessage.value!!) { failMessage.value = null }
+    }
+}
+@Composable
+fun ModernAuthField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    icon: ImageVector,
+    bgColor: Color,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    isPassword: Boolean = false,
+    passwordVisible: Boolean = false,
+    onVisibilityToggle: () -> Unit = {},
+    isError: Boolean = false
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (isError) Color(0xFFFFF0F0) else bgColor) // Turns light red on error
+            .border(
+                width = if (isError) 1.5.dp else 0.dp,
+                color = if (isError) Color(0xFFEF5350) else Color.Transparent, // Red border glow
+                shape = RoundedCornerShape(12.dp)
             )
-        }
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, contentDescription = null, tint = if (isError) Color(0xFFEF5350) else Color.Gray, modifier = Modifier.size(20.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
-        // If OTP is sent, allow them to go back to change the phone number
-        if (authState == AuthState.OtpSent) {
-            Text(
-                text = "Change Phone Number",
-                fontFamily = Poppins,
-                color = Color.Gray,
-                modifier = Modifier.clickable { viewModel.resetState() }
-            )
+            Box(modifier = Modifier.weight(1f)) {
+                if (value.isEmpty()) {
+                    Text(label, color = if (isError) Color(0xFFEF5350).copy(alpha = 0.7f) else Color.Gray, fontSize = 15.sp, fontFamily = Poppins)
+                }
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    textStyle = TextStyle(color = Color.Black, fontSize = 15.sp, fontFamily = Poppins),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+                    visualTransformation = if (isPassword && !passwordVisible) PasswordVisualTransformation() else VisualTransformation.None,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            if (isPassword) {
+                IconButton(onClick = onVisibilityToggle, modifier = Modifier.size(24.dp)) {
+                    Icon(
+                        imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                        contentDescription = "Toggle Password",
+                        tint = if (isError) Color(0xFFEF5350) else Color.Gray
+                    )
+                }
+            }
         }
     }
 }

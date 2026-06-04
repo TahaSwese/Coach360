@@ -146,7 +146,7 @@ fun WelcomeTwoScreen(
                     fontFamily = Poppins,
                     fontWeight = FontWeight.Bold,
                     fontSize = 22.sp,
-                    color = TextDark,
+                    color = Color(0xFF00BFA5),
                     textAlign = TextAlign.Center
                 )
             }

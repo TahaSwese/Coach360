@@ -18,14 +18,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
-@Suppress("unused")
 object CloudSyncManager {
 
     @SuppressLint("StaticFieldLeak")
     private val firestore = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
 
-    suspend fun restoreAll(context: Context, userStore: UserStore) {
+    suspend fun restoreAll(context: Context) {
         val uid = auth.currentUser?.uid ?: return
         val db = AppDatabase.getDatabase(context)
 

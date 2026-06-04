@@ -35,6 +35,7 @@ media3Exoplayer = "1.10.0"
 media3Ui = "1.10.0"
 navigationCompose = "2.9.7"
 openlocationcode = "1.0.4"
+playServicesAuth = "21.6.0"
 playServicesLocation = "21.3.0"
 roomCompiler = "2.8.4"
 roomKtx = "2.8.4"
@@ -100,6 +101,7 @@ androidx-compose-material = { group = "androidx.wear.compose", name = "compose-m
 androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifinterface" }
 androidx-compose-animation = { group = "androidx.compose.animation", name = "animation", version.ref = "animation" }
 openlocationcode = { module = "com.google.openlocationcode:openlocationcode", version.ref = "openlocationcode" }
+play-services-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "playServicesAuth" }
 play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "playServicesLocation" }
 sceneview = { module = "io.github.sceneview:sceneview", version.ref = "sceneview" }
 

@@ -13,7 +13,20 @@
           "package_name": "com.example.coach360"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "422101836227-o35ekbcrebmqipqe2tbk1p8tofqjgrqg.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.coach360",
+            "certificate_hash": "8ff7dcf6b55ba3d25d79ea6ad7c6789e30d68673"
+          }
+        },
+        {
+          "client_id": "422101836227-seh69je38i3hcv86hh9dbei29tnmu2ht.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCbIy_CWkknFg6Tmp6iUc273iq-ndk5dF4"
@@ -21,7 +34,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "422101836227-seh69je38i3hcv86hh9dbei29tnmu2ht.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
