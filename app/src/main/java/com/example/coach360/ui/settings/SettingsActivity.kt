@@ -5,9 +5,9 @@ import android.os.Bundle
 import android.widget.Toast
 import com.example.coach360.base.BaseActivity
 import androidx.activity.compose.setContent
-import androidx.compose.material3.*
 import androidx.lifecycle.lifecycleScope
 import com.example.coach360.R
+import com.example.coach360.language.AppTextLayout
 import com.example.coach360.ui.auth.AuthActivity
 import com.example.coach360.ui.components.SettingsScreen
 import com.example.coach360.ui.components.isInternetAvailable
@@ -26,7 +26,7 @@ class SettingsActivity : BaseActivity() {
         val userStore = UserStore(this)
         @Suppress("DEPRECATION")
         setContent {
-            MaterialTheme {
+            AppTextLayout {
                 SettingsScreen(
                     onBack = {
                         finish()

@@ -4,9 +4,9 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.material3.*
 import com.example.coach360.R
 import com.example.coach360.base.BaseActivity
+import com.example.coach360.language.AppTextLayout
 import com.example.coach360.ui.dashboard.MainActivity
 import com.example.coach360.ui.components.AboutScreenContent
 
@@ -15,7 +15,7 @@ class AboutActivity : BaseActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
+            AppTextLayout {
                 @Suppress("DEPRECATION")
 
                 AboutScreenContent(

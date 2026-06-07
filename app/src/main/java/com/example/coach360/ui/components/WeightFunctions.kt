@@ -5,7 +5,6 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,6 +62,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.coach360.R
+import com.example.coach360.theme.ThemeColors
+import com.example.coach360.theme.ThemeColors.TextPrimary
+import com.example.coach360.theme.ThemeColors.TextSecondary
 import com.example.coach360.ui.weight.InBodyActivity
 import com.example.coach360.utils.app.UserData
 import nl.dionsegijn.konfetti.compose.KonfettiView
@@ -95,7 +97,7 @@ fun WeightScreenContent(
     Box(modifier = Modifier.fillMaxSize()) {
 
         Scaffold(
-            containerColor = Color(0xFFF4F6F9),
+            containerColor = V0Background,
             topBar = {
                 AppTopBar(title = "Weight Journey", onBack = onBack)
             }
@@ -113,7 +115,7 @@ fun WeightScreenContent(
                 // DATE
                 Surface(
                     shape = RoundedCornerShape(20.dp),
-                    color = Color.White,
+                    color = ThemeColors.Surface,
                     shadowElevation = 2.dp
                 ) {
                     Row(
@@ -122,7 +124,7 @@ fun WeightScreenContent(
                     ) {
                         Icon(Icons.Default.DateRange, null, tint = Color(0xFF1976D2), modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = todayStr, color = Color.Gray, fontFamily = Poppins, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text(text = todayStr, color = TextSecondary, fontFamily = AppFont, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     }
                 }
 
@@ -162,7 +164,7 @@ fun WeightScreenContent(
                 Spacer(modifier = Modifier.height(30.dp))
 
                 // ACTIONS SECTION
-                Text("Update Log", fontSize = 15.sp, fontFamily = Poppins,  color = Color.Gray, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Start))
+                Text("Update Log", fontSize = 15.sp, fontFamily = AppFont,  color = TextSecondary, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Start))
                 Spacer(modifier = Modifier.height(8.dp))
 
                 ModernActionButton(
@@ -185,7 +187,7 @@ fun WeightScreenContent(
 
                 Spacer(modifier = Modifier.height(30.dp))
 
-                Text("Your Stats", fontSize = 16.sp, fontFamily = Poppins, color = Color.Gray, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Start))
+                Text("Your Stats", fontSize = 16.sp, fontFamily = AppFont, color = TextSecondary, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Start))
 
                 Spacer(modifier = Modifier.height(6.dp))
 
@@ -203,7 +205,7 @@ fun WeightScreenContent(
                 Spacer(modifier = Modifier.height(30.dp))
 
                 // === DAY MANAGEMENT ===
-                Text("Day Management", fontSize = 16.sp, fontFamily = Poppins, color = Color.Gray, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Start))
+                Text("Day Management", fontSize = 16.sp, fontFamily = AppFont, color = TextSecondary, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Start))
 
                 Spacer(modifier = Modifier.height(6.dp))
 
@@ -261,8 +263,8 @@ fun WeightScreenContent(
     if (showEndDayConfirm.value) {
         AlertDialog(
             onDismissRequest = { showEndDayConfirm.value = false },
-            title = { Text("End Day?") },
-            text = { Text("This will save your current calories to history and reset all counters to 0 for tomorrow.") },
+            title = { Text("End Day?", fontWeight = FontWeight.Bold, color = TextPrimary) },
+            text = { Text("This will save your current calories to history and reset all counters to 0 for tomorrow.", fontWeight = FontWeight.Bold, color = TextSecondary) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -273,9 +275,9 @@ fun WeightScreenContent(
                 ) { Text("Yes, End Day") }
             },
             dismissButton = {
-                TextButton(onClick = { showEndDayConfirm.value = false }) { Text("Cancel") }
+                TextButton(onClick = { showEndDayConfirm.value = false }) { Text("Cancel", color = TextPrimary) }
             },
-            containerColor = Color.White
+            containerColor = ThemeColors.Surface
         )
     }
 }
@@ -293,7 +295,7 @@ fun WeightStatCard(
     Card(
         modifier = modifier.shadow(8.dp, RoundedCornerShape(24.dp)),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
+        colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             // Deco Bubble
@@ -303,7 +305,7 @@ fun WeightStatCard(
                     .offset(x = 10.dp, y = (-10).dp)
                     .size(60.dp)
                     .clip(CircleShape)
-                    .background(accentColor.copy(alpha = 0.1f))
+                    .background(accentColor.copy(alpha = 0.3f))
             )
             Column(
                 modifier = Modifier
@@ -311,7 +313,7 @@ fun WeightStatCard(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(title, color = Color.Black, fontFamily = Poppins, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(title, color = TextPrimary, fontFamily = AppFont, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Column {
                     if (isAnimated) AnimatedWeightCounter(value)
                     else Text(
@@ -337,7 +339,7 @@ fun ModernActionButton(
 ) {
     Button(
         onClick = onClick,
-        colors = ButtonDefaults.buttonColors(containerColor = Color.White),
+        colors = ButtonDefaults.buttonColors(containerColor = ThemeColors.Surface),
         shape = RoundedCornerShape(20.dp),
         modifier = Modifier
             .fillMaxWidth()
@@ -361,8 +363,8 @@ fun ModernActionButton(
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column {
-                Text(text, color = Color.Black, fontFamily = Poppins, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text(subtext, color = Color.Gray, fontFamily = Poppins, fontSize = 12.sp)
+                Text(text, color = TextPrimary, fontFamily = AppFont, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(subtext, color = TextSecondary, fontFamily = AppFont, fontSize = 12.sp)
             }
             Spacer(modifier = Modifier.weight(1f))
             Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = Color.LightGray, modifier = Modifier.rotate(180f))
@@ -375,10 +377,12 @@ fun ModernActionButton(
 fun EndDayCard(onEndDayClick: () -> Unit) {
     Card(
         onClick = onEndDayClick,
-        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF8F8)),
-        border = BorderStroke(1.dp, Color(0xFFFBE9E7))
+        colors = CardDefaults.cardColors(containerColor = V0Surface),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(80.dp)
+            .shadow(4.dp, RoundedCornerShape(20.dp))
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp),
@@ -398,14 +402,13 @@ fun EndDayCard(onEndDayClick: () -> Unit) {
             Spacer(modifier = Modifier.width(16.dp))
 
             Column(modifier = Modifier.weight(0.5f)) {
-                Text("End Day & Reset", fontWeight = FontWeight.Bold, fontFamily = Poppins, fontSize = 14.sp, color = Color(0xFFC62828))
-                Text("Archives logs & resets to 0", fontSize = 10.sp, fontFamily = Poppins, color = Color(0xFFD32F2F).copy(alpha = 0.8f))
+                Text("End Day & Reset", fontWeight = FontWeight.Bold, fontFamily = AppFont, fontSize = 14.sp, color = Color(0xFFC62828))
             }
 
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = "Action",
-                tint = Color.Gray.copy(alpha = 0.7f)
+                tint = TextSecondary.copy(alpha = 0.7f)
             )
         }
     }
@@ -416,7 +419,7 @@ fun CelebrationDialog(onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
+            colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface),
             modifier = Modifier.padding(16.dp)
         ) {
             Column(
@@ -425,9 +428,9 @@ fun CelebrationDialog(onDismiss: () -> Unit) {
             ) {
                 Text("🎉", fontSize = 60.sp)
                 Spacer(modifier = Modifier.height(16.dp))
-                Text("Goal Reached!", fontSize = 24.sp, fontFamily = Poppins, fontWeight = FontWeight.Bold, color = Color.Black)
+                Text("Goal Reached!", fontSize = 24.sp, fontFamily = AppFont, fontWeight = FontWeight.Bold, color = TextPrimary)
                 Spacer(modifier = Modifier.height(8.dp))
-                Text("You hit your target weight. Set a new Target!", fontFamily = Poppins, textAlign = TextAlign.Center, color = Color.Gray)
+                Text("You hit your target weight. Set a new Target!", fontFamily = AppFont, textAlign = TextAlign.Center, color = TextSecondary)
                 Spacer(modifier = Modifier.height(24.dp))
                 Button(onClick = onDismiss, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2)), shape = RoundedCornerShape(12.dp)) {
                     Text("Awesome!")
@@ -449,30 +452,31 @@ fun InputFloatDialog(
     Dialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White)
+            colors = CardDefaults.cardColors(containerColor = V0Surface)
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(title, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(title, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = TextPrimary)
                 Spacer(modifier = Modifier.height(16.dp))
                 OutlinedTextField(
                     value = text,
                     onValueChange = { if(it.all { c -> c.isDigit() || c == '.'}) text = it },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    label = { Text(suffix) },
+                    label = { Text(suffix, color = TextPrimary) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = Color(0xFF1976D2),
-                        focusedTextColor = Color.Black
+                        focusedTextColor = TextPrimary,
+                        unfocusedTextColor = TextPrimary
                     ),
                     shape = RoundedCornerShape(12.dp)
                 )
                 Spacer(modifier = Modifier.height(24.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) { Text("Cancel") }
+                    OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) { Text("Cancel", color = Color.Red) }
                     Button(
                         onClick = { val num = text.toDoubleOrNull(); if (num != null) onConfirm(num) },
                         modifier = Modifier.weight(1f),
@@ -497,6 +501,6 @@ fun AnimatedWeightCounter(targetValue: Float) {
         text = String.format("%.1f", animatedValue),
         fontSize = 36.sp,
         fontWeight = FontWeight.ExtraBold,
-        color = Color.Black
+        color = TextPrimary
     )
 }

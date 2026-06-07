@@ -28,6 +28,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.example.coach360.R
+import com.example.coach360.language.AppTextLayout
+import com.example.coach360.theme.ThemeColors
+import com.example.coach360.theme.ThemeColors.Border
 import com.example.coach360.ui.components.*
 import com.example.coach360.ui.dashboard.MainActivity
 import com.example.coach360.utils.app.UserStore
@@ -43,7 +46,7 @@ class WelcomeFive : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
+            AppTextLayout {
                 WelcomeFiveScreen(
                     onNext = { selectedActivity ->
                         saveAndFinish(selectedActivity) // This now properly points to the function below
@@ -126,15 +129,15 @@ fun WelcomeFiveScreen(
         ActivityOptionData("Sedentary", "Little or no exercise", "🛋️"),
         ActivityOptionData("Light", "Exercise 1-3 times/week", "🚶"),
         ActivityOptionData("Moderate", "Exercise 4-5 times/week", "🏃"),
-        ActivityOptionData("Very Active", "Intense exercise 6-7 times/week", "🔥"),
-        ActivityOptionData("Extra Active", "Very intense daily & physical job", "🚀")
+        ActivityOptionData("Very Active", "Exercise 6-7 times/week", "🔥"),
+        ActivityOptionData("Extra Active", "Very intense daily", "🚀")
     )
 
     // 4. Main Layout
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(V0Background)
     ) {
         Column(
             modifier = Modifier
@@ -152,15 +155,15 @@ fun WelcomeFiveScreen(
                     // Progress Indicator
                     Text(
                         text = "Step 4 of 4",
-                        color = Color.Gray,
+                        color = ThemeColors.TextSecondary,
                         fontSize = 12.sp,
-                        fontFamily = Poppins,
+                        fontFamily = AppFont,
                         fontWeight = FontWeight.Bold
                     )
-                    Spacer(modifier = Modifier.height(36.dp))
+                    Spacer(modifier = Modifier.height(24.dp))
                     Text(
                         text = "How active are you?",
-                        fontFamily = Poppins,
+                        fontFamily = AppFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 24.sp,
                         textAlign = TextAlign.Center,
@@ -171,11 +174,11 @@ fun WelcomeFiveScreen(
 
                     Text(
                         text = "This helps us calculate your daily energy needs accurately.",
-                        fontFamily = Poppins,
+                        fontFamily = AppFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                         textAlign = TextAlign.Center,
-                        color = Color.Gray,
+                        color = ThemeColors.TextSecondary,
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
                 }
@@ -222,19 +225,20 @@ fun ModernActivityCard(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    // Colors
-    val bluePrimary = Color(0xFF1976D2)
-    val lightBlueBg = Color(0xFFE3F2FD) // Very light blue for selected state
-    val grayBg = Color(0xFFF8F9FA) // Standard gray for unselected
+    val isDark = ThemeColors.isDark
 
-    // Animation for smooth transition
+    val bluePrimary = if (isDark) Color(0xFF3B82F6) else Color(0xFF1976D2)
+    val selectedBg = if (isDark) bluePrimary.copy(alpha = 0.15f) else Color(0xFFEBF3FC)
+    val unselectedBg = V0Surface
+
     val backgroundColor by animateColorAsState(
-        targetValue = if (isSelected) lightBlueBg else grayBg,
+        targetValue = if (isSelected) selectedBg else unselectedBg,
         animationSpec = tween(300),
         label = "bgColor"
     )
+
     val borderColor by animateColorAsState(
-        targetValue = if (isSelected) bluePrimary else Color.Transparent,
+        targetValue = if (isSelected) bluePrimary else Border,
         animationSpec = tween(300),
         label = "borderColor"
     )
@@ -258,7 +262,7 @@ fun ModernActivityCard(
             // 1. Icon Container
             Surface(
                 shape = CircleShape,
-                color = if (isSelected) Color.White else Color(0xFFEEEEEE),
+                color = if (isSelected) V0Surface else Border,
                 modifier = Modifier.size(48.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -275,17 +279,17 @@ fun ModernActivityCard(
             ) {
                 Text(
                     text = data.title,
-                    fontFamily = Poppins,
+                    fontFamily = AppFont,
                     fontWeight = FontWeight.Bold,
                     fontSize = 17.sp,
-                    color = Color.Black
+                    color = V0TextDark
                 )
                 Text(
                     text = data.description,
-                    fontFamily = Poppins,
+                    fontFamily = AppFont,
                     fontWeight = FontWeight.Normal,
                     fontSize = 12.sp,
-                    color = Color.Gray,
+                    color = ThemeColors.TextSecondary,
                     maxLines = 2,
                     lineHeight = 14.sp
                 )

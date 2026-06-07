@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import coil.compose.rememberAsyncImagePainter
 import com.example.coach360.R
-import com.example.coach360.ui.components.Poppins
 import com.example.coach360.utils.app.UserData
 import com.example.coach360.utils.app.UserStore
 import kotlinx.coroutines.delay
@@ -48,12 +47,16 @@ import com.cloudinary.android.MediaManager
 import com.cloudinary.android.callback.UploadCallback
 import com.cloudinary.android.callback.ErrorInfo
 import com.example.coach360.base.BaseActivity
+import com.example.coach360.theme.ThemeColors
+import com.example.coach360.ui.components.AppFont
 import com.example.coach360.ui.components.EditProfileTopBar
 import com.example.coach360.ui.components.NumberPickerDialog
 import com.example.coach360.ui.components.ProfileListItem
 import com.example.coach360.ui.components.ProfileSectionHeader
 import com.example.coach360.ui.components.ProfileStatCard
 import com.example.coach360.ui.components.SelectionDialog
+import com.example.coach360.ui.components.V0Background
+import com.example.coach360.ui.components.V0TextGray
 import com.example.coach360.utils.app.SuccessDialog
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -214,7 +217,7 @@ class EditProfileActivity : BaseActivity() {
         val bgGray = Color(0xFFF8FAFC)
 
         Scaffold(
-            containerColor = bgGray,
+            containerColor = V0Background,
             topBar = { EditProfileTopBar(onBack = onBack) }
         ) { padding ->
             Column(
@@ -270,7 +273,7 @@ class EditProfileActivity : BaseActivity() {
                         Icon(Icons.Outlined.CameraAlt, null, tint = Color.White, modifier = Modifier.size(18.dp))
                     }
                 }
-                Text("Tap to change photo", fontSize = 14.sp, color = Color(0xFF64748B), modifier = Modifier.padding(top = 12.dp), fontFamily = Poppins)
+                Text("Tap to change photo", fontSize = 14.sp, color = V0TextGray, modifier = Modifier.padding(top = 12.dp), fontFamily = AppFont)
 
                 Spacer(modifier = Modifier.height(32.dp))
 
@@ -281,7 +284,7 @@ class EditProfileActivity : BaseActivity() {
                     ProfileSectionHeader("PERSONAL DETAILS")
                     Card(
                         shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface),
                         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                     ) {
                         Column {
@@ -329,7 +332,7 @@ class EditProfileActivity : BaseActivity() {
                     ProfileSectionHeader("GOALS & LIFESTYLE")
                     Card(
                         shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface),
                         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                     ) {
                         Column {
@@ -355,7 +358,7 @@ class EditProfileActivity : BaseActivity() {
                             isSaving = true
                             val newUser = userData.copy(
                                 username = username,
-                                age = age.toInt(), // Smart conversion
+                                age = age.toInt(),
                                 weight = weight,
                                 height = height,
                                 gender = gender,
@@ -382,7 +385,7 @@ class EditProfileActivity : BaseActivity() {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Save Changes", fontSize = 16.sp, fontFamily = Poppins, fontWeight = FontWeight.Bold, color = Color.White)
+                                Text("Save Changes", fontSize = 16.sp, fontFamily = AppFont, fontWeight = FontWeight.Bold, color = Color.White)
                             }
                         }
                     }

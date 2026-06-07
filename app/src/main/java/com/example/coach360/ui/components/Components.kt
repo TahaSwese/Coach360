@@ -48,6 +48,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -63,24 +64,40 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.example.coach360.language.appstrings
+import com.example.coach360.language.LanguageManager
+import com.example.coach360.theme.ThemeColors
+import com.example.coach360.theme.ThemeColors.Background
+import com.example.coach360.theme.ThemeColors.Border
+import com.example.coach360.theme.ThemeColors.TextPrimary
 
 // ==========================
 // FONTS & COLORS & BOTTOM SCREEN ENUM
@@ -95,15 +112,17 @@ val Tajawal = FontFamily(
     Font(R.font.tajawal_medium, FontWeight.Medium),
     Font(R.font.tajawal_bold, FontWeight.Bold),
     Font(R.font.tajawal_light, FontWeight.Light))
+// Automatically flips the font family based on the app's current language
+val AppFont @Composable get() = if (LanguageManager.isArabic) Tajawal else Poppins
+
 val V0Emerald = Color(0xFF10B981)
-val V0Surface = Color.White
-val V0Background = Color(0xFFF8FAFC)
-val V0TextDark = Color(0xFF0F172A)
-val V0TextGray = Color(0xFF64748B)
-val BluePrimary = Color(0xFF1976D2)
+val V0Surface @Composable get() = ThemeColors.Surface
+val V0Background @Composable get() = Background
+val V0TextDark @Composable get() = TextPrimary
+val V0TextGray @Composable get() = ThemeColors.TextSecondary
+val BluePrimary = Color(0xFF4A9EE9)
 val RedPrimary = Color(0xFFAD1457)
-val LightGrayBg = Color(0xFFF2F6F7)
-val TextDark = Color(0xFF040000)
+
 enum class BottomNavScreen { HOME, REPORTS, CHEF, COACHES, ABOUT }
 
 // ==========================
@@ -122,6 +141,13 @@ fun String.isRtl(): Boolean {
         if (direction == Character.DIRECTIONALITY_LEFT_TO_RIGHT) return false
     }
     return false
+}
+fun TextStyle.applyAppStyle(isRtl: Boolean): TextStyle {
+    return this.copy(
+        textDirection = if (isRtl) TextDirection.Rtl else TextDirection.Ltr,
+        lineBreak = LineBreak.Paragraph,
+        platformStyle = PlatformTextStyle(includeFontPadding = false)
+    )
 }
 
 // Checks if the device has an active internet connection - هاذي درتها للذكاء اصطناعي
@@ -166,101 +192,271 @@ fun getFileFromRaw(context: Context, resId: Int): File {
 // ==========================
 
 @Composable
-fun LanguageSelectionDialog(
+fun AppLanguageSelectorDialog(
+    currentIsArabic: Boolean,
+    onDismiss: () -> Unit,
+    onLanguageSelected: (Boolean) -> Unit
+) {
+    val isDark = ThemeColors.isDark
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = ThemeColors.Surface,
+            modifier = Modifier.fillMaxWidth().padding(16.dp)
+        ) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+
+                    // --- THE X CLOSE BUTTON ---
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(16.dp).size(24.dp)
+                    ) {
+                        Icon(Icons.Default.Close, contentDescription = "Close", tint = ThemeColors.TextSecondary)
+                    }
+
+                    // --- MAIN CONTENT ---
+                    Column(
+                        modifier = Modifier.padding(24.dp).fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = appstrings.appLang,
+                            fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, color = TextPrimary
+                        )
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        // English Card
+                        Surface(
+                            onClick = { onLanguageSelected(false) },
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (!currentIsArabic) (if (isDark) Background else Color(0xFFEBF3FC)) else Background,
+                            border = BorderStroke(1.dp, if (!currentIsArabic) Color(0xFF1976D2) else Border),
+                            modifier = Modifier.fillMaxWidth().height(64.dp)
+                        ) {
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Text(
+                                    text = "English",
+                                    fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont,
+                                    color = if (!currentIsArabic) Color(0xFF1976D2) else TextPrimary,
+                                    modifier = Modifier.align(Alignment.Center)
+                                )
+                                Image(
+                                    painter = painterResource(id = R.drawable.ic_uk),
+                                    contentDescription = "English",
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).size(32.dp).clip(RoundedCornerShape(4.dp))
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        // Arabic Card
+                        Surface(
+                            onClick = { onLanguageSelected(true) },
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (currentIsArabic) (if (isDark) Background else Color(0xFFEBF3FC)) else Background,
+                            border = BorderStroke(1.dp, if (currentIsArabic) Color(0xFF1976D2) else Border),
+                            modifier = Modifier.fillMaxWidth().height(64.dp)
+                        ) {
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Text(
+                                    text = "العربية",
+                                    fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont,
+                                    color = if (currentIsArabic) Color(0xFF1976D2) else TextPrimary,
+                                    modifier = Modifier.align(Alignment.Center)
+                                )
+                                Image(
+                                    painter = painterResource(id = R.drawable.ic_ly),
+                                    contentDescription = "Arabic",
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).size(32.dp).clip(RoundedCornerShape(4.dp))
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+@Composable
+fun AiLanguageSelectionDialog(
     onDismiss: () -> Unit,
     onLanguageSelected: (String) -> Unit
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(24.dp),
-            color = Color.White,
+            color = ThemeColors.Surface,
             modifier = Modifier.fillMaxWidth().padding(16.dp)
         ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "Select Language",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = Poppins,
-                    color = Color.Black
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = "اختر لغة التقرير",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = Tajawal,
-                    color = Color.Gray
-                )
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(16.dp).size(24.dp)
+                    ) {
+                        Icon(Icons.Default.Close, contentDescription = "Close", tint = ThemeColors.TextSecondary)
+                    }
 
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // English Card
-                Surface(
-                    onClick = { onLanguageSelected("English") },
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFFF8F9FA),
-                    border = BorderStroke(1.dp, Color(0xFFE5E7EB)),
-                    modifier = Modifier.fillMaxWidth().height(64.dp)
-                ) {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        // Centered Text
+                    Column(
+                        modifier = Modifier.padding(24.dp).fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
                         Text(
-                            text = "English",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.Black,
-                            fontFamily = Poppins,
-                            modifier = Modifier.align(Alignment.Center)
+                            text = appstrings.aiLang,
+                            fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, color = TextPrimary
                         )
-                        // Right-Aligned Flag (Uncropped)
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_uk),
-                            contentDescription = "English",
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .padding(end = 16.dp)
-                                .size(32.dp)
-                                .clip(RoundedCornerShape(4.dp)), // Soft corners, but not a circle
-                            contentScale = ContentScale.Fit // Ensures the whole flag fits without being cut
-                        )
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        // English Card
+                        Surface(
+                            onClick = { onLanguageSelected("English") },
+                            shape = RoundedCornerShape(16.dp), color = Background, border = BorderStroke(1.dp,
+                                Border
+                            ),
+                            modifier = Modifier.fillMaxWidth().height(64.dp)
+                        ) {
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Text(
+                                    text = "English",
+                                    fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, color = TextPrimary,
+                                    modifier = Modifier.align(Alignment.Center)
+                                )
+                                Image(
+                                    painter = painterResource(id = R.drawable.ic_uk),
+                                    contentDescription = "English", contentScale = ContentScale.Fit,
+                                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).size(32.dp).clip(RoundedCornerShape(4.dp))
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        // Arabic Card
+                        Surface(
+                            onClick = { onLanguageSelected("Arabic") },
+                            shape = RoundedCornerShape(16.dp), color = Background, border = BorderStroke(1.dp,
+                                Border
+                            ),
+                            modifier = Modifier.fillMaxWidth().height(64.dp)
+                        ) {
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Text(
+                                    text = "العربية",
+                                    fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, color = TextPrimary,
+                                    modifier = Modifier.align(Alignment.Center)
+                                )
+                                Image(
+                                    painter = painterResource(id = R.drawable.ic_ly),
+                                    contentDescription = "Arabic", contentScale = ContentScale.Fit,
+                                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).size(32.dp).clip(RoundedCornerShape(4.dp))
+                                )
+                            }
+                        }
                     }
                 }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Arabic Card
-                Surface(
-                    onClick = { onLanguageSelected("Arabic") },
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFFF8F9FA),
-                    border = BorderStroke(1.dp, Color(0xFFE5E7EB)),
-                    modifier = Modifier.fillMaxWidth().height(64.dp)
+            }
+        }
+    }
+}
+@Composable
+fun ThemeSelectionDialog(
+    currentIsDark: Boolean,
+    onDismiss: () -> Unit,
+    onThemeSelected: (Boolean) -> Unit
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = ThemeColors.Surface, // Adapts to Dark/Light mode
+            modifier = Modifier.fillMaxWidth().padding(16.dp)
+        ) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                // --- THE X CLOSE BUTTON ---
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.align(AbsoluteAlignment.TopRight).padding(16.dp).size(24.dp)
                 ) {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        // Centered Text
-                        Text(
-                            text = "العربية",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.Black,
-                            fontFamily = Tajawal,
-                            modifier = Modifier.align(Alignment.Center)
-                        )
-                        // Right-Aligned Flag (Uncropped)
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_ly),
-                            contentDescription = "Arabic",
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .padding(end = 16.dp)
-                                .size(32.dp)
-                                .clip(RoundedCornerShape(4.dp)), // Soft corners, but not a circle
-                            contentScale = ContentScale.Fit // Ensures the whole flag fits without being cut
-                        )
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Close",
+                        tint = ThemeColors.TextSecondary
+                    )
+                }
+
+                // --- MAIN CONTENT ---
+                Column(
+                    modifier = Modifier.padding(24.dp).fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = appstrings.appTheme,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = AppFont,
+                        color = TextPrimary
+                    )
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    // Light Mode Card
+                    Surface(
+                        onClick = { onThemeSelected(false) },
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (!currentIsDark) Color(0xFFEBF3FC) else Background,
+                        border = BorderStroke(1.dp, if (!currentIsDark) Color(0xFF1976D2) else Border),
+                        modifier = Modifier.fillMaxWidth().height(64.dp)
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            Text(
+                                text = appstrings.lightMode,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (!currentIsDark) Color(0xFF1976D2) else TextPrimary,
+                                fontFamily = AppFont,
+                                modifier = Modifier.align(Alignment.Center)
+                            )
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_sun),
+                                contentDescription = "Light Mode",
+                                tint = Color.Unspecified,
+                                modifier = Modifier.align(AbsoluteAlignment.CenterRight).absolutePadding(right = 16.dp).size(28.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Dark Mode Card
+                    Surface(
+                        onClick = { onThemeSelected(true) },
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (currentIsDark) Background else Background,
+                        border = BorderStroke(1.dp, if (currentIsDark) Color(0xFF1976D2) else Border),
+                        modifier = Modifier.fillMaxWidth().height(64.dp)
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            Text(
+                                text = appstrings.darkMode,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (currentIsDark) Color(0xFF1976D2) else TextPrimary,
+                                fontFamily = AppFont,
+                                modifier = Modifier.align(Alignment.Center)
+                            )
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_moon),
+                                contentDescription = "Dark Mode",
+                                tint = Color.Unspecified,
+                                modifier = Modifier.align(AbsoluteAlignment.CenterRight).absolutePadding(right = 16.dp).size(28.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -294,15 +490,20 @@ fun SelectionDialog(
     }
 
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(28.dp), color = Color.White, tonalElevation = 8.dp) {
+        Surface(shape = RoundedCornerShape(28.dp), color = ThemeColors.Surface, tonalElevation = 8.dp) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-                Text(text = title, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = Color.Black, fontFamily = Poppins)
+                Text(text = title, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = TextPrimary, fontFamily = AppFont)
                 Spacer(modifier = Modifier.height(24.dp))
 
-                Box(modifier = Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier
+                    .fillMaxWidth()
+                    .height(200.dp), contentAlignment = Alignment.Center) {
                     // 1. Central Selector Highlight with Arrows
                     Row(
-                        modifier = Modifier.fillMaxWidth().height(50.dp).background(Color(0xFFF0F4FF), RoundedCornerShape(12.dp)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                            .background(Border, RoundedCornerShape(12.dp)),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -320,14 +521,16 @@ fun SelectionDialog(
                     ) {
                         items(options) { item ->
                             val isSelected = item == selectedValue
-                            Box(modifier = Modifier.height(50.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Box(modifier = Modifier
+                                .height(50.dp)
+                                .fillMaxWidth(), contentAlignment = Alignment.Center) {
                                 Text(
                                     text = item,
                                     // Font size is slightly smaller than numbers so long text fits perfectly!
                                     fontSize = if (isSelected) 22.sp else 16.sp,
                                     fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Normal,
-                                    color = if (isSelected) BluePrimary else Color.Gray,
-                                    fontFamily = Poppins
+                                    color = if (isSelected) BluePrimary else ThemeColors.TextSecondary,
+                                    fontFamily = AppFont
                                 )
                             }
                         }
@@ -337,7 +540,9 @@ fun SelectionDialog(
                 Spacer(modifier = Modifier.height(24.dp))
                 Button(
                     onClick = { onConfirm(selectedValue) },
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = BluePrimary)
                 ) {
@@ -383,15 +588,20 @@ fun NumberPickerDialog(
     }
 
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(28.dp), color = Color.White, tonalElevation = 8.dp) {
+        Surface(shape = RoundedCornerShape(28.dp), color = ThemeColors.Surface, tonalElevation = 8.dp) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-                Text(text = title, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = Color.Black, fontFamily = Poppins)
+                Text(text = title, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = TextPrimary, fontFamily = AppFont)
                 Spacer(modifier = Modifier.height(24.dp))
 
-                Box(modifier = Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier
+                    .fillMaxWidth()
+                    .height(200.dp), contentAlignment = Alignment.Center) {
                     // Highlight Selector Row
                     Row(
-                        modifier = Modifier.fillMaxWidth().height(50.dp).background(Color(0xFFF0F4FF), RoundedCornerShape(12.dp)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                            .background(Border, RoundedCornerShape(12.dp)),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -411,13 +621,15 @@ fun NumberPickerDialog(
                             val isSelected = kotlin.math.abs(item - selectedValue) < 0.05
                             val displayTxt = if (isDecimal) String.format(java.util.Locale.US, "%.1f", item) else "${item.toInt()}"
 
-                            Box(modifier = Modifier.height(50.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Box(modifier = Modifier
+                                .height(50.dp)
+                                .fillMaxWidth(), contentAlignment = Alignment.Center) {
                                 Text(
                                     text = "$displayTxt $suffix".trim(),
                                     fontSize = if (isSelected) 30.sp else 20.sp,
                                     fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Normal,
-                                    color = if (isSelected) BluePrimary else Color.Gray,
-                                    fontFamily = Poppins
+                                    color = if (isSelected) BluePrimary else ThemeColors.TextSecondary,
+                                    fontFamily = AppFont
                                 )
                             }
                         }
@@ -427,7 +639,9 @@ fun NumberPickerDialog(
                 Spacer(modifier = Modifier.height(24.dp))
                 Button(
                     onClick = { onConfirm(selectedValue) },
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = BluePrimary)
                 ) {
@@ -449,9 +663,9 @@ fun FeetInchesPickerDialog(
     var selectedInches by remember { mutableIntStateOf(inches) }
 
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(20.dp), color = Color.White) {
+        Surface(shape = RoundedCornerShape(20.dp), color = ThemeColors.Surface) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-                Text(text = "Height (Imperial)", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = TextDark, fontFamily = Poppins)
+                Text(text = "Height (Imperial)", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = V0TextDark, fontFamily = AppFont)
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Row(
@@ -517,8 +731,8 @@ fun FeetInchesPickerDialog(
                                         text = f.toString(),
                                         fontSize = if (isSelected) 28.sp else 20.sp,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (isSelected) BluePrimary else Color.Gray,
-                                        fontFamily = Poppins,
+                                        color = if (isSelected) BluePrimary else ThemeColors.TextSecondary,
+                                        fontFamily = AppFont,
                                         textAlign = TextAlign.Center,
                                         modifier = Modifier.widthIn(min = 34.dp)
                                     )
@@ -538,7 +752,7 @@ fun FeetInchesPickerDialog(
                             }
                         }
                     }
-                    Text("ft", fontWeight = FontWeight.Bold, color = TextDark, modifier = Modifier.padding(end = 16.dp))
+                    Text("ft", fontWeight = FontWeight.Bold, color = V0TextDark, modifier = Modifier.padding(end = 16.dp))
 
                     // --- Inches Picker ---
                     Box(modifier = Modifier
@@ -595,8 +809,8 @@ fun FeetInchesPickerDialog(
                                         text = i.toString(),
                                         fontSize = if (isSelected) 28.sp else 20.sp,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (isSelected) BluePrimary else Color.Gray,
-                                        fontFamily = Poppins,
+                                        color = if (isSelected) BluePrimary else ThemeColors.TextSecondary,
+                                        fontFamily = AppFont,
                                         textAlign = TextAlign.Center,
                                         modifier = Modifier.widthIn(min = 34.dp)
                                     )
@@ -616,7 +830,7 @@ fun FeetInchesPickerDialog(
                             }
                         }
                     }
-                    Text("in", fontWeight = FontWeight.Bold, color = TextDark)
+                    Text("in", fontWeight = FontWeight.Bold, color = V0TextDark)
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -636,7 +850,7 @@ fun UnitSystemSelectionDialog(
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(28.dp),   // matches NumberPickerDialog
-            color = Color.White,
+            color = ThemeColors.Surface,
             tonalElevation = 8.dp
         ) {
             Column(
@@ -648,8 +862,8 @@ fun UnitSystemSelectionDialog(
                     text = title,
                     fontWeight = FontWeight.Bold,
                     fontSize = 22.sp,
-                    color = Color.Black,
-                    fontFamily = Poppins
+                    color = TextPrimary,
+                    fontFamily = AppFont
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -661,7 +875,7 @@ fun UnitSystemSelectionDialog(
                             .fillMaxWidth()
                             .height(50.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFFF0F4FF))
+                            .background(Border)
                             .clickable { onOptionSelected(option) }, // logic unchanged
                         contentAlignment = Alignment.Center
                     ) {
@@ -669,8 +883,8 @@ fun UnitSystemSelectionDialog(
                             text = option,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = BluePrimary,
-                            fontFamily = Poppins
+                            color = V0TextDark,
+                            fontFamily = AppFont
                         )
                     }
 
@@ -689,6 +903,7 @@ fun UnitSystemSelectionDialog(
 // ==========================
 
 @Composable
+//ترانزيشين متاع تسجيلات الدخول
 fun StaggeredEnterAnimation(
     visible: Boolean,
     index: Int,
@@ -708,6 +923,7 @@ fun StaggeredEnterAnimation(
 }
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
+//For The Chat - هذا محرك الفيديو متاع الشات
 fun ChatVideoPlayer(videoUrl: String, isFocused: Boolean, modifier: Modifier) {
     val context = LocalContext.current
     val exoPlayer = remember {
@@ -753,12 +969,13 @@ fun ChatVideoPlayer(videoUrl: String, isFocused: Boolean, modifier: Modifier) {
                 layoutParams = FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
             }
         },
-        modifier = modifier.background(Color.Black)
+        modifier = modifier.background(TextPrimary)
     )
 }
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-fun SilentVideoPlayer(  //For The Exercise
+//For The Exercise - هذا محرك الفيديو متاع التمارين
+fun SilentVideoPlayer(
     @RawRes videoRes: Int,
     modifier: Modifier = Modifier
 ) {

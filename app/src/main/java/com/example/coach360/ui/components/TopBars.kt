@@ -41,14 +41,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PersonSearch
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -83,6 +81,9 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import coil.compose.AsyncImage
 import com.example.coach360.R
+import com.example.coach360.language.AppTextLayout
+import com.example.coach360.language.appstrings
+import com.example.coach360.theme.ThemeColors
 import java.io.File
 
 // ==========================
@@ -103,7 +104,7 @@ fun AppTopBar(
                 text = title,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = Poppins,
+                fontFamily = AppFont,
                 color = V0TextDark
             )
         },
@@ -119,45 +120,10 @@ fun AppTopBar(
             }
         },
         actions = actions,
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = V0Surface)
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun ChatListTopBar(
-    isCoach: Boolean,
-    onBackClick: () -> Unit,
-    onSearchClick: () -> Unit
-) {
-    TopAppBar(
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = V0Surface),
-        title = {
-            Text(
-                "Messages",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = Poppins,
-                color = V0TextDark
-            )
-        },
-        navigationIcon = {
-            IconButton(onClick = onBackClick) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = V0TextDark)
-            }
-        },
-        actions = {
-            if (!isCoach) {
-                IconButton(onClick = onSearchClick) {
-                    Icon(
-                        Icons.Default.PersonSearch,
-                        contentDescription = "Find Users",
-                        tint = Color(0xFF007BFF),
-                        modifier = Modifier.size(32.dp)
-                    )
-                }
-            }
-        }
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = Color.Transparent,
+            scrolledContainerColor = Color.Transparent // Stops it from glitching when you scroll!
+        )
     )
 }
 
@@ -170,7 +136,7 @@ fun EditProfileTopBar(onBack: () -> Unit) {
                 "Edit Profile",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = Poppins,
+                fontFamily = AppFont,
                 color = V0TextDark
             )
         },
@@ -203,7 +169,7 @@ fun NavigationTopBar(onBack: () -> Unit) {
                 )
             }
             if (showDialog) {
-                MaterialTheme {
+                AppTextLayout {
                     Dialog(onDismissRequest = { showDialog = false }) {
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                             Surface(
@@ -211,7 +177,7 @@ fun NavigationTopBar(onBack: () -> Unit) {
                                     .fillMaxWidth(0.95f)
                                     .wrapContentHeight(),
                                 shape = RoundedCornerShape(20.dp),
-                                color = Color.White
+                                color = ThemeColors.Surface
                             ) {
                                 Column(modifier = Modifier.padding(20.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -226,7 +192,8 @@ fun NavigationTopBar(onBack: () -> Unit) {
                                             "معلومة",
                                             fontFamily = Tajawal,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 22.sp
+                                            fontSize = 22.sp,
+                                            color = Color(0xFF00897B)
                                         )
                                     }
                                     Spacer(modifier = Modifier.height(12.dp))
@@ -235,7 +202,7 @@ fun NavigationTopBar(onBack: () -> Unit) {
                                         fontSize = 15.sp,
                                         fontFamily = Tajawal,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color.Black
+                                        color = ThemeColors.TextPrimary
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     TextButton(
@@ -311,7 +278,7 @@ fun MainDashboardTopBar(
                             .size(250.dp)
                             .clip(CircleShape)
                             .background(Color(0xFFE2E8F0))
-                            .border(3.dp, Color.White.copy(alpha = 0.8f), CircleShape),
+                            .border(3.dp, ThemeColors.Surface.copy(alpha = 0.8f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         val hasValidImage = !profileImageUri.isNullOrEmpty() &&
@@ -339,9 +306,9 @@ fun MainDashboardTopBar(
 
                     Text(
                         text = username.ifEmpty { "User" },
-                        color = Color.White,
+                        color = V0TextDark,
                         fontSize = 20.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         fontFamily = if (isArabicName) Tajawal else Poppins
                     )
                 }
@@ -356,81 +323,83 @@ fun MainDashboardTopBar(
         color = V0Surface,
         shadowElevation = 0.dp
     ) {
-        Column {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Avatar — now clickable
-                Box(
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Column {
+                Row(
                     modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFE2E8F0))
-                        .clickable { showAvatarPreview.value = true }, // ← tap to preview
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val hasValidImage = !profileImageUri.isNullOrEmpty() &&
-                            (profileImageUri.startsWith("http") || File(profileImageUri).exists())
+                    // Avatar — now clickable
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFE2E8F0))
+                            .clickable { showAvatarPreview.value = true }, // ← tap to preview
+                        contentAlignment = Alignment.Center
+                    ) {
+                        val hasValidImage = !profileImageUri.isNullOrEmpty() &&
+                                (profileImageUri.startsWith("http") || File(profileImageUri).exists())
 
-                    if (hasValidImage) {
-                        val imageModel = if (profileImageUri.startsWith("http"))
-                            profileImageUri else File(profileImageUri)
-                        Image(
-                            painter = coil.compose.rememberAsyncImagePainter(imageModel),
-                            contentDescription = "Profile",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(CircleShape)
+                        if (hasValidImage) {
+                            val imageModel = if (profileImageUri.startsWith("http"))
+                                profileImageUri else File(profileImageUri)
+                            Image(
+                                painter = coil.compose.rememberAsyncImagePainter(imageModel),
+                                contentDescription = "Profile",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape)
+                            )
+                        } else {
+                            Image(
+                                painter = painterResource(id = userIconRes),
+                                contentDescription = "Profile",
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(1.dp)
+                    ) {
+                        Text(
+                            text = appstrings.mainName,
+                            fontSize = 15.sp,
+                            fontFamily = AppFont,
+                            color = V0TextDark,
+                            fontWeight = FontWeight.Medium
                         )
-                    } else {
-                        Image(
-                            painter = painterResource(id = userIconRes),
-                            contentDescription = "Profile",
-                            modifier = Modifier.size(26.dp)
+                        Text(
+                            text = username.ifEmpty { "User" },
+                            fontFamily = if (isArabicName) Tajawal else Poppins,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            color = V0TextDark,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    IconButton(onClick = onSettingsClick) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_settings),
+                            contentDescription = "Settings",
+                            tint = V0TextDark,
+                            modifier = Modifier.size(32.dp)
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(1.dp)
-                ) {
-                    Text(
-                        text = "Welcome",
-                        fontSize = 15.sp,
-                        fontFamily = Poppins,
-                        color = V0TextDark,
-                        fontWeight = FontWeight.Normal
-                    )
-                    Text(
-                        text = username.ifEmpty { "User" },
-                        fontFamily = if (isArabicName) Tajawal else Poppins,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp,
-                        color = V0TextDark,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                IconButton(onClick = onSettingsClick) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_settings),
-                        contentDescription = "Settings",
-                        tint = V0TextDark,
-                        modifier = Modifier.size(32.dp)
-                    )
-                }
+                HorizontalDivider(thickness = 0.5.dp, color = Color(0xFFC6C6C6))
             }
-
-            HorizontalDivider(thickness = 0.5.dp, color = Color(0xFFE2E8F0))
         }
     }
 }
@@ -490,7 +459,7 @@ fun LiveChatTopBar(
                             .size(250.dp)
                             .clip(CircleShape)
                             .background(Color(0xFFE2E8F0))
-                            .border(3.dp, Color.White.copy(alpha = 0.8f), CircleShape),
+                            .border(3.dp, ThemeColors.Surface.copy(alpha = 0.8f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         if (otherUserImage.isNotEmpty()) {
@@ -502,7 +471,7 @@ fun LiveChatTopBar(
                     val isArabicText = isArabic(text = otherUserName)
                     Text(
                         text = otherUserName,
-                        color = V0TextDark,
+                        color = ThemeColors.TextPrimary,
                         fontSize = 20.sp,
                         fontFamily = if (isArabicText) Tajawal else Poppins,
                         textAlign = if (isArabicText) TextAlign.End else TextAlign.Start,
@@ -527,7 +496,7 @@ fun LiveChatTopBar(
                     if (otherUserImage.isNotEmpty()) {
                         AsyncImage(model = otherUserImage, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(CircleShape))
                     } else {
-                        Text(otherUserName.firstOrNull()?.toString()?.uppercase() ?: "?", fontSize = 17.sp, fontFamily = Poppins, fontWeight = FontWeight.Bold, color = V0TextGray)
+                        Text(otherUserName.firstOrNull()?.toString()?.uppercase() ?: "?", fontSize = 17.sp, fontFamily = AppFont, fontWeight = FontWeight.Bold, color = V0TextGray)
                     }
                 }
 
@@ -542,7 +511,7 @@ fun LiveChatTopBar(
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = V0TextDark,
-                        fontFamily = Poppins,
+                        fontFamily = AppFont,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = LocalTextStyle.current.copy(
@@ -586,7 +555,7 @@ fun LiveChatTopBar(
                                     text = "typing",
                                     fontSize = 12.sp,
                                     color = Color(0xFF1976D2),
-                                    fontFamily = Poppins,
+                                    fontFamily = AppFont,
                                     fontWeight = FontWeight.SemiBold,
                                     style = LocalTextStyle.current.copy(
                                         platformStyle = PlatformTextStyle(includeFontPadding = false)
@@ -610,7 +579,7 @@ fun LiveChatTopBar(
                                     text = if (isOtherUserOnline) "Online" else "Offline",
                                     fontSize = 12.sp,
                                     color = if (isOtherUserOnline) V0Emerald else Color.Red,
-                                    fontFamily = Poppins,
+                                    fontFamily = AppFont,
                                     fontWeight = FontWeight.Normal,
                                     style = LocalTextStyle.current.copy(
                                         platformStyle = PlatformTextStyle(includeFontPadding = false)

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,6 +38,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -45,6 +47,8 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,12 +68,16 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.coach360.R
 import com.example.coach360.data.food.FoodEntity
+import com.example.coach360.theme.ThemeColors
+import com.example.coach360.theme.ThemeColors.TextPrimary
+import com.example.coach360.theme.ThemeColors.TextSecondary
 import com.example.coach360.utils.app.SuccessDialog
 
 // ==========================
 // SECTION: Food Screen
 // ==========================
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FoodSearchScreenLayout(
     screenTitle: String,
@@ -95,91 +103,94 @@ fun FoodSearchScreenLayout(
     val showRestoreSuccessDialog = remember { mutableStateOf(false) }
 
     Scaffold(
-        containerColor = Color(0xFFF5F5F5),
+        containerColor = V0Background,
         topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color.White)
-                    .padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onNavigateBack) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        modifier = Modifier.size(28.dp)
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = V0Background,
+                    titleContentColor = TextPrimary,
+                    navigationIconContentColor = V0TextDark
+                ),
+                title = {
+                    Text(
+                        text = screenTitle,
+                        fontSize = 20.sp,
+                        fontFamily = AppFont,
+                        fontWeight = FontWeight.Bold
                     )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = screenTitle,
-                    fontSize = 20.sp,
-                    fontFamily = Poppins,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.Black,
-                    modifier = Modifier.weight(1f)
-                )
-
-                if (screenTitle != "Favorites") {
-                    Box(
-                        modifier = Modifier
-                            .padding(end = 8.dp)
-                            .size(40.dp)
-                            .border(width = 2.dp, color = Color.Black, shape = RoundedCornerShape(8.dp))
-                            .background(Color(0xFFE3F2FD), shape = RoundedCornerShape(8.dp))
-                            .clickable {
-                                // Trigger Restore
-                                showRestoreConfirmDialog.value = true
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
+                },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = Icons.Default.Restore,
-                            contentDescription = "Restore Default DB",
-                            tint = Color(0xFF1976D2),
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
                             modifier = Modifier.size(28.dp)
                         )
                     }
-                    // 1. Add Custom Food Icon
-                    Box(
-                        modifier = Modifier
-                            .padding(end = 8.dp)
-                            .size(40.dp)
-                            .border(width = 2.dp, color = Color.Black, shape = RoundedCornerShape(8.dp))
-                            .background(Color(0xFFFFECB3), shape = RoundedCornerShape(8.dp))
-                            .clickable {
-                                foodToEdit = null
-                                showEditDialog.value = true
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_addfood),
-                            contentDescription = "Add Custom Food",
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-                    // 2. Favorites Icon
-                    Box(
-                        modifier = Modifier
-                            .padding(end = 8.dp)
-                            .size(40.dp)
-                            .border(width = 2.dp, color = Color.Black, shape = RoundedCornerShape(8.dp))
-                            .background(Color(0xFFFFCDD2), shape = RoundedCornerShape(8.dp))
-                            .clickable { onOpenFavorites() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Favorite,
-                            contentDescription = "Favorites",
-                            tint = Color.Red,
-                            modifier = Modifier.size(32.dp)
-                        )
-                    }
+                },
+                actions = {
+                    if (screenTitle != "Favorites") {
+                        // 1. Restore Default DB Icon
+                        Box(
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .size(40.dp)
+                                .border(width = 2.dp, color = TextPrimary, shape = RoundedCornerShape(8.dp))
+                                .background(Color(0xFFE3F2FD), shape = RoundedCornerShape(8.dp))
+                                .clickable {
+                                    // Trigger Restore
+                                    showRestoreConfirmDialog.value = true
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Restore,
+                                contentDescription = "Restore Default DB",
+                                tint = Color(0xFF1976D2),
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
 
+                        // 2. Add Custom Food Icon
+                        Box(
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .size(40.dp)
+                                .border(width = 2.dp, color = TextPrimary, shape = RoundedCornerShape(8.dp))
+                                .background(Color(0xFFFFECB3), shape = RoundedCornerShape(8.dp))
+                                .clickable {
+                                    foodToEdit = null
+                                    showEditDialog.value = true
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.ic_addfood),
+                                contentDescription = "Add Custom Food",
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+
+                        // 3. Favorites Icon
+                        Box(
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .size(40.dp)
+                                .border(width = 2.dp, color = TextPrimary, shape = RoundedCornerShape(8.dp))
+                                .background(Color(0xFFFFCDD2), shape = RoundedCornerShape(8.dp))
+                                .clickable { onOpenFavorites() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Favorite,
+                                contentDescription = "Favorites",
+                                tint = Color.Red,
+                                modifier = Modifier.size(32.dp) // Maintained your 32dp size!
+                            )
+                        }
+                    }
                 }
-            }
+            )
         }
     ) { paddingValues ->
         Column(
@@ -194,15 +205,16 @@ fun FoodSearchScreenLayout(
                 onValueChange = { searchQuery = it; onSearchTriggered(it) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color.White, RoundedCornerShape(12.dp)),
-                placeholder = { Text("Search for food...", fontFamily = Poppins, color = Color.Gray) },
-                leadingIcon = { Icon(Icons.Default.Search, null, tint = Color.Black) },
+                    .background(ThemeColors.Surface, RoundedCornerShape(12.dp)),
+                placeholder = { Text("Search for food...", fontFamily = AppFont, color = TextSecondary) },
+                leadingIcon = { Icon(Icons.Default.Search, null, tint = TextPrimary) },
                 trailingIcon = if(searchQuery.isNotEmpty()) {{
-                    IconButton(onClick = { searchQuery = ""; onSearchTriggered("") }) { Icon(Icons.Default.Close, null, tint = Color.Gray) }
+                    IconButton(onClick = { searchQuery = ""; onSearchTriggered("") }) { Icon(Icons.Default.Close, null, tint = TextSecondary) }
                 }} else null,
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Color(0xFF1976D2), unfocusedBorderColor = Color.Transparent, focusedTextColor = Color.Black, unfocusedTextColor = Color.Black),
+                    focusedBorderColor = Color(0xFF1976D2), unfocusedBorderColor = Color.Transparent, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary
+                ),
                 singleLine = true
             )
             Spacer(modifier = Modifier.height(16.dp))
@@ -210,7 +222,7 @@ fun FoodSearchScreenLayout(
             if (isLoading) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Color(0xFF1976D2)) }
             } else if (foodList.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No foods found.", color = Color.Gray) }
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No foods found.", color = TextSecondary) }
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(items = foodList, key = { it.id }) { food ->
@@ -272,10 +284,10 @@ fun FoodSearchScreenLayout(
         AlertDialog(
             onDismissRequest = { showRestoreConfirmDialog.value = false },
             title = {
-                Text(text = "Restore Database", fontWeight = FontWeight.Bold)
+                Text(text = "Restore Database", fontWeight = FontWeight.Bold, color = TextPrimary)
             },
             text = {
-                Text("Are you sure you want to restore to the default database? This will clean everything.", fontSize = 16.sp)
+                Text("Are you sure you want to restore to the default database? This will clean everything.", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextSecondary)
             },
             confirmButton = {
                 TextButton(
@@ -290,10 +302,10 @@ fun FoodSearchScreenLayout(
             },
             dismissButton = {
                 TextButton(onClick = { showRestoreConfirmDialog.value = false }) {
-                    Text("No", color = Color.Black)
+                    Text("No", color = TextPrimary)
                 }
             },
-            containerColor = Color.White,
+            containerColor = ThemeColors.Surface,
             shape = RoundedCornerShape(16.dp)
         )
     }
@@ -316,7 +328,7 @@ fun FoodRow(
 ) {
     Card(
         onClick = onItemClick,
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface),
         elevation = CardDefaults.cardElevation(2.dp),
         shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth()
@@ -326,26 +338,26 @@ fun FoodRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = food.name, fontWeight = FontWeight.Bold, fontFamily = Poppins, color = Color.Black, fontSize = 18.sp)
+                Text(text = food.name, fontWeight = FontWeight.Bold, fontFamily = AppFont, color = TextPrimary, fontSize = 18.sp)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "${food.calories.toInt()} kcal",
                         color = Color(0xFFE65100),
-                        fontFamily = Poppins,
+                        fontFamily = AppFont,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "per 100g",
-                        color = Color.Gray,
-                        fontFamily = Poppins,
+                        color = TextSecondary,
+                        fontFamily = AppFont,
                         fontSize = 12.sp
                     )
                 }
                 Text(
                     text = "P:${food.protein.toInt()} C:${food.carbs.toInt()} F:${food.fat.toInt()}",
-                    color = Color.DarkGray,
-                    fontFamily = Poppins,
+                    color = ThemeColors.TextDarkGray,
+                    fontFamily = AppFont,
                     fontSize = 12.sp
                 )
             }
@@ -357,7 +369,7 @@ fun FoodRow(
                 Icon(
                     imageVector = if (food.isFavorite) Icons.Filled.Favorite else Icons.Default.FavoriteBorder,
                     contentDescription = "Fav",
-                    tint = if (food.isFavorite) Color.Red else Color.Gray,
+                    tint = if (food.isFavorite) Color.Red else TextSecondary,
                     modifier = Modifier.size(26.dp)
                 )
             }
@@ -394,7 +406,7 @@ fun SmartFoodDialog(
     Dialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
+            colors = CardDefaults.cardColors(containerColor = V0Surface),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp) // Safety padding from screen edges
@@ -410,7 +422,7 @@ fun SmartFoodDialog(
                     text = food.name,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
-                    color = Color.Black
+                    color = TextPrimary
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -420,8 +432,10 @@ fun SmartFoodDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFFEEEEEE))
+                            .height(52.dp) // Fixed height for a sleek look
+                            .clip(RoundedCornerShape(12.dp))
+                            // Outer Box: Light gray in Light Mode, Pure Black in Dark Mode
+                            .background(if (ThemeColors.isDark) Color(0xFF000000) else Color(0xFFF1F5F9))
                             .padding(4.dp)
                     ) {
                         TabItem("Grams", !isUnitMode) { isUnitMode = false }
@@ -446,15 +460,15 @@ fun SmartFoodDialog(
                             inputAmount = it
                         }
                     },
-                    label = { Text(textFieldLabel) },
+                    label = { Text(textFieldLabel, color = TextSecondary) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = Color(0xFF1976D2),
                         focusedLabelColor = Color(0xFF1976D2),
-                        focusedTextColor = Color.Black,
-                        unfocusedTextColor = Color.Black
+                        focusedTextColor = TextPrimary,
+                        unfocusedTextColor = TextPrimary
                     )
                 )
 
@@ -486,7 +500,7 @@ fun SmartFoodDialog(
                 if (isUnitMode && food.unitWeight != null) {
                     Text(
                         text = "(~${totalGramsToCheck.toInt()}g)",
-                        color = Color.Gray,
+                        color = TextSecondary,
                         fontSize = 12.sp,
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
@@ -498,7 +512,7 @@ fun SmartFoodDialog(
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Cancel")
+                        Text("Cancel", color = Color.Red)
                     }
 
                     Button(
@@ -514,7 +528,7 @@ fun SmartFoodDialog(
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     text = "Edit or Delete this item",
-                    color = Color.Gray,
+                    color = TextSecondary,
                     fontSize = 13.sp,
                     textDecoration = TextDecoration.Underline,
                     modifier = Modifier
@@ -548,7 +562,7 @@ fun UpsertFoodDialog(
     Dialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White)
+            colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface)
         ) {
             Column(
                 modifier = Modifier
@@ -558,17 +572,23 @@ fun UpsertFoodDialog(
             ) {
                 Text(
                     text = if (isEditMode) "Edit Food" else "Create New Food",
-                    fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color.Black
+                    fontWeight = FontWeight.Bold, fontSize = 20.sp, color = TextPrimary
                 )
-                Text(text = "Values per 100g", color = Color.Gray, fontSize = 12.sp)
+                Text(text = "Values per 100g", color = TextSecondary, fontSize = 12.sp)
 
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // Name Input
                 OutlinedTextField(
                     value = name, onValueChange = { name = it },
-                    label = { Text("Food Name") },
-                    modifier = Modifier.fillMaxWidth(), singleLine = true
+                    label = { Text("Food Name", color = TextSecondary) },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = TextPrimary,
+                        unfocusedTextColor = TextPrimary,
+                        focusedBorderColor = Color(0xFF1976D2),
+                        unfocusedBorderColor = Color.LightGray
+                    )
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -578,27 +598,51 @@ fun UpsertFoodDialog(
                     OutlinedTextField(
                         value = calories,
                         onValueChange = { if (it.all { c -> c.isDigit() }) calories = it },
-                        label = { Text("Kcal") },
+                        label = { Text("Kcal", color = TextSecondary) },
                         modifier = Modifier.weight(1f),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = TextPrimary,
+                            unfocusedTextColor = TextPrimary,
+                            focusedBorderColor = Color(0xFF1976D2),
+                            unfocusedBorderColor = Color.LightGray
+                        )
                     )
                     OutlinedTextField(
                         value = protein, onValueChange = { protein = it }, // allow dots
-                        label = { Text("Prot(g)") }, modifier = Modifier.weight(1f),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                        label = { Text("Prot(g)", color = TextSecondary) }, modifier = Modifier.weight(1f),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = TextPrimary,
+                            unfocusedTextColor = TextPrimary,
+                            focusedBorderColor = Color(0xFF1976D2),
+                            unfocusedBorderColor = Color.LightGray
+                        )
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = carbs, onValueChange = { carbs = it },
-                        label = { Text("Carb(g)") }, modifier = Modifier.weight(1f),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                        label = { Text("Carb(g)", color = TextSecondary) }, modifier = Modifier.weight(1f),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = TextPrimary,
+                            unfocusedTextColor = TextPrimary,
+                            focusedBorderColor = Color(0xFF1976D2),
+                            unfocusedBorderColor = Color.LightGray
+                        )
                     )
                     OutlinedTextField(
                         value = fat, onValueChange = { fat = it },
-                        label = { Text("Fat(g)") }, modifier = Modifier.weight(1f),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                        label = { Text("Fat(g)", color = TextSecondary) }, modifier = Modifier.weight(1f),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = TextPrimary,
+                            unfocusedTextColor = TextPrimary,
+                            focusedBorderColor = Color(0xFF1976D2),
+                            unfocusedBorderColor = Color.LightGray
+                        )
                     )
                 }
 
@@ -607,10 +651,16 @@ fun UpsertFoodDialog(
                 // Optional Unit Weight
                 OutlinedTextField(
                     value = unitWeight, onValueChange = { unitWeight = it },
-                    label = { Text("Weight of 1 Piece (Optional)") },
-                    placeholder = { Text("e.g. 200 for Chicken Breast") },
+                    label = { Text("Weight of 1 Piece (Optional)", color = TextSecondary) },
+                    placeholder = { Text("e.g. 200 for per piece", color = TextSecondary) },
                     modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = TextPrimary,
+                        unfocusedTextColor = TextPrimary,
+                        focusedBorderColor = Color(0xFF1976D2),
+                        unfocusedBorderColor = Color.LightGray
+                    )
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -626,7 +676,7 @@ fun UpsertFoodDialog(
                     } else {
                         OutlinedButton(
                             onClick = onDismiss, modifier = Modifier.weight(1f)
-                        ) { Text("Cancel") }
+                        ) { Text("Cancel", color = Color.Red) }
                     }
 
                     // Save Button
@@ -662,16 +712,18 @@ fun RowScope.TabItem(text: String, isSelected: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .weight(1f)
-            .clip(RoundedCornerShape(6.dp))
-            .background(if (isSelected) Color.White else Color.Transparent)
-            .clickable { onClick() }
-            .padding(8.dp),
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (isSelected) ThemeColors.Surface else Color.Transparent)
+            .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-            color = if (isSelected) Color.Black else Color.Gray
+            fontWeight = FontWeight.Bold,
+            color = if (isSelected) TextPrimary else TextSecondary,
+            fontFamily = AppFont,
+            fontSize = 14.sp
         )
     }
 }

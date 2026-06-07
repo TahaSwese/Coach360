@@ -2,7 +2,6 @@ package com.example.coach360.ui.food
 
 import android.os.Bundle
 import androidx.activity.compose.setContent
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.coach360.base.BaseActivity
 import com.example.coach360.database.AppDatabase
+import com.example.coach360.language.AppTextLayout
 import com.example.coach360.ui.components.FoodSearchScreenLayout
 import com.example.coach360.utils.app.UserStore
 
@@ -24,7 +24,7 @@ class FavoriteFoodsActivity : BaseActivity() {
         val factory = FoodViewModelFactory(database.foodDao(), userStore)
 
         setContent {
-            MaterialTheme {
+            AppTextLayout {
                 val viewModel: FoodViewModel = viewModel(factory = factory)
 
                 // 1. Collect all favorites from the DB

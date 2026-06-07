@@ -1,5 +1,6 @@
 package com.example.coach360.ui.components
 
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -21,6 +22,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -34,6 +36,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
@@ -53,6 +56,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
@@ -63,19 +67,22 @@ import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.WorkOutline
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -98,6 +105,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -112,11 +121,17 @@ import com.example.coach360.data.models.ChatMessage
 import com.example.coach360.data.models.ChatRoom
 import com.example.coach360.data.models.UploadingMessage
 import com.example.coach360.data.models.UserModel
+import com.example.coach360.theme.ThemeColors
+import com.example.coach360.theme.ThemeColors.TextPrimary
+import com.example.coach360.utils.app.SuccessDialog
 import com.example.coach360.utils.media.ZoomableImage
 import com.example.coach360.utils.media.downloadMediaToDevice
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -188,9 +203,9 @@ fun ChatInputBar(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 8.dp)
+                        .padding(bottom = 4.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFFE3F2FD))
+                        .background(V0Background)
                         .padding(8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -199,7 +214,7 @@ fun ChatInputBar(
                         Text("Editing Message", color = Color(0xFF1976D2), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         Text(
                             text = originalEditMessage,
-                            color = Color.Gray,
+                            color = V0TextDark,
                             maxLines = 1,
                             fontSize = 12.sp,
                             overflow = TextOverflow.Ellipsis
@@ -236,7 +251,7 @@ fun ChatInputBar(
                                 .padding(start = 16.dp, top = 10.dp, bottom = 10.dp),
                             textStyle = LocalTextStyle.current.copy(
                                 fontSize = 14.sp,
-                                color = MaterialTheme.colorScheme.onBackground,
+                                color = V0TextDark,
                                 textDirection = TextDirection.Content
                             ),
                             cursorBrush = SolidColor(V0Emerald),
@@ -244,8 +259,8 @@ fun ChatInputBar(
                                 if (currentText.isEmpty()) {
                                     Text(
                                         text = "Message",
-                                        color = Color(0xFFADB5BD),
-                                        fontFamily = Poppins,
+                                        color = V0TextDark,
+                                        fontFamily = AppFont,
                                         fontSize = 14.sp
                                     )
                                 }
@@ -280,7 +295,7 @@ fun ChatInputBar(
                     Icon(
                         imageVector = if (isEditing) Icons.Default.Check else Icons.AutoMirrored.Filled.Send,
                         contentDescription = "Send",
-                        tint = Color.White,
+                        tint = ThemeColors.Surface,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -301,10 +316,10 @@ fun AttachmentOption(icon: ImageVector, label: String, color: Color, onClick: ()
                 .background(color),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, null, tint = Color.White)
+            Icon(icon, null, tint = ThemeColors.Surface)
         }
         Spacer(modifier = Modifier.height(4.dp))
-        Text(label, fontSize = 12.sp, color = V0TextGray, fontFamily = Poppins)
+        Text(label, fontSize = 12.sp, color = V0TextGray, fontFamily = AppFont)
     }
 }
 @Composable
@@ -337,32 +352,39 @@ fun InboxCoachCard(coach: UserModel, onClick: () -> Unit) {
     val initials = coach.name.split(" ").take(2).mapNotNull { it.firstOrNull()?.toString()?.uppercase() }.joinToString("")
 
     Surface(
-        color = Color.White,
+        color = ThemeColors.Surface,
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, Color(0xFFE5E7EB)),
-        modifier = Modifier.fillMaxWidth().clickable { onClick() }
+        border = BorderStroke(1.dp, ThemeColors.Border),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
     ) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.size(52.dp).clip(CircleShape).background(Color(0xFF007BFF)), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier
+                .size(52.dp)
+                .clip(CircleShape)
+                .background(Color(0xFF007BFF)), contentAlignment = Alignment.Center) {
                 if (coach.profileImageUrl.isNotEmpty()) {
-                    coil.compose.AsyncImage(model = coach.profileImageUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(CircleShape))
+                    coil.compose.AsyncImage(model = coach.profileImageUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape))
                 } else {
-                    Text(initials, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White, fontFamily = Poppins)
+                    Text(initials, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = ThemeColors.Surface, fontFamily = AppFont)
                 }
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(coach.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827), fontFamily = Poppins)
+                Text(coach.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary, fontFamily = AppFont)
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(coach.specialty.ifEmpty { "Strength Training" }, fontSize = 14.sp, color = Color.Gray, fontFamily = Tajawal, fontWeight = FontWeight.Bold)
+                Text(coach.specialty.ifEmpty { "Strength Training" }, fontSize = 14.sp, color = ThemeColors.TextSecondary, fontFamily = Tajawal, fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // 1. Add the "Ratings: " text
-                    Text(text = "Ratings: ", fontSize = 13.sp, color = Color.Gray, fontFamily = Poppins)
+                    Text(text = "Ratings: ", fontSize = 13.sp, color = ThemeColors.TextSecondary, fontFamily = AppFont)
                     Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFFFB300), modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     val formatRating = if (coach.reviewCount > 0) String.format(Locale.US, "%.1f", coach.rating) else "0.0"
-                    Text(text = formatRating, fontSize = 13.sp, color = Color.Gray, fontFamily = Poppins)
+                    Text(text = formatRating, fontSize = 13.sp, color = ThemeColors.TextSecondary, fontFamily = AppFont)
                 }
             }
         }
@@ -373,12 +395,17 @@ fun InboxChatCard(
     room: ChatRoom,
     currentUid: String,
     isCoachContact: Boolean,
+    isCurrentUserCoach: Boolean,
     liveName: String,
     liveImageUrl: String,
-    onClick: (String, String) -> Unit
+    onClick: (String, String) -> Unit,
+    onDeleteClick: () -> Unit
 ) {
     val otherUid = room.participants.find { it != currentUid } ?: ""
     val initials = liveName.split(" ").take(2).mapNotNull { it.firstOrNull()?.toString()?.uppercase() }.joinToString("")
+
+    val showMenu = remember { mutableStateOf(false) }
+    val showDeleteConfirm = remember { mutableStateOf(false) }
 
     val timeString = if (room.lastMessageTime > 0) {
         val diffMinutes = (System.currentTimeMillis() - room.lastMessageTime) / 60000
@@ -398,25 +425,40 @@ fun InboxChatCard(
         else -> room.lastMessage
     }
 
-    // --- PREMIUM STORY-STYLE RING COLORS ---
-    val ringColor = if (isCoachContact) Color(0xFF10B981) else Color(0xFF007BFF) // Emerald Green for Coach, Blue for User
+    // --- RING COLORS ---
+    val ringColor = if (isCoachContact) Color(0xFF10B981) else Color(0xFF007BFF)
+
+    // If the user is a Coach, remove the ring border completely
+    val ringModifier = if (!isCurrentUserCoach) {
+        Modifier
+            .border(2.5.dp, ringColor, CircleShape)
+            .padding(4.dp)
+    } else {
+        Modifier
+    }
 
     Surface(
-        color = Color.White,
+        color = ThemeColors.Background,
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, Color(0xFFE5E7EB)),
-        modifier = Modifier.fillMaxWidth().clickable { onClick(otherUid, liveName) }
+        border = BorderStroke(1.dp, TextPrimary),
+        modifier = Modifier
+            .fillMaxWidth()
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onTap = { onClick(otherUid, liveName) },
+                    onLongPress = { showMenu.value = true }
+                )
+            }
     ) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
 
-            // PROFILE PICTURE WITH COLORED RING
+            // PROFILE PICTURE
             Box(
                 modifier = Modifier
-                    .size(56.dp) // Made slightly larger to fit the ring perfectly
-                    .border(2.5.dp, ringColor, CircleShape) // The Outer Colored Ring
-                    .padding(0.dp) // The transparent gap between the ring and the picture
+                    .size(if (!isCurrentUserCoach) 56.dp else 48.dp)
+                    .then(ringModifier)
                     .clip(CircleShape)
-                    .background(Color(0xFF007BFF)), // Fallback background for initials
+                    .background(Color(0xFF007BFF)),
                 contentAlignment = Alignment.Center
             ) {
                 if (liveImageUrl.isNotEmpty()) {
@@ -424,30 +466,51 @@ fun InboxChatCard(
                         model = liveImageUrl,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize().clip(CircleShape)
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape)
                     )
                 } else {
-                    Text(initials, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White, fontFamily = Poppins)
+                    Text(initials, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White, fontFamily = AppFont)
                 }
             }
 
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(13.dp))
 
             Column(modifier = Modifier.weight(1f)) {
+
+                // LONG PRESS DROPDOWN MENU
+                Box(modifier = Modifier.wrapContentSize(Alignment.TopStart)) {
+                    DropdownMenu(
+                        expanded = showMenu.value,
+                        onDismissRequest = { showMenu.value = false },
+                        modifier = Modifier.background(ThemeColors.SettingIcons).width(130.dp)
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("Delete User", color = Color.Red, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 13.sp) }, // Smaller text
+                            onClick = {
+                                showMenu.value = false
+                                showDeleteConfirm.value = true
+                            },
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp), // Tighter horizontal padding
+                            modifier = Modifier.height(40.dp) // Custom smaller height (default is 48dp)
+                        )
+                    }
+                }
                 // TOP ROW: Name + Time
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = liveName,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF111827),
-                        fontFamily = Poppins,
+                        color = TextPrimary,
+                        fontFamily = AppFont,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f) // Takes full width safely
+                        modifier = Modifier.weight(1f)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(timeString, fontSize = 12.sp, color = Color.Gray, fontFamily = Poppins)
+                    Text(timeString, fontSize = 12.sp, color = if (myUnreadCount > 0) TextPrimary else ThemeColors.TextSecondary, fontFamily = AppFont)
                 }
                 Spacer(modifier = Modifier.height(4.dp))
 
@@ -456,7 +519,7 @@ fun InboxChatCard(
                     Text(
                         text = displayMessage,
                         fontSize = 14.sp,
-                        color = if (myUnreadCount > 0) Color.Black else Color.Gray,
+                        color = if (myUnreadCount > 0) TextPrimary else ThemeColors.TextSecondary,
                         fontWeight = if (myUnreadCount > 0) FontWeight.Bold else FontWeight.Normal,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -466,11 +529,38 @@ fun InboxChatCard(
                     // Unread blue dot
                     if (myUnreadCount > 0) {
                         Spacer(modifier = Modifier.width(8.dp))
-                        Box(modifier = Modifier.size(11.dp).clip(CircleShape).background(Color(0xFF007BFF)))
+                        Box(modifier = Modifier
+                            .size(11.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF007BFF)))
                     }
                 }
             }
         }
+    }
+    Spacer(modifier = Modifier.height(4.dp))
+
+    // --- CONFIRMATION DIALOG ---
+    if (showDeleteConfirm.value) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm.value = false },
+            containerColor = ThemeColors.Surface,
+            title = { Text("Delete Conversation", fontFamily = AppFont, fontWeight = FontWeight.Bold, color = TextPrimary) },
+            text = { Text("This will permanently delete all messages in this chat. Are you sure?", fontFamily = AppFont, color = TextPrimary) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteConfirm.value = false
+                    onDeleteClick()
+                }) {
+                    Text("Delete", color = Color.Red, fontWeight = FontWeight.Bold, fontFamily = AppFont)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm.value = false }) {
+                    Text("Cancel", color = TextPrimary, fontFamily = AppFont)
+                }
+            }
+        )
     }
 }
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -485,15 +575,20 @@ fun LazyItemScope.ChatMessageItem(
     onClick: () -> Unit,
     onMediaClick: (Int, ChatMessage) -> Unit
 ) {
+    val isDark = ThemeColors.isDark
     val alignment = if (isMe) Alignment.CenterEnd else Alignment.CenterStart
 
+    // SMART BUBBLE COLOR: Flips from Light Gray to Dark Charcoal for the other user
+    val otherBubbleColor = if (isDark) Color(0xFF2A2A2B) else Color(0xFFE2E8F0)
+
     val bubbleColor = if (isSelected) {
-        Color(0xFFD1FAE5)
+        if (isDark) Color(0xFF10B981).copy(alpha = 0.2f) else Color(0xFFD1FAE5)
     } else {
-        if (isMe) V0Emerald else Color(0xFFE2E8F0)
+        if (isMe) V0Emerald else otherBubbleColor
     }
 
-    val textColor = if (isMe && !isSelected) Color.White else V0TextDark
+    // SMART TEXT COLOR: My text on Emerald is ALWAYS White. Their text is Smart Black/White.
+    val textColor = if (isMe && !isSelected) Color.White else TextPrimary
 
     Box(
         modifier = Modifier
@@ -562,7 +657,7 @@ fun LazyItemScope.ChatMessageItem(
                             }
 
                             val icon = if (msg.isVideoCall) Icons.Default.Videocam else Icons.Default.Call
-                            val iconBgColor = if (isMissed) Color(0xFFE53935) else Color.White.copy(alpha = 0.15f)
+                            val iconBgColor = if (isMissed) Color(0xFFE53935) else if (isMe) Color.White.copy(alpha = 0.2f) else TextPrimary.copy(alpha = 0.1f)
                             val iconColor = if (isMissed) Color.White else textColor
 
                             Row(
@@ -570,16 +665,19 @@ fun LazyItemScope.ChatMessageItem(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Box(
-                                    modifier = Modifier.size(40.dp).clip(CircleShape).background(iconBgColor),
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(CircleShape)
+                                        .background(iconBgColor),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(icon, null, tint = iconColor, modifier = Modifier.size(20.dp))
                                 }
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column {
-                                    Text(title, color = textColor, fontWeight = FontWeight.Bold, fontSize = 16.sp, fontFamily = Poppins)
+                                    Text(title, color = textColor, fontWeight = FontWeight.Bold, fontSize = 16.sp, fontFamily = AppFont)
                                     if (subtitle.isNotEmpty()) {
-                                        Text(subtitle, color = textColor.copy(alpha = 0.7f), fontSize = 14.sp, fontFamily = Poppins)
+                                        Text(subtitle, color = textColor.copy(alpha = 0.7f), fontSize = 14.sp, fontFamily = AppFont)
                                     }
                                 }
                                 Spacer(modifier = Modifier.width(16.dp))
@@ -618,15 +716,15 @@ fun LazyItemScope.ChatMessageItem(
                 // --- FOOTER ---
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (msg.isEdited) {
-                        Text("Edited • ", fontSize = 10.sp, fontStyle = FontStyle.Italic, color = V0TextGray, fontFamily = Poppins)
+                        Text("Edited • ", fontSize = 10.sp, fontStyle = FontStyle.Italic, color = V0TextGray, fontFamily = AppFont)
                     }
-                    Text(timeStr, fontSize = 10.sp, color = V0TextGray, fontFamily = Poppins)
+                    Text(timeStr, fontSize = 10.sp, color = V0TextGray, fontFamily = AppFont)
 
                     if (isMe) {
                         Spacer(modifier = Modifier.width(4.dp))
                         when (msg.status) {
-                            0 -> Icon(Icons.Default.Check, "Sent", modifier = Modifier.size(13.dp), tint = Color.Gray)
-                            1 -> Icon(Icons.Default.DoneAll, "Delivered", modifier = Modifier.size(13.dp), tint = Color.Gray)
+                            0 -> Icon(Icons.Default.Check, "Sent", modifier = Modifier.size(13.dp), tint = ThemeColors.TextSecondary)
+                            1 -> Icon(Icons.Default.DoneAll, "Delivered", modifier = Modifier.size(13.dp), tint = ThemeColors.TextSecondary)
                             2 -> Icon(Icons.Default.DoneAll, "Read", modifier = Modifier.size(13.dp), tint = Color(0xFF00B8D4))
                         }
                     }
@@ -637,6 +735,9 @@ fun LazyItemScope.ChatMessageItem(
 }
 @Composable
 fun TypingBubble() {
+    val isDark = ThemeColors.isDark
+    val otherBubbleColor = if (isDark) Color(0xFF2A2A2B) else Color(0xFFE2E8F0)
+
     AnimatedVisibility(
         visible = true,
         enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
@@ -655,7 +756,7 @@ fun TypingBubble() {
                     bottomStart = 4.dp,
                     bottomEnd = 16.dp
                 ),
-                color = Color(0xFFE2E8F0)
+                color = otherBubbleColor
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -678,7 +779,7 @@ fun TypingBubble() {
                                 .size(5.dp)
                                 .offset(y = yOffset.dp)
                                 .clip(CircleShape)
-                                .background(Color.Gray.copy(alpha = 0.7f))
+                                .background(ThemeColors.TextSecondary.copy(alpha = 0.7f))
                         )
                     }
                 }
@@ -689,13 +790,15 @@ fun TypingBubble() {
 @Composable
 fun MediaLoadingSpinner(upload: UploadingMessage) {
     LocalContext.current
+    val isDark = ThemeColors.isDark
+    val otherBubbleColor = if (isDark) Color(0xFF2A2A2B) else Color(0xFFE2E8F0)
 
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
         Surface(
             shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 16.dp, bottomEnd = 4.dp),
-            color = Color(0xFFE2E8F0), // Background color while loading
+            color = otherBubbleColor,
             shadowElevation = 1.dp,
-            modifier = Modifier.fillMaxWidth(0.8f) // Same width as regular messages
+            modifier = Modifier.fillMaxWidth(0.8f)
         ) {
             Box(modifier = Modifier.height(240.dp)) {
                 // 1. PREVIEW OF LOCAL MEDIA
@@ -712,7 +815,7 @@ fun MediaLoadingSpinner(upload: UploadingMessage) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.3f))
+                        .background(TextPrimary.copy(alpha = 0.3f))
                 )
 
                 // 3. CENTERED CIRCULAR PROGRESS
@@ -720,16 +823,16 @@ fun MediaLoadingSpinner(upload: UploadingMessage) {
                     modifier = Modifier
                         .size(60.dp)
                         .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.5f))
+                        .background(TextPrimary.copy(alpha = 0.5f))
                         .align(Alignment.Center),
                     contentAlignment = Alignment.Center
                 ) {
                     CircularProgressIndicator(
                         progress = { upload.progress },
                         modifier = Modifier.size(40.dp),
-                        color = Color.White,
+                        color = ThemeColors.Surface,
                         strokeWidth = 3.dp,
-                        trackColor = Color.White.copy(alpha = 0.2f)
+                        trackColor = ThemeColors.Surface.copy(alpha = 0.2f)
                     )
 
                     // Optional: Show a small "X" or icon in the middle?
@@ -738,7 +841,7 @@ fun MediaLoadingSpinner(upload: UploadingMessage) {
 
                 // 4. UPLOAD STATS (Bottom Right)
                 Surface(
-                    color = Color.Black.copy(alpha = 0.6f),
+                    color = TextPrimary.copy(alpha = 0.6f),
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
@@ -747,7 +850,7 @@ fun MediaLoadingSpinner(upload: UploadingMessage) {
                     val progressPercent = (upload.progress * 100).toInt()
                     Text(
                         text = "$progressPercent%",
-                        color = Color.White,
+                        color = ThemeColors.Surface,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -781,7 +884,7 @@ fun FullScreenMediaViewer(message: ChatMessage, initialIndex: Int, onDismiss: ()
         ) {
             Box(modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black)) {
+                .background(Color.Black)) { // <--- FIXED: Always Pure Black!
 
                 // 2. HorizontalPager for the classic left/right swipe gallery
                 HorizontalPager(
@@ -816,16 +919,19 @@ fun FullScreenMediaViewer(message: ChatMessage, initialIndex: Int, onDismiss: ()
                 ) {
                     IconButton(
                         onClick = onDismiss,
-                        modifier = Modifier.background(Color.Black.copy(0.4f), CircleShape)
+                        modifier = Modifier.background(Color.Black.copy(alpha = 0.5f), CircleShape) // <--- FIXED
                     ) {
-                        Icon(Icons.Default.Close, "Close", tint = Color.White)
+                        Icon(Icons.Default.Close, "Close", tint = Color.White) // <--- FIXED: Always White!
                     }
                     // 4. Accurate numbering
                     Text(
                         text = "${pagerState.currentPage + 1} / ${message.mediaUrls.size}",
-                        color = Color.White,
-                        fontFamily = Poppins,
-                        fontWeight = FontWeight.Bold
+                        color = Color.White, // <--- FIXED: Always White!
+                        fontFamily = AppFont,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
                     )
                     IconButton(
                         onClick = {
@@ -835,9 +941,9 @@ fun FullScreenMediaViewer(message: ChatMessage, initialIndex: Int, onDismiss: ()
                                 message.mediaTypes[pagerState.currentPage] == "video"
                             )
                         },
-                        modifier = Modifier.background(Color.Black.copy(0.4f), CircleShape)
+                        modifier = Modifier.background(Color.Black.copy(alpha = 0.5f), CircleShape) // <--- FIXED
                     ) {
-                        Icon(Icons.Default.Download, "Save", tint = Color.White)
+                        Icon(Icons.Default.Download, "Save", tint = Color.White) // <--- FIXED: Always White!
                     }
                 }
             }
@@ -855,29 +961,31 @@ fun UserSearchDialog(
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
-            modifier = Modifier.fillMaxWidth(0.9f).fillMaxHeight(0.75f),
+            modifier = Modifier
+                .fillMaxWidth(0.9f)
+                .fillMaxHeight(0.75f),
             shape = RoundedCornerShape(16.dp),
-            color = Color.White
+            color = ThemeColors.Surface
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Search, null, tint = Color.Black)
+                        Icon(Icons.Default.Search, null, tint = TextPrimary)
                         Spacer(Modifier.width(8.dp))
-                        Text("Find Users", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.Black, fontFamily = Poppins)
+                        Text("Find Users", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextPrimary, fontFamily = AppFont)
                     }
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp)) { Icon(Icons.Default.Close, null, tint = Color.Gray) }
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp)) { Icon(Icons.Default.Close, null, tint = ThemeColors.TextSecondary) }
                 }
                 Spacer(modifier = Modifier.height(16.dp))
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = { Text("Search by name...", fontFamily = Poppins, color = Color.Gray, fontSize = 14.sp)},
+                    placeholder = { Text("Search for users", fontFamily = AppFont, color = ThemeColors.TextSecondary, fontSize = 14.sp)},
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
-                        focusedBorderColor = Color(0xFF007BFF), unfocusedBorderColor = Color(0xFFE5E7EB)
+                        focusedContainerColor = ThemeColors.Surface, unfocusedContainerColor = ThemeColors.Surface,
+                        focusedBorderColor = Color(0xFF007BFF), unfocusedBorderColor = ThemeColors.Border
                     ),
                     singleLine = true
                 )
@@ -888,20 +996,27 @@ fun UserSearchDialog(
                     items(filtered) { user ->
                         val initials = user.name.split(" ").take(2).mapNotNull { it.firstOrNull()?.toString()?.uppercase() }.joinToString("")
                         Row(
-                            modifier = Modifier.fillMaxWidth().clickable { onUserClick(user) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onUserClick(user) },
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(modifier = Modifier.size(48.dp).clip(CircleShape).background(Color(0xFF007BFF)), contentAlignment = Alignment.Center) {
+                            Box(modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF007BFF)), contentAlignment = Alignment.Center) {
                                 if (user.profileImageUrl.isNotEmpty()) {
-                                    coil.compose.AsyncImage(model = user.profileImageUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(CircleShape))
+                                    coil.compose.AsyncImage(model = user.profileImageUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(CircleShape))
                                 } else {
-                                    Text(initials, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp, fontFamily = Poppins)
+                                    Text(initials, color = ThemeColors.Surface, fontWeight = FontWeight.Bold, fontSize = 18.sp, fontFamily = AppFont)
                                 }
                             }
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
-                                Text(user.name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.Black, fontFamily = Poppins)
-                                Text(user.goal.ifEmpty { "Fitness Goal" }, fontSize = 13.sp, color = Color.Gray, fontFamily = Poppins)
+                                Text(user.name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextPrimary, fontFamily = AppFont)
+                                Text(user.goal.ifEmpty { "Fitness Goal" }, fontSize = 13.sp, color = ThemeColors.TextSecondary, fontFamily = AppFont)
                             }
                         }
                     }
@@ -918,63 +1033,81 @@ fun UserProfileScreen(
 ) {
     val initials = user.name.split(" ").take(2).mapNotNull { it.firstOrNull()?.toString()?.uppercase() }.joinToString("")
 
-    Surface(modifier = Modifier.fillMaxWidth().wrapContentHeight(), color = Color.White) {
-        Column(modifier = Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Surface(modifier = Modifier
+        .fillMaxWidth()
+        .wrapContentHeight(), color = ThemeColors.Surface) {
+        Column(modifier = Modifier
+            .fillMaxWidth()
+            .padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
-                Text("User Profile", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.Black, fontFamily = Poppins, modifier = Modifier.weight(2f), textAlign = TextAlign.Center)
+                Text("User Profile", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextPrimary, fontFamily = AppFont, modifier = Modifier.weight(2f), textAlign = TextAlign.Center)
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                    IconButton(onClick = onCloseClick, modifier = Modifier.size(24.dp)) { Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.Gray) }
+                    IconButton(onClick = onCloseClick, modifier = Modifier.size(24.dp)) { Icon(Icons.Default.Close, contentDescription = "Close", tint = ThemeColors.TextSecondary) }
                 }
             }
             Spacer(modifier = Modifier.height(32.dp))
 
-            Box(modifier = Modifier.size(100.dp).clip(CircleShape).background(Color(0xFF007BFF)), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier
+                .size(100.dp)
+                .clip(CircleShape)
+                .background(Color(0xFF007BFF)), contentAlignment = Alignment.Center) {
                 if (user.profileImageUrl.isNotEmpty()) {
-                    coil.compose.AsyncImage(model = user.profileImageUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(CircleShape))
+                    coil.compose.AsyncImage(model = user.profileImageUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape))
                 } else {
-                    Text(text = initials, fontSize = 36.sp, fontWeight = FontWeight.Bold, color = Color.White, fontFamily = Poppins)
+                    Text(text = initials, fontSize = 36.sp, fontWeight = FontWeight.Bold, color = ThemeColors.Surface, fontFamily = AppFont)
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
-            Text(user.name, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.Black, fontFamily = Poppins)
+            Text(user.name, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = TextPrimary, fontFamily = AppFont)
 
             Spacer(modifier = Modifier.height(24.dp))
 
             // Info Box
-            Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFF1F5F9), modifier = Modifier.fillMaxWidth()) {
+            Surface(shape = RoundedCornerShape(12.dp), color = ThemeColors.Border, modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Age", color = Color.Black, fontSize = 15.sp, fontFamily = Poppins)
-                        Text("${if(user.age > 0) user.age else "--"}", fontWeight = FontWeight.Medium, color = Color.Black, fontSize = 15.sp, fontFamily = Poppins)
+                    Row(modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Age", color = TextPrimary, fontSize = 15.sp, fontFamily = AppFont)
+                        Text("${if(user.age > 0) user.age else "--"}", fontWeight = FontWeight.Medium, color = TextPrimary, fontSize = 15.sp, fontFamily = AppFont)
                     }
-                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Gender", color = Color.Black, fontSize = 15.sp, fontFamily = Poppins)
-                        Text(user.gender.ifEmpty { "--" }, fontWeight = FontWeight.Medium, color = Color.Black, fontSize = 15.sp, fontFamily = Poppins)
+                    Row(modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Gender", color = TextPrimary, fontSize = 15.sp, fontFamily = AppFont)
+                        Text(user.gender.ifEmpty { "--" }, fontWeight = FontWeight.Medium, color = TextPrimary, fontSize = 15.sp, fontFamily = AppFont)
                     }
-                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Goal", color = Color.Black, fontSize = 15.sp, fontFamily = Poppins)
-                        Text(user.goal.ifEmpty { "--" }, fontWeight = FontWeight.Bold, color = Color(0xFF007BFF), fontSize = 15.sp, fontFamily = Poppins)
+                    Row(modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Goal", color = TextPrimary, fontSize = 15.sp, fontFamily = AppFont)
+                        Text(user.goal.ifEmpty { "--" }, fontWeight = FontWeight.Bold, color = Color(0xFF007BFF), fontSize = 15.sp, fontFamily = AppFont)
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // GUARANTEED SAFE BUTTON WITH ICON
-            Button(
-                onClick = onMessageClick,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF007BFF)),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                // Using Default.ChatBubbleOutline to ensure no crashes
-                Icon(Icons.Default.ChatBubbleOutline, contentDescription = "Message", tint = Color.White, modifier = Modifier.size(20.dp))
+            val currentUid = FirebaseAuth.getInstance().currentUser?.uid
+            if (currentUid != user.uid) { // <- Hidden if looking at your own profile
+                Button(
+                    onClick = onMessageClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF007BFF)),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                Icon(Icons.Default.ChatBubbleOutline, contentDescription = "Message", tint = TextPrimary, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Message User", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White, fontFamily = Poppins)
+                Text("Message User", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary, fontFamily = AppFont)
             }
         }
     }
+}
 }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -987,6 +1120,11 @@ fun CoachProfileScreen(
     var myRating by remember { mutableIntStateOf(0) }
     val firestore = FirebaseFirestore.getInstance()
     val initials = coach.name.split(" ").take(2).mapNotNull { it.firstOrNull()?.toString()?.uppercase() }.joinToString("")
+    val context = LocalContext.current
+    var liveBio by remember { mutableStateOf(coach.bio) }
+    val showEditBioDialog = remember { mutableStateOf(false) }
+    var isSavingBio by remember { mutableStateOf(false) }
+    val showSuccessDialog = remember { mutableStateOf(false) }
 
     LaunchedEffect(coach.uid) {
         if (currentUserUid != null) {
@@ -998,54 +1136,128 @@ fun CoachProfileScreen(
         }
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = Color.White) {
-        Column(modifier = Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState())) {
+    Surface(modifier = Modifier.fillMaxSize(), color = ThemeColors.Surface) {
+        Column(modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp)
+            .verticalScroll(rememberScrollState())) {
 
             // Header Row
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Spacer(Modifier.weight(1f))
-                Text("Coach Profile", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.Black, fontFamily = Poppins, modifier = Modifier.weight(2f), textAlign = TextAlign.Center)
+                Text(
+                    "Coach Profile",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary,
+                    fontFamily = AppFont,
+                    modifier = Modifier.weight(2f),
+                    textAlign = TextAlign.Center
+                )
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                    IconButton(onClick = onCloseClick, modifier = Modifier.size(24.dp)) { Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.Gray) }
+                    IconButton(
+                        onClick = onCloseClick,
+                        modifier = Modifier.size(24.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = "Close",
+                            tint = ThemeColors.TextSecondary
+                        )
+                    }
                 }
             }
             Spacer(modifier = Modifier.height(24.dp))
 
             // Profile Header Info
-            Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(modifier = Modifier.size(100.dp).clip(CircleShape).background(Color(0xFF007BFF)), contentAlignment = Alignment.Center) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(100.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF007BFF)), contentAlignment = Alignment.Center
+                ) {
                     if (coach.profileImageUrl.isNotEmpty()) {
-                        coil.compose.AsyncImage(model = coach.profileImageUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(CircleShape))
+                        coil.compose.AsyncImage(
+                            model = coach.profileImageUrl,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape)
+                        )
                     } else {
-                        Text(initials, fontSize = 36.sp, fontWeight = FontWeight.Bold, color = Color.White, fontFamily = Poppins)
+                        Text(
+                            initials,
+                            fontSize = 36.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ThemeColors.Surface,
+                            fontFamily = AppFont
+                        )
                     }
                 }
                 Spacer(modifier = Modifier.height(16.dp))
-                Text(coach.name, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.Black, fontFamily = Poppins)
+                Text(
+                    coach.name,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary,
+                    fontFamily = AppFont
+                )
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(coach.specialty.ifEmpty { "Fitness Coach" }, fontSize = 14.sp, color = Color.Black, fontFamily = Tajawal, fontWeight = FontWeight.Bold)
+                Text(
+                    coach.specialty.ifEmpty { "Fitness Coach" },
+                    fontSize = 14.sp,
+                    color = TextPrimary,
+                    fontFamily = Tajawal,
+                    fontWeight = FontWeight.Bold
+                )
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         Icons.Outlined.WorkOutline,
                         contentDescription = null,
-                        tint = Color.Black,
+                        tint = TextPrimary,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
                         text = if (coach.experience.isNotEmpty()) "${coach.experience} Years" else "Certified",
                         fontSize = 14.sp,
-                        color = Color.Gray,
-                        fontFamily = Poppins
+                        color = ThemeColors.TextSecondary,
+                        fontFamily = AppFont
                     )
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    repeat(5) { Icon(Icons.Default.Star, null, tint = Color(0xFFFFB300), modifier = Modifier.size(20.dp)) }
+                    repeat(5) {
+                        Icon(
+                            Icons.Default.Star,
+                            null,
+                            tint = Color(0xFFFFB300),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                     Spacer(modifier = Modifier.width(8.dp))
-                    val formatRating = if (coach.reviewCount > 0) String.format(Locale.US, "%.1f", coach.rating) else "0.0"
-                    Text(formatRating, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.Black, fontFamily = Poppins)
+                    val formatRating = if (coach.reviewCount > 0) String.format(
+                        Locale.US,
+                        "%.1f",
+                        coach.rating
+                    ) else "0.0"
+                    Text(
+                        formatRating,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary,
+                        fontFamily = AppFont
+                    )
                 }
             }
 
@@ -1053,9 +1265,22 @@ fun CoachProfileScreen(
 
             // Rating Box
             if (currentUserUid != null) {
-                Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFF1F5F9), modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Rate this coach", fontSize = 14.sp, color = Color.Black, fontFamily = Poppins)
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = ThemeColors.Border,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            "Rate this coach",
+                            fontSize = 14.sp,
+                            color = TextPrimary,
+                            fontFamily = AppFont,
+                            fontWeight = FontWeight.Bold
+                        )
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             for (i in 1..5) {
@@ -1063,25 +1288,51 @@ fun CoachProfileScreen(
                                 Icon(
                                     if (isSelected) Icons.Default.Star else Icons.Outlined.StarBorder,
                                     contentDescription = "Star $i",
-                                    tint = if (isSelected) Color(0xFF007BFF) else Color.Gray,
-                                    modifier = Modifier.size(32.dp).clickable {
-                                        myRating = i
-                                        firestore.runTransaction { transaction ->
-                                            val coachRef = firestore.collection("Users").document(coach.uid)
-                                            val reviewRef = coachRef.collection("Reviews").document(currentUserUid)
-                                            val coachSnapshot = transaction.get(coachRef)
-                                            val reviewSnapshot = transaction.get(reviewRef)
-                                            val oldMyRating = if (reviewSnapshot.exists()) reviewSnapshot.getLong("rating")?.toInt() ?: 0 else 0
-                                            val currentTotalRating = coachSnapshot.getDouble("rating") ?: 0.0
-                                            val currentReviewCount = coachSnapshot.getLong("reviewCount")?.toInt() ?: 0
-                                            val newReviewCount = if (oldMyRating == 0) currentReviewCount + 1 else currentReviewCount
-                                            val totalPoints = (currentTotalRating * currentReviewCount) - oldMyRating + i
-                                            val newAverage = totalPoints / newReviewCount.toDouble()
-                                            transaction.set(reviewRef, mapOf("rating" to i, "timestamp" to System.currentTimeMillis()))
-                                            transaction.update(coachRef, "rating", newAverage, "reviewCount", newReviewCount)
-                                            null
+                                    tint = if (isSelected) Color(0xFFFFB300) else ThemeColors.TextSecondary,
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clickable {
+                                            myRating = i
+                                            firestore.runTransaction { transaction ->
+                                                val coachRef =
+                                                    firestore.collection("Users")
+                                                        .document(coach.uid)
+                                                val reviewRef = coachRef.collection("Reviews")
+                                                    .document(currentUserUid)
+                                                val coachSnapshot = transaction.get(coachRef)
+                                                val reviewSnapshot = transaction.get(reviewRef)
+                                                val oldMyRating =
+                                                    if (reviewSnapshot.exists()) reviewSnapshot.getLong(
+                                                        "rating"
+                                                    )?.toInt() ?: 0 else 0
+                                                val currentTotalRating =
+                                                    coachSnapshot.getDouble("rating") ?: 0.0
+                                                val currentReviewCount =
+                                                    coachSnapshot.getLong("reviewCount")?.toInt()
+                                                        ?: 0
+                                                val newReviewCount =
+                                                    if (oldMyRating == 0) currentReviewCount + 1 else currentReviewCount
+                                                val totalPoints =
+                                                    (currentTotalRating * currentReviewCount) - oldMyRating + i
+                                                val newAverage =
+                                                    totalPoints / newReviewCount.toDouble()
+                                                transaction.set(
+                                                    reviewRef,
+                                                    mapOf(
+                                                        "rating" to i,
+                                                        "timestamp" to System.currentTimeMillis()
+                                                    )
+                                                )
+                                                transaction.update(
+                                                    coachRef,
+                                                    "rating",
+                                                    newAverage,
+                                                    "reviewCount",
+                                                    newReviewCount
+                                                )
+                                                null
+                                            }
                                         }
-                                    }
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                             }
@@ -1091,28 +1342,111 @@ fun CoachProfileScreen(
                 Spacer(modifier = Modifier.height(24.dp))
             }
 
-            // About Section
-            Text("About", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.Black, fontFamily = Poppins)
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(coach.bio.ifEmpty { "This coach hasn't added a bio yet." }, fontSize = 14.sp, color = Color.Gray, lineHeight = 22.sp, fontFamily = Poppins)
+            // Bio Section
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = ThemeColors.Border,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Bio",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary,
+                            fontFamily = AppFont
+                        )
 
+                        // Show Edit Pencil Only If Current is *Coach*
+                        if (currentUserUid == coach.uid) {
+                            IconButton(
+                                onClick = { showEditBioDialog.value = true },
+                                modifier = Modifier.size(24.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Edit,
+                                    contentDescription = "Edit Bio",
+                                    tint = TextPrimary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // SMART LANGUAGE DETECTOR
+                    val actualBio = liveBio.ifEmpty { "This coach hasn't added a bio yet." }
+                    val isArabicBio = actualBio.any { it.code in 0x0600..0x06FF }
+
+                    Text(
+                        text = actualBio,
+                        fontSize = 14.sp,
+                        color = TextPrimary,
+                        lineHeight = 24.sp,
+                        fontFamily = if (isArabicBio) Tajawal else Poppins,
+                        textAlign = TextAlign.Justify,
+                        style = LocalTextStyle.current.copy(
+                            textDirection = if (isArabicBio) TextDirection.Rtl
+                            else TextDirection.Ltr,
+                            lineBreak = LineBreak.Paragraph,
+                            hyphens = Hyphens.Auto
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
             Spacer(modifier = Modifier.height(24.dp))
 
             // Contact Info Box
-            Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFF1F5F9), modifier = Modifier.fillMaxWidth()) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = ThemeColors.Border,
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Contact Information", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.Black, fontFamily = Poppins)
+                    Text(
+                        "Contact Information",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary,
+                        fontFamily = AppFont
+                    )
                     Spacer(modifier = Modifier.height(16.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Email, contentDescription = "Email", tint = Color.Gray, modifier = Modifier.size(20.dp))
+                        Icon(
+                            Icons.Outlined.Email,
+                            contentDescription = "Email",
+                            tint = ThemeColors.TextSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text(coach.email.ifEmpty { "Hidden" }, fontSize = 14.sp, color = Color.Black, fontFamily = Poppins)
+                        Text(
+                            coach.email.ifEmpty { "Hidden" },
+                            fontSize = 13.sp,
+                            color = TextPrimary,
+                            fontFamily = AppFont
+                        )
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Phone, contentDescription = "Phone", tint = Color.Gray, modifier = Modifier.size(20.dp))
+                        Icon(
+                            Icons.Outlined.Phone,
+                            contentDescription = "Phone",
+                            tint = ThemeColors.TextSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text(coach.phone.ifEmpty { "Hidden" }, fontSize = 14.sp, color = Color.Black, fontFamily = Poppins)
+                        Text(
+                            coach.phone.ifEmpty { "Hidden" },
+                            fontSize = 13.sp,
+                            color = TextPrimary,
+                            fontFamily = AppFont
+                        )
                     }
                 }
             }
@@ -1120,18 +1454,114 @@ fun CoachProfileScreen(
             Spacer(modifier = Modifier.height(32.dp))
 
             // MESSAGE BUTTON
-            Button(
-                onClick = onMessageClick,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF007BFF)),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = "Message", tint = Color.White, modifier = Modifier.size(20.dp))
+            if (currentUserUid != coach.uid) { // <- Hidden if looking at your own profile
+                Button(
+                    onClick = onMessageClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF007BFF)),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                Icon(
+                    Icons.Outlined.ChatBubbleOutline,
+                    contentDescription = "Message",
+                    tint = TextPrimary,
+                    modifier = Modifier.size(20.dp)
+                )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Message Coach", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White, fontFamily = Poppins)
+                Text(
+                    "Message Coach",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary,
+                    fontFamily = AppFont
+                )
             }
+        }
             Spacer(modifier = Modifier.height(24.dp))
         }
+    }
+    // --- EDIT BIO DIALOG ---
+    if (showEditBioDialog.value) {
+        var tempBio by remember { mutableStateOf(liveBio) }
+
+        Dialog(onDismissRequest = { if (!isSavingBio) showEditBioDialog.value = false }) {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = ThemeColors.Surface,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(24.dp)) {
+                    Text("Edit Bio", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextPrimary, fontFamily = AppFont)
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    OutlinedTextField(
+                        value = tempBio,
+                        onValueChange = { tempBio = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(140.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Color(0xFF007BFF),
+                            unfocusedBorderColor = ThemeColors.Border,
+                            focusedTextColor = TextPrimary,
+                            unfocusedTextColor = TextPrimary
+                        ),
+                        maxLines = 6,
+                        placeholder = { Text("Edit your bio...", color = ThemeColors.TextSecondary, fontFamily = AppFont) }
+                    )
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = { showEditBioDialog.value = false }, enabled = !isSavingBio) {
+                            Text("Cancel", color = Color.Red, fontFamily = AppFont, fontWeight = FontWeight.Bold)
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Button(
+                            onClick = {
+                                isSavingBio = true
+                                kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+                                    try {
+                                        // 1. Save to Cloud
+                                        firestore.collection("Users").document(coach.uid)
+                                            .update("bio", tempBio.trim()).await()
+
+                                        // 2. Update UI instantly
+                                        withContext(Dispatchers.Main) {
+                                            liveBio = tempBio.trim()
+                                            isSavingBio = false
+                                            showEditBioDialog.value = false
+                                            showSuccessDialog.value = true
+                                        }
+                                    } catch (_: Exception) {
+                                        withContext(Dispatchers.Main) {
+                                            isSavingBio = false
+                                            Toast.makeText(context, "Failed to update bio. Try again.", Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                                }
+                            },
+                            enabled = !isSavingBio,
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF007BFF)),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            if (isSavingBio) {
+                                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                            } else {
+                                Text("Save", color = Color.White, fontFamily = AppFont, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showSuccessDialog.value) {
+        SuccessDialog(message = "Bio Updated!") { showSuccessDialog.value = false }
     }
 }
 @Composable
@@ -1202,11 +1632,11 @@ fun MediaGrid(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .background(Color.Black.copy(alpha = 0.5f))
-                                    .clickable { onMediaClick(3) }, // Ensure the text overlay triggers the click
+                                    .background(Color.Black.copy(alpha = 0.5f)) // Always dark transparent background
+                                    .clickable { onMediaClick(3) },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(text = "+${count - 4}", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Poppins)
+                                Text(text = "+${count - 4}", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, fontFamily = AppFont) // Always pure white text
                             }
                         }
                     }
@@ -1258,9 +1688,9 @@ fun MediaGridItem(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.4f)),
+                    .background(Color.Black.copy(alpha = 0.4f)), // Always dark transparent circle
                 contentAlignment = Alignment.Center
-            ) { Icon(Icons.Default.PlayArrow, null, tint = Color.White, modifier = Modifier.size(20.dp)) }
+            ) { Icon(Icons.Default.PlayArrow, null, tint = Color.White, modifier = Modifier.size(20.dp)) } // Always white play icon
         }
     }
 }

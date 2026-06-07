@@ -73,6 +73,7 @@ import coil.request.ImageRequest
 import coil.request.videoFrameMillis
 import com.example.coach360.data.body.Exercise
 import com.example.coach360.data.body.WorkoutSession
+import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.body.MuscleDetailActivity
 import io.github.sceneview.math.Position
 import io.github.sceneview.node.Node
@@ -112,11 +113,11 @@ fun ExerciseCard(
     }
     Card(
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(6.dp, RoundedCornerShape(20.dp), ambientColor = Color.Black.copy(alpha = 0.1f))
+            .shadow(6.dp, RoundedCornerShape(20.dp), ambientColor = ThemeColors.TextPrimary.copy(alpha = 0.1f))
     ) {
         Column {
             // --- 1: MEDIA AREA ---
@@ -171,7 +172,7 @@ fun ExerciseCard(
                             .background(Color.Black.copy(alpha = 0.3f)))
                         Surface(
                             shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.85f),
+                            color = ThemeColors.Surface.copy(alpha = 0.85f),
                             shadowElevation = 4.dp,
                             modifier = Modifier.size(56.dp)
                         ) {
@@ -189,7 +190,7 @@ fun ExerciseCard(
                 // C. FALLBACK: No Video
                 else {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("No Preview", color = Color.Gray, fontSize = 12.sp)
+                        Text("No Preview", color = ThemeColors.TextSecondary, fontSize = 12.sp)
                     }
                 }
                 // D. FAVORITE BUTTON (Top Right)
@@ -198,14 +199,14 @@ fun ExerciseCard(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(12.dp)
-                        .background(Color.White.copy(alpha = 0.85f), CircleShape)
+                        .background(ThemeColors.Surface.copy(alpha = 0.85f), CircleShape)
                         .size(40.dp)
                         .shadow(2.dp, CircleShape)
                 ) {
                     Icon(
                         imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                         contentDescription = "Favorite",
-                        tint = if (isFavorite) Color.Red else Color.Gray,
+                        tint = if (isFavorite) Color.Red else ThemeColors.TextSecondary,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -218,21 +219,21 @@ fun ExerciseCard(
                         text = exercise.name.uppercase(),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        fontFamily = Poppins,
-                        color = Color(0xFF1976D2),
+                        fontFamily = AppFont,
+                        color = Color(0xFF2E8CCB),
                         letterSpacing = 1.sp,
                         modifier = Modifier.weight(1f)
                     )
                 }
                 HorizontalDivider(modifier = Modifier
                     .padding(vertical = 12.dp)
-                    .width(40.dp), thickness = 3.dp, color = Color(0xFFE0E0E0))
+                    .width(80.dp), thickness = 3.dp, color = Color(0xFFE0E0E0))
 
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     Text(
                         text = exercise.description,
                         fontSize = 14.sp,
-                        color = Color(0xFF455A64),
+                        color = V0TextDark,
                         fontFamily = Tajawal,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Start,
@@ -256,7 +257,7 @@ fun PaginationBar(
         label = "PageProgress"
     )
     Surface(
-        color = Color.White,
+        color = ThemeColors.Surface,
         shadowElevation = 16.dp,
         tonalElevation = 4.dp,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
@@ -285,7 +286,7 @@ fun PaginationBar(
                         onClick = onPrevious,
                         border = BorderStroke(1.dp, Color(0xFFE0E0E0)),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = Color.Black
+                            contentColor = ThemeColors.TextPrimary
                         ),
                         shape = CircleShape,
                         modifier = Modifier.height(48.dp)
@@ -296,7 +297,7 @@ fun PaginationBar(
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Prev", fontFamily = Poppins, fontWeight = FontWeight.Bold)
+                        Text("Prev", fontFamily = AppFont, fontWeight = FontWeight.Bold)
                     }
                 } else {
                     Spacer(modifier = Modifier.width(80.dp))
@@ -304,23 +305,23 @@ fun PaginationBar(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFFF5F7FA))
+                        .background(V0Surface)
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(
                             text = "${currentPage + 1}",
-                            fontFamily = Poppins,
+                            fontFamily = AppFont,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF1976D2),
-                            fontSize = 16.sp
+                            fontSize = 18.sp
                         )
                         Text(
                             text = " / $totalPages",
-                            fontFamily = Poppins,
+                            fontFamily = AppFont,
                             fontWeight = FontWeight.Medium,
-                            color = Color.Gray,
-                            fontSize = 14.sp,
+                            color = ThemeColors.TextSecondary,
+                            fontSize = 16.sp,
                             modifier = Modifier.padding(bottom = 1.dp)
                         )
                     }
@@ -336,7 +337,7 @@ fun PaginationBar(
                     modifier = Modifier.height(48.dp),
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
                 ) {
-                    Text("Next", fontFamily = Poppins, fontWeight = FontWeight.Bold)
+                    Text("Next", fontFamily = AppFont, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.width(4.dp))
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -408,8 +409,10 @@ fun WorkoutTableUi(
     graphicsLayer: GraphicsLayer,
     modifier: Modifier = Modifier
 ) {
-    val borderColor = Color(0xFFB4C6E7) // Light blue/gray grid lines
-    val headerBg = Color(0xFF5A9BD5)    // Darker blue header
+    // 1. SMART TABLE COLORS
+    val isDark = ThemeColors.isDark
+    val borderColor = if (isDark) Color(0xFF334155) else Color(0xFFB4C6E7) // Darker grid lines in dark mode
+    val headerBg = if (isDark) Color(0xFF1E40AF) else Color(0xFF5A9BD5)    // Deeper blue header in dark mode
 
     // Fixed widths for columns to prevent collapsing inside horizontal scroll
     val colWidth = 115.dp
@@ -450,6 +453,7 @@ fun WorkoutTableUi(
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
+                        // FIX: Text inside the Blue header MUST always be White!
                         Text("Exercises\n(التمارين)", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, textAlign = TextAlign.Center)
                     }
                     Box(
@@ -459,6 +463,7 @@ fun WorkoutTableUi(
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
+                        // FIX: Text inside the Blue header MUST always be White!
                         Text("Days\n(الأيام)", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, textAlign = TextAlign.Center)
                     }
                     Box(
@@ -468,6 +473,7 @@ fun WorkoutTableUi(
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
+                        // FIX: Text inside the Blue header MUST always be White!
                         Text("Target\n(العضلة)", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, textAlign = TextAlign.Center)
                     }
                 }
@@ -487,6 +493,7 @@ fun WorkoutTableUi(
         }
     }
 }
+
 @Composable
 private fun SessionRowGroup(
     session: WorkoutSession,
@@ -496,8 +503,10 @@ private fun SessionRowGroup(
     spacing: androidx.compose.ui.unit.Dp,
     maxExercises: Int
 ) {
-    val row1Bg = Color(0xFFE9EEF4)
-    val rowWhite = Color.White
+    // 2. SMART ROW COLORS
+    val isDark = ThemeColors.isDark
+    val row1Bg = if (isDark) Color(0xFF1E293B) else Color(0xFFE9EEF4) // Slate Blue in dark mode
+    val rowWhite = ThemeColors.Surface // Dark Charcoal in dark mode, White in light mode
 
     // Dynamically handle padding up to whatever the user requested
     val safeExercises = session.exercises.take(maxExercises)
@@ -513,7 +522,7 @@ private fun SessionRowGroup(
         ) {
             // TOP ROW: Exercise Names & Day Name
             Row(
-                modifier = Modifier.height(IntrinsicSize.Min), // Ensures all cells in this row match the tallest text
+                modifier = Modifier.height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(spacing)
             ) {
                 // Exercises (Dynamic down to 1)
@@ -522,18 +531,24 @@ private fun SessionRowGroup(
                     Box(
                         modifier = Modifier
                             .width(colWidth)
-                            .fillMaxHeight() // Stretches to match the row's intrinsic height
+                            .fillMaxHeight()
                             .background(row1Bg)
                             .padding(vertical = 12.dp, horizontal = 4.dp),
                         contentAlignment = Alignment.Center
                     ) {
+                        // Smart detection: If it's Arabic, put the number on the right side!
+                        val displayText = if (exercise != null) {
+                            val isArabic = exercise.name.any { it.code in 0x0600..0x06FF }
+                            if (isArabic) "${exercise.name} .${i + 1}" else "${i + 1}. ${exercise.name}"
+                        } else "-"
+
                         Text(
-                            text = if (exercise != null) "${i + 1}.${exercise.name}" else "-",
-                            fontSize = 13.sp,
+                            text = displayText,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center,
                             lineHeight = 16.sp,
-                            color = Color.Black
+                            color = ThemeColors.TextPrimary // Smart Black/White
                         )
                     }
                 }
@@ -554,7 +569,7 @@ private fun SessionRowGroup(
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
-                        color = Color.Black
+                        color = ThemeColors.TextPrimary // Smart Black/White
                     )
                 }
             }
@@ -577,10 +592,10 @@ private fun SessionRowGroup(
                     ) {
                         Text(
                             text = if (exercise != null) "${exercise.sets}x${exercise.reps}" else "-",
-                            fontSize = 13.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center,
-                            color = Color.Black
+                            color = ThemeColors.TextPrimary // Smart Black/White
                         )
                     }
                 }
@@ -599,7 +614,7 @@ private fun SessionRowGroup(
                         fontWeight = FontWeight.Bold,
                         fontStyle = FontStyle.Italic,
                         textAlign = TextAlign.Center,
-                        color = Color.Black
+                        color = ThemeColors.TextPrimary // Smart Black/White
                     )
                 }
             }
@@ -619,7 +634,7 @@ private fun SessionRowGroup(
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
-                color = Color.Black
+                color = ThemeColors.TextPrimary // Smart Black/White
             )
         }
     }

@@ -35,6 +35,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Remove
@@ -83,6 +84,9 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import com.example.coach360.theme.ThemeColors
+import com.example.coach360.theme.ThemeColors.TextPrimary
+import com.example.coach360.theme.ThemeColors.TextSecondary
 import com.example.coach360.ui.weight.InBodyViewModel
 import com.example.coach360.utils.app.FailDialog
 import com.example.coach360.utils.app.SuccessDialog
@@ -141,21 +145,23 @@ fun InBodyScreenContent(onBack: () -> Unit) {
     if (reportText.value == null) {
         Scaffold(
             topBar = { AppTopBar(title = "InBody Papers", onBack = onBack) },
-            containerColor = Color.White,
+            containerColor = V0Surface,
             bottomBar = {
                 Box(modifier = Modifier.padding(16.dp).navigationBarsPadding()) {
                     Button(
                         onClick = { showAiDialog.value = true },
                         modifier = Modifier.fillMaxWidth().height(56.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF111827)),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3F91E6)),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         if (isAnalyzing) {
-                            CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                            CircularProgressIndicator(color = V0TextDark, modifier = Modifier.size(24.dp))
                             Spacer(modifier = Modifier.width(12.dp))
-                            Text("Processing...", fontFamily = Poppins)
+                            Text("Processing...", fontFamily = AppFont, color = V0TextDark)
                         } else {
-                            Text("✨ AI Analysis", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
+                            Icon(Icons.Default.AutoAwesome, null, tint = Color(0xFFFFD700))
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text("AI Analysis", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextPrimary)
                         }
                     }
                 }
@@ -168,24 +174,24 @@ fun InBodyScreenContent(onBack: () -> Unit) {
                         onClick = { galleryLauncher.launch("image/*") },
                         modifier = Modifier.weight(1f).height(80.dp),
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, Color(0xFFE5E7EB))
+                        border = BorderStroke(1.dp, ThemeColors.Border)
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Outlined.Upload, null, tint = Color.Black)
+                            Icon(Icons.Outlined.Upload, null, tint = TextPrimary)
                             Spacer(Modifier.height(8.dp))
-                            Text("Upload Photo", color = Color.Black, fontFamily = Poppins, fontSize = 13.sp)
+                            Text("Upload Photo", color = TextPrimary, fontFamily = AppFont, fontSize = 13.sp)
                         }
                     }
                     OutlinedButton(
                         onClick = { launchCamera() },
                         modifier = Modifier.weight(1f).height(80.dp),
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, Color(0xFFE5E7EB))
+                        border = BorderStroke(1.dp, ThemeColors.Border)
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Outlined.CameraAlt, null, tint = Color.Black)
+                            Icon(Icons.Outlined.CameraAlt, null, tint = TextPrimary)
                             Spacer(Modifier.height(8.dp))
-                            Text("Scan Paper", color = Color.Black, fontFamily = Poppins, fontSize = 13.sp)
+                            Text("Scan Paper", color = TextPrimary, fontFamily = AppFont, fontSize = 13.sp)
                         }
                     }
                 }
@@ -196,12 +202,12 @@ fun InBodyScreenContent(onBack: () -> Unit) {
                 if (records.isEmpty()) {
                     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(modifier = Modifier.size(80.dp).background(Color(0xFFF3F4F6), CircleShape), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Outlined.CameraAlt, null, tint = Color.Gray, modifier = Modifier.size(40.dp))
+                            Icon(Icons.Outlined.CameraAlt, null, tint = Color(0xFF2196F3), modifier = Modifier.size(40.dp))
                         }
                         Spacer(Modifier.height(16.dp))
-                        Text("Put the paper here", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text("Put the paper here", fontWeight = FontWeight.Bold, fontSize = 18.sp,color = TextPrimary)
                         Spacer(Modifier.height(8.dp))
-                        Text("Upload or scan your InBody papers to track your body", color = Color.Gray, fontSize = 14.sp, textAlign = TextAlign.Center)
+                        Text("Upload or scan your InBody papers to track your body", color = TextSecondary, fontSize = 14.sp, textAlign = TextAlign.Center)
                     }
                 } else {
                     LazyVerticalGrid(
@@ -214,7 +220,7 @@ fun InBodyScreenContent(onBack: () -> Unit) {
                                 modifier = Modifier
                                     .aspectRatio(0.7f)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .border(1.dp, Color(0xFFE5E7EB), RoundedCornerShape(12.dp))
+                                    .border(1.dp, ThemeColors.Border, RoundedCornerShape(12.dp))
                             ) {
                                 AsyncImage(
                                     model = record.filePath,
@@ -223,12 +229,13 @@ fun InBodyScreenContent(onBack: () -> Unit) {
                                     modifier = Modifier.fillMaxSize()
                                 )
                                 // Gradient Overlay at bottom
-                                Box(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(40.dp).background(Color.Black.copy(alpha = 0.5f)))
-                                Text(record.dateAdded, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
+                                Box(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(40.dp).background(
+                                    V0Surface.copy(alpha = 0.5f)))
+                                Text(record.dateAdded, color = TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
 
                                 // Zoom Icon
-                                IconButton(onClick = { selectedZoomImage.value = record.filePath }, modifier = Modifier.align(Alignment.TopStart).padding(4.dp).size(32.dp).background(Color.White.copy(alpha=0.8f), RoundedCornerShape(8.dp))) {
-                                    Icon(Icons.Default.ZoomIn, null, tint = Color.Black, modifier = Modifier.size(18.dp))
+                                IconButton(onClick = { selectedZoomImage.value = record.filePath }, modifier = Modifier.align(Alignment.TopStart).padding(4.dp).size(32.dp).background(Color.DarkGray.copy(alpha=0.8f), RoundedCornerShape(8.dp))) {
+                                    Icon(Icons.Default.ZoomIn, null, tint = Color.White, modifier = Modifier.size(18.dp))
                                 }
                                 // Delete Icon
                                 IconButton(onClick = { viewModel.deleteRecord(record) }, modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(32.dp).background(Color.Red, RoundedCornerShape(8.dp))) {
@@ -247,6 +254,7 @@ fun InBodyScreenContent(onBack: () -> Unit) {
 
         Scaffold(
             topBar = { AppTopBar(title = "InBody AI Report", onBack = { reportText.value = null }) },
+            containerColor = V0Background,
             bottomBar = {
                 Box(modifier = Modifier.padding(16.dp).navigationBarsPadding()) {
                     Button(
@@ -260,7 +268,7 @@ fun InBodyScreenContent(onBack: () -> Unit) {
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2)),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("Save Report", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
+                        Text("Save Report", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = V0TextDark)
                     }
                 }
             }
@@ -278,7 +286,7 @@ fun InBodyScreenContent(onBack: () -> Unit) {
                         graphicsLayer.record { this@drawWithContent.drawContent() }
                         drawLayer(graphicsLayer)
                     },
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    colors = CardDefaults.cardColors(containerColor = V0Surface),
                     shape = RoundedCornerShape(16.dp),
                     elevation = CardDefaults.cardElevation(4.dp)
                 ) {
@@ -320,7 +328,7 @@ fun InBodyScreenContent(onBack: () -> Unit) {
                         Text(
                             text = styledText,
                             fontSize = 16.sp,
-                            color = Color.Black,
+                            color = TextPrimary,
                             lineHeight = 26.sp,
                             fontFamily = if (isArabic) Tajawal else Poppins,
                             textAlign = if (isArabic) TextAlign.Right else TextAlign.Left,
@@ -340,31 +348,31 @@ fun InBodyScreenContent(onBack: () -> Unit) {
 
     if (showAiDialog.value) {
         Dialog(onDismissRequest = { showAiDialog.value = false }) {
-            Surface(shape = RoundedCornerShape(16.dp), color = Color.White) {
+            Surface(shape = RoundedCornerShape(16.dp), color = ThemeColors.Surface) {
                 Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Spacer(Modifier.width(24.dp))
-                        Text("Choose The Paper", fontWeight = FontWeight.Bold, fontSize = 18.sp, fontFamily = Poppins)
-                        IconButton(onClick = { showAiDialog.value = false }, modifier = Modifier.size(48.dp)) { Icon(Icons.Default.Close, null) }
+                        Text("Choose The Paper", fontWeight = FontWeight.Bold, fontSize = 18.sp, fontFamily = AppFont, color = V0TextDark)
+                        IconButton(onClick = { showAiDialog.value = false }, modifier = Modifier.size(48.dp)) { Icon(Icons.Default.Close, null, tint = V0TextDark) }
                     }
                     Spacer(Modifier.height(8.dp))
 
-                    Text("Select an image to analyze with AI, or upload a new one", color = Color.Gray, fontSize = 13.sp, textAlign = TextAlign.Center)
+                    Text("Select an image to analyze with AI, or upload a new one", color = TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(16.dp))
 
                     OutlinedButton(
                         onClick = { showAiDialog.value = false; galleryLauncher.launch("image/*") },
                         modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(12.dp)
                     ) {
-                        Icon(Icons.Outlined.Upload, null, tint = Color.Black); Spacer(Modifier.width(8.dp))
-                        Text("Upload New Image", color = Color.Black, fontWeight = FontWeight.Bold)
+                        Icon(Icons.Outlined.Upload, null, tint = TextPrimary); Spacer(Modifier.width(8.dp))
+                        Text("Upload New Image", color = TextPrimary, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.height(16.dp))
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        HorizontalDivider(modifier = Modifier.weight(1f), color = Color(0xFFE5E7EB))
-                        Text(" OR SELECT IMAGE ", color = Color.Black, fontSize = 12.sp)
-                        HorizontalDivider(modifier = Modifier.weight(1f), color = Color(0xFFE5E7EB))
+                        HorizontalDivider(modifier = Modifier.weight(1f), color = ThemeColors.Border)
+                        Text(" OR SELECT IMAGE ", color = TextPrimary, fontSize = 12.sp)
+                        HorizontalDivider(modifier = Modifier.weight(1f), color = ThemeColors.Border)
                     }
                     Spacer(Modifier.height(16.dp))
                     LazyVerticalGrid(columns = GridCells.Fixed(3),
@@ -411,10 +419,11 @@ fun InBodyScreenContent(onBack: () -> Unit) {
                     modifier = Modifier.fillMaxSize()
                 )
 
-                IconButton(onClick = { selectedZoomImage.value = null }, modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)) { Icon(Icons.Default.Close, null, tint = Color.White) }
+                IconButton(onClick = { selectedZoomImage.value = null }, modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)) { Icon(Icons.Default.Close, null, tint = ThemeColors.Surface) }
 
                 // 3. Smooth Animating Bottom Controls
-                Row(modifier = Modifier.align(Alignment.BottomCenter).padding(24.dp).background(Color.Black.copy(alpha=0.7f), RoundedCornerShape(12.dp)), verticalAlignment = Alignment.CenterVertically) {
+                Row(modifier = Modifier.align(Alignment.BottomCenter).padding(24.dp).background(
+                    TextPrimary.copy(alpha=0.7f), RoundedCornerShape(12.dp)), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = {
                         coroutineScope.launch {
                             val newScale = (scale.value - 0.5f).coerceAtLeast(1f)
@@ -424,15 +433,15 @@ fun InBodyScreenContent(onBack: () -> Unit) {
                                 launch { offsetY.animateTo(0f, tween(200)) }
                             }
                         }
-                    }) { Icon(Icons.Default.Remove, null, tint = Color.White) }
+                    }) { Icon(Icons.Default.Remove, null, tint = ThemeColors.Surface) }
 
-                    Text("${(scale.value * 100).toInt()}%", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp))
+                    Text("${(scale.value * 100).toInt()}%", color = ThemeColors.Surface, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp))
 
                     IconButton(onClick = {
                         coroutineScope.launch {
                             scale.animateTo((scale.value + 0.5f).coerceAtMost(4f), tween(200))
                         }
-                    }) { Icon(Icons.Default.Add, null, tint = Color.White) }
+                    }) { Icon(Icons.Default.Add, null, tint = ThemeColors.Surface) }
                 }
             }
         }
@@ -443,14 +452,14 @@ fun InBodyScreenContent(onBack: () -> Unit) {
         FailDialog(message = failMessage.value!!) { failMessage.value = null }
     }
     if (showLangDialog.value) {
-        LanguageSelectionDialog(
+        AiLanguageSelectionDialog(
             onDismiss = {
                 showLangDialog.value = false
                 pendingInBodyPath.value = null
             },
             onLanguageSelected = { lang ->
                 showLangDialog.value = false
-                val path = pendingInBodyPath.value ?: return@LanguageSelectionDialog
+                val path = pendingInBodyPath.value ?: return@AiLanguageSelectionDialog
 
                 isAnalyzing = true
                 viewModel.analyzeExisting(context, path, lang) { result ->

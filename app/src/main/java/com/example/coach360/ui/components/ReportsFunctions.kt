@@ -34,6 +34,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,13 +49,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.coach360.data.food.FoodLogEntry
 import com.example.coach360.data.weightlog.DailyLogEntity
+import com.example.coach360.language.LanguageManager
+import com.example.coach360.language.appstrings
 import com.example.coach360.ui.reports.DateRange
 import com.example.coach360.ui.reports.ReportsUIState
 import java.time.LocalDate
@@ -64,7 +70,12 @@ import kotlin.collections.component1
 import kotlin.collections.component2
 import kotlin.math.cos
 import kotlin.math.sin
-import androidx.core.graphics.toColorInt
+import com.example.coach360.theme.ThemeColors
+import com.example.coach360.theme.ThemeColors.Custom
+import com.example.coach360.theme.ThemeColors.TextDarkGray
+import com.example.coach360.theme.ThemeColors.TextPrimary
+import com.example.coach360.theme.ThemeColors.TextSecondary
+import com.example.coach360.ui.reports.label
 
 // ==========================
 // SECTION: REPORTS
@@ -76,7 +87,7 @@ fun ModernWeightLineChart(logs: List<DailyLogEntity>, goalWeight: Double = 0.0) 
 
     if (validLogs.isEmpty()) {
         Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
-            Text("No Weight Logs Yet", color = Color.LightGray, fontFamily = Poppins)
+            Text("No Weight Logs Yet", color = Color.LightGray, fontFamily = AppFont)
         }
         return
     }
@@ -98,10 +109,16 @@ fun ModernWeightLineChart(logs: List<DailyLogEntity>, goalWeight: Double = 0.0) 
         progress.animateTo(1f, animationSpec = tween(1500, easing = androidx.compose.animation.core.FastOutSlowInEasing))
     }
 
+    // 1. HOIST ALL COLORS BEFORE THE CANVAS
+    val gridColorInt = TextSecondary.toArgb()
+    val primaryTextColorInt = TextPrimary.toArgb()
+    val surfaceColor = ThemeColors.Surface
+    val textSecondaryColor = TextSecondary
+
     val chartHeight = 220.dp
     val primaryColor = Color(0xFF1976D2)
-    val successColor = Color(0xFF4CAF50) // Green
-    val failColor = Color(0xFFE53935)    // Red
+    val successColor = Color(0xFF4CAF50)
+    val failColor = Color(0xFFE53935)
 
     val gradientFill = Brush.verticalGradient(
         colors = listOf(primaryColor.copy(alpha = 0.3f), Color.Transparent)
@@ -110,13 +127,13 @@ fun ModernWeightLineChart(logs: List<DailyLogEntity>, goalWeight: Double = 0.0) 
     Canvas(modifier = Modifier.fillMaxWidth().height(chartHeight)) {
         val width = size.width
         val height = size.height
-        val paddingBottom = 40f // Space for Date Text
+        val paddingBottom = 40f
         val effectiveHeight = height - paddingBottom
 
         // --- Draw Background Grid Lines ---
         val gridSteps = 3
         val textPaint = Paint().apply {
-            color = android.graphics.Color.DKGRAY
+            color = gridColorInt // Use hoisted int
             textSize = 30f
             textAlign = Paint.Align.RIGHT
         }
@@ -127,12 +144,10 @@ fun ModernWeightLineChart(logs: List<DailyLogEntity>, goalWeight: Double = 0.0) 
             drawLine(
                 start = Offset(0f, y),
                 end = Offset(width, y),
-                color = Color.Gray.copy(alpha = 0.5f),
+                color = textSecondaryColor.copy(alpha = 0.5f), // Use hoisted color
                 strokeWidth = 1.dp.toPx()
             )
-            drawContext.canvas.nativeCanvas.drawText(
-                "${wValue.toInt()}", width - 10f, y - 5f, textPaint
-            )
+            drawContext.canvas.nativeCanvas.drawText("${wValue.toInt()}", width - 10f, y - 5f, textPaint)
         }
 
         // --- THE GRAPH LOGIC ---
@@ -141,7 +156,7 @@ fun ModernWeightLineChart(logs: List<DailyLogEntity>, goalWeight: Double = 0.0) 
             val point = Offset(width / 2, effectiveHeight / 2)
             drawCircle(primaryColor.copy(alpha = 0.2f), radius = 16.dp.toPx() * progress.value, center = point)
             drawCircle(primaryColor, radius = 6.dp.toPx(), center = point)
-            drawCircle(Color.White, radius = 3.dp.toPx(), center = point)
+            drawCircle(surfaceColor, radius = 3.dp.toPx(), center = point)
 
             val textPaintCenter = Paint().apply {
                 color = android.graphics.Color.DKGRAY
@@ -220,14 +235,14 @@ fun ModernWeightLineChart(logs: List<DailyLogEntity>, goalWeight: Double = 0.0) 
                         }
                     }
 
-                    drawCircle(Color.White, radius = 5.dp.toPx(), center = point)
+                    drawCircle(surfaceColor, radius = 5.dp.toPx(), center = point)
                     drawCircle(dotColor, radius = 5.dp.toPx(), center = point, style = Stroke(2.dp.toPx()))
                 }
             }
 
             // Draw X-Axis Dates
             val textPaintDate = Paint().apply {
-                color = android.graphics.Color.BLACK
+                color = primaryTextColorInt
                 textSize = 30f
             }
             textPaintDate.textAlign = Paint.Align.LEFT
@@ -245,7 +260,7 @@ fun ModernCalorieBarChart(logs: List<DailyLogEntity>, targetCalories: Int = 0) {
 
     if (validLogs.isEmpty()) {
         Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
-            Text("No Calorie Logs Yet", color = Color.LightGray, fontFamily = Poppins)
+            Text("No Calorie Logs Yet", color = Color.LightGray, fontFamily = AppFont)
         }
         return
     }
@@ -263,11 +278,18 @@ fun ModernCalorieBarChart(logs: List<DailyLogEntity>, targetCalories: Int = 0) {
     }
 
     val chartHeight = 220.dp
+    val primaryColor = Color(0xFF1976D2)
+    val normalGradient = Brush.verticalGradient(listOf(primaryColor, primaryColor.copy(alpha = 0.5f)))
+    val perfectGradient = Brush.verticalGradient(listOf(Color(0xFF4CAF50), Color(0xFF4CAF50).copy(alpha = 0.5f)))
+    val overGradient = Brush.verticalGradient(listOf(Color(0xFFE53935), Color(0xFFE53935).copy(alpha = 0.5f)))
 
-    // SMART COLORS
-    val normalGradient = Brush.verticalGradient(listOf(Color(0xFF1976D2), Color(0xFF1976D2).copy(alpha = 0.5f))) // Blue (Under limit)
-    val perfectGradient = Brush.verticalGradient(listOf(Color(0xFF4CAF50), Color(0xFF4CAF50).copy(alpha = 0.5f))) // Green (Hit target exactly)
-    val overGradient = Brush.verticalGradient(listOf(Color(0xFFE53935), Color(0xFFE53935).copy(alpha = 0.5f))) // Red (Over limit)
+    // 1. HOIST THE NATIVE INT COLORS HERE
+    val textPrimaryInt = TextPrimary.toArgb()
+    val textSecondaryInt = TextSecondary.toArgb()
+    val targetLineColor = TextPrimary
+    val gridLineColor = TextDarkGray
+
+    val targetLabel = appstrings.reportCalTarget
 
     Canvas(modifier = Modifier.fillMaxWidth().height(chartHeight)) {
         val width = size.width
@@ -278,7 +300,7 @@ fun ModernCalorieBarChart(logs: List<DailyLogEntity>, targetCalories: Int = 0) {
         // --- BACKGROUND GRID ---
         val gridSteps = 3
         val textPaintGrid = Paint().apply {
-            color = android.graphics.Color.DKGRAY
+            color = textSecondaryInt // Use hoisted int
             textSize = 30f
             textAlign = Paint.Align.RIGHT
             isAntiAlias = true
@@ -291,7 +313,7 @@ fun ModernCalorieBarChart(logs: List<DailyLogEntity>, targetCalories: Int = 0) {
             drawLine(
                 start = Offset(0f, y),
                 end = Offset(width, y),
-                color = Color.DarkGray.copy(alpha = 0.3f),
+                color = gridLineColor.copy(alpha = 0.3f),
                 strokeWidth = 1.dp.toPx()
             )
             if (i < gridSteps) {
@@ -306,7 +328,7 @@ fun ModernCalorieBarChart(logs: List<DailyLogEntity>, targetCalories: Int = 0) {
             val targetY = effectiveHeight - ((targetCalories.toFloat() / maxCalories) * effectiveHeight)
 
             drawLine(
-                color = Color.Black,
+                color = targetLineColor, // Use hoisted compose color
                 start = Offset(0f, targetY),
                 end = Offset(width, targetY),
                 strokeWidth = 2.dp.toPx(),
@@ -314,13 +336,13 @@ fun ModernCalorieBarChart(logs: List<DailyLogEntity>, targetCalories: Int = 0) {
             )
 
             val targetTextPaint = Paint().apply {
-                color = "#376bb0".toColorInt()
+                color = textPrimaryInt // Use hoisted int
                 textSize = 32f
                 isFakeBoldText = true
                 textAlign = Paint.Align.LEFT
                 isAntiAlias = true
             }
-            drawContext.canvas.nativeCanvas.drawText("Target: $targetCalories", 10f, targetY - 24f, targetTextPaint)
+            drawContext.canvas.nativeCanvas.drawText("$targetLabel :  $targetCalories", 10f, targetY - 24f, targetTextPaint)
         }
 
         // --- DRAW BARS ---
@@ -360,7 +382,7 @@ fun ModernCalorieBarChart(logs: List<DailyLogEntity>, targetCalories: Int = 0) {
 
             if (validLogs.size <= 7) {
                 val textPaintVal = Paint().apply {
-                    color = android.graphics.Color.DKGRAY
+                    color = textSecondaryInt
                     textSize = 28f
                     textAlign = Paint.Align.CENTER
                     isFakeBoldText = true
@@ -373,7 +395,7 @@ fun ModernCalorieBarChart(logs: List<DailyLogEntity>, targetCalories: Int = 0) {
 
         // --- DRAW X-AXIS DATES ---
         val textPaintDate = Paint().apply {
-            color = android.graphics.Color.BLACK
+            color = textPrimaryInt
             textSize = 30f
             isAntiAlias = true
         }
@@ -398,11 +420,12 @@ fun SummaryStatsCalories(logs: List<DailyLogEntity>) {
     val totalCals = calorieLogs.sumOf { it.calories }
     val avgCals = if (calorieLogs.isNotEmpty()) totalCals / calorieLogs.size else 0
 
-    Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp) {
+    Surface(shape = RoundedCornerShape(16.dp), color = V0Surface, shadowElevation = 2.dp) {
         Row(modifier = Modifier.padding(20.dp).fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Avg Daily Cals", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.Black, fontFamily = Poppins)
-                Text("$avgCals", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1976D2))
+                Text(appstrings.reportAvgCal, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextPrimary, fontFamily = AppFont)
+                Spacer(modifier = Modifier.height(5.dp))
+                Text("$avgCals", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2196F3))
             }
         }
     }
@@ -428,7 +451,7 @@ fun SummaryStatsWeight(logs: List<DailyLogEntity>, goalWeight: Double) {
     // 3. Smart Colors (Adapts to Bulking vs Cutting)
     val isGainingGoal = goalWeight > startW && goalWeight > 0.1
     val diffColor = when {
-        diff == 0.0 -> Color.DarkGray
+        diff == 0.0 -> TextDarkGray
         goalWeight < 0.1 -> if (diff < 0) Color(0xFF4CAF50) else Color(0xFFE53935)
         isGainingGoal && diff > 0 -> Color(0xFF4CAF50)
         isGainingGoal -> Color(0xFFE53935)
@@ -436,12 +459,13 @@ fun SummaryStatsWeight(logs: List<DailyLogEntity>, goalWeight: Double) {
         else -> Color(0xFFE53935)
     }
 
-    Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp) {
+    Surface(shape = RoundedCornerShape(16.dp), color = V0Surface, shadowElevation = 2.dp) {
         Row(modifier = Modifier.padding(20.dp).fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Weight Change", fontSize = 12.sp, color = Color.Gray, fontFamily = Poppins)
+                Text("Weight Change", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextPrimary, fontFamily = AppFont)
+                Spacer(modifier = Modifier.height(5.dp))
                 if (weightLogs.size < 2) {
-                    Text("0.0 kg", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
+                    Text("0.0 kg", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = TextSecondary)
                 } else {
                     Text(diffStr, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = diffColor)
                 }
@@ -494,7 +518,7 @@ fun GoalProgressTracker(logs: List<DailyLogEntity>, goalWeight: Double, currentW
     // 5. UI
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = Color.White,
+        color = V0Surface,
         shadowElevation = 2.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -515,8 +539,8 @@ fun GoalProgressTracker(logs: List<DailyLogEntity>, goalWeight: Double, currentW
                 }
                 Spacer(modifier = Modifier.width(16.dp))
                 Column {
-                    Text(statusTitle, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Color.Black, fontFamily = Poppins)
-                    Text(subtitle, fontSize = 13.sp, color = Color.Black, fontFamily = Poppins)
+                    Text(statusTitle, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = TextPrimary, fontFamily = AppFont)
+                    Text(subtitle, fontSize = 13.sp, color = TextPrimary, fontFamily = AppFont)
                 }
             }
 
@@ -524,8 +548,8 @@ fun GoalProgressTracker(logs: List<DailyLogEntity>, goalWeight: Double, currentW
 
             // Progress Bar Header
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Start: ${String.format("%.1f", startWeight)} kg", fontSize = 12.sp, color = Color.Black, fontFamily = Poppins)
-                Text("Target: $goalWeight kg", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (isReached) Color(0xFF4CAF50) else Color(0xFF1976D2), fontFamily = Poppins)
+                Text("Start: ${String.format("%.1f", startWeight)} kg", fontSize = 12.sp, color = TextPrimary, fontFamily = AppFont)
+                Text("Target: $goalWeight kg", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (isReached) Color(0xFF4CAF50) else Color(0xFF1976D2), fontFamily = AppFont)
             }
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -556,12 +580,14 @@ fun MacrosPieChartTab(log: DailyLogEntity) {
     val fatPct = (fat / total).toFloat() * 100f
     val proteinPct = (protein / total).toFloat() * 100f
 
-    val carbsColor = Color(0xFF4A7EAE) // Muted Blue from image
-    val fatColor = Color(0xFFE55D52)    // Muted Red from image
-    val proteinColor = Color(0xFFA1CA47) // Muted Green from image
+    val carbsColor = Color(0xFF4A7EAE)
+    val fatColor = Color(0xFFE55D52)
+    val proteinColor = Color(0xFFA1CA47)
+
+    val surfaceColorInt = ThemeColors.Surface.toArgb()
 
     Column(
-        modifier = Modifier.fillMaxWidth().background(Color.White).padding(vertical = 30.dp),
+        modifier = Modifier.fillMaxWidth().background(ThemeColors.Surface).padding(vertical = 30.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Pie Chart
@@ -594,7 +620,7 @@ fun MacrosPieChartTab(log: DailyLogEntity) {
                     val y = center.y + radius * sin(angleInRadians).toFloat()
 
                     val textPaint = Paint().apply {
-                        color = android.graphics.Color.WHITE
+                        color = surfaceColorInt
                         textSize = 36f
                         textAlign = Paint.Align.CENTER
                         isFakeBoldText = true
@@ -618,9 +644,9 @@ fun MacrosPieChartTab(log: DailyLogEntity) {
 
             // Header Row
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Spacer(modifier = Modifier.weight(1f))
-                Text("Total", fontSize = 12.sp, color = Color.Gray, modifier = Modifier.weight(0.3f), textAlign = TextAlign.End)
-                Text("Goal", fontSize = 12.sp, color = Color.Gray, modifier = Modifier.weight(0.3f), textAlign = TextAlign.End)
+                Spacer(modifier = Modifier.weight(1.1f))
+                Text("Total", fontSize = 12.sp, color = TextSecondary, modifier = Modifier.weight(0.3f), textAlign = TextAlign.End)
+                Text("Goal", fontSize = 12.sp, color = TextSecondary, modifier = Modifier.weight(0.3f), textAlign = TextAlign.End)
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -652,13 +678,13 @@ fun MacroListRow(name: String, amount: Double, actualPct: Int, goalPct: String, 
 
         // Name & Grams
         Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            Text(name, fontSize = 14.sp, color = Color(0xFF333333))
+            Text(name, fontSize = 14.sp, color = TextPrimary)
             Spacer(modifier = Modifier.width(4.dp))
-            Text("(${amount.toInt()}g)", fontSize = 12.sp, color = Color.Gray)
+            Text("(${amount.toInt()}g)", fontSize = 12.sp, color = TextSecondary)
         }
 
         // Total %
-        Text("$actualPct%", fontSize = 14.sp, color = Color.Gray, modifier = Modifier.weight(0.3f).padding(top=2.dp), textAlign = TextAlign.End)
+        Text("$actualPct%", fontSize = 14.sp, color = TextPrimary, modifier = Modifier.weight(0.3f).padding(top=2.dp), textAlign = TextAlign.End)
 
         // Goal %
         Text(goalPct, fontSize = 14.sp, color = Color(0xFF5CA3D3), modifier = Modifier.weight(0.3f).padding(top=2.dp), textAlign = TextAlign.End)
@@ -669,85 +695,153 @@ fun FoodHistoryList(foods: List<FoodLogEntry>) {
     val context = LocalContext.current
     val grouped = remember(foods) { foods.groupBy { it.date } }
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        grouped.forEach { (date, items) ->
-            // 1. STATE: Track if this specific date is expanded (defaults to true)
-            var isExpanded by remember { mutableStateOf(!ReportsUIState.collapsedDates.contains(date)) }
-
-            val dateLabel = try {
-                when (val parsed = LocalDate.parse(date)) {
-                    LocalDate.now() -> "Today"
-                    LocalDate.now().minusDays(1) -> "Yesterday"
-                    else -> parsed.format(DateTimeFormatter.ofPattern("EEE, MMM dd"))
-                }
-            } catch (_: Exception) { date }
-
-            Surface(shape = RoundedCornerShape(12.dp), color = Color.White, shadowElevation = 1.dp) {
-                Column(modifier = Modifier.padding(16.dp)) {
-
-                    // 2. HEADER: Clickable row to toggle expansion
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(
-                                // Removes the gray ripple block so it feels cleaner
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = {
-                                    isExpanded = !isExpanded
-                                    if (isExpanded) ReportsUIState.collapsedDates.remove(date)
-                                    else ReportsUIState.collapsedDates.add(date)
-
-                                    // Save the new state instantly!
-                                    ReportsUIState.save(context)
-                                }
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(dateLabel, color = Color(0xFF1976D2), fontWeight = FontWeight.Bold, fontSize = 14.sp)
-
-                        // Arrow Icon that changes based on state
-                        Icon(
-                            imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                            contentDescription = if (isExpanded) "Collapse" else "Expand",
-                            tint = Color(0xFF1976D2)
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            grouped.forEach { (date, items) ->
+                // 1. STATE: Track if this specific date is expanded (defaults to true)
+                var isExpanded by remember {
+                    mutableStateOf(
+                        !ReportsUIState.collapsedDates.contains(
+                            date
                         )
+                    )
+                }
+
+
+                val isAr = LanguageManager.isArabic // Access the state
+                @Suppress("DEPRECATION")
+                val locale = if (isAr) Locale("ar") else Locale.ENGLISH
+
+                val dateLabel = try {
+                    val parsed = LocalDate.parse(date)
+                    val today = LocalDate.now()
+
+                    when (parsed) {
+                        today -> if (isAr) "اليوم" else "Today"
+                        today.minusDays(1) -> if (isAr) "أمس" else "Yesterday"
+                        else -> {
+                            val formatter = DateTimeFormatter.ofPattern("EEE, MMM dd", locale)
+                            parsed.format(formatter)
+                        }
                     }
+                } catch (_: Exception) {
+                    date
+                }
 
-                    // 3. CONTENT: Animated Expand/Collapse
-                    androidx.compose.animation.AnimatedVisibility(visible = isExpanded) {
-                        Column {
-                            HorizontalDivider(Modifier.padding(top = 12.dp, bottom = 8.dp), color = Color(0xFFF0F0F0))
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = V0Surface,
+                    shadowElevation = 1.dp
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
 
-                            items.forEachIndexed { _, item ->
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 6.dp)) {
-                                    Box(modifier = Modifier
-                                            .size(48.dp)
-                                            .clip(CircleShape)
-                                            .background(Color(0xFFE3F2FD)),
-                                        contentAlignment = Alignment.Center
+                        // 2. HEADER: Clickable row to toggle expansion
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(
+                                    // Removes the gray ripple block so it feels cleaner
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = {
+                                        isExpanded = !isExpanded
+                                        if (isExpanded) ReportsUIState.collapsedDates.remove(date)
+                                        else ReportsUIState.collapsedDates.add(date)
+
+                                        // Save the new state instantly!
+                                        ReportsUIState.save(context)
+                                    }
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                dateLabel,
+                                color = Color(0xFF2196F3),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp
+                            )
+
+                            // Arrow Icon that changes based on state
+                            Icon(
+                                imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                contentDescription = if (isExpanded) "Collapse" else "Expand",
+                                tint = Color(0xFF2196F3)
+                            )
+                        }
+
+                        // 3. CONTENT: Animated Expand/Collapse
+                        androidx.compose.animation.AnimatedVisibility(visible = isExpanded) {
+                            Column {
+                                HorizontalDivider(
+                                    Modifier.padding(top = 12.dp, bottom = 8.dp),
+                                    color = TextPrimary
+                                )
+
+                                items.forEachIndexed { _, item ->
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(vertical = 6.dp)
                                     ) {
-                                        val amountStr = if (item.amount % 1.0 == 0.0) item.amount.toInt().toString() else item.amount.toString()
-                                        val unitLabel = if (item.unitType.length > 3) item.unitType.take(1).uppercase() else item.unitType
-
-                                        Column(
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.spacedBy((-1).dp)
+                                        Box(
+                                            modifier = Modifier
+                                                .size(48.dp)
+                                                .clip(CircleShape)
+                                                .background(Custom),
+                                            contentAlignment = Alignment.Center
                                         ) {
-                                            Text(text = amountStr, fontSize = 12.sp, fontWeight = FontWeight.Bold, lineHeight = 12.sp)
-                                            Text(text = unitLabel, fontSize = 9.sp, color = Color.Black, lineHeight = 9.sp)
+                                            val amountStr =
+                                                if (item.amount % 1.0 == 0.0) item.amount.toInt()
+                                                    .toString() else item.amount.toString()
+                                            val unitLabel =
+                                                if (item.unitType.length > 3) item.unitType.take(1)
+                                                    .uppercase() else item.unitType
+
+                                            Column(
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy((-1).dp)
+                                            ) {
+                                                Text(
+                                                    text = amountStr,
+                                                    fontSize = 12.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    lineHeight = 12.sp,
+                                                    color = TextPrimary
+                                                )
+                                                Text(
+                                                    text = unitLabel,
+                                                    fontSize = 9.sp,
+                                                    color = TextPrimary,
+                                                    lineHeight = 9.sp
+                                                )
+                                            }
                                         }
-                                    }
-                                    Spacer(modifier = Modifier.width(12.dp))
+                                        Spacer(modifier = Modifier.width(12.dp))
 
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        val isArabic = item.foodName.any { it.code in 0x0600..0x06FF }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            val isArabic =
+                                                item.foodName.any { it.code in 0x0600..0x06FF }
 
-                                        Text(text = item.foodName, fontFamily = if (isArabic) Tajawal else Poppins, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color.Black)
-                                        Text("P:${item.protein.toInt()} C:${item.carbs.toInt()} F:${item.fat.toInt()}", color = Color.Gray, fontSize = 12.sp)
+                                            Text(
+                                                text = item.foodName,
+                                                fontFamily = if (isArabic) Tajawal else Poppins,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 12.sp,
+                                                color = TextPrimary
+                                            )
+                                            Text(
+                                                "P:${item.protein.toInt()} C:${item.carbs.toInt()} F:${item.fat.toInt()}",
+                                                color = TextSecondary,
+                                                fontSize = 12.sp
+                                            )
+                                        }
+                                        Text(
+                                            text = "${item.calories} ${appstrings.reportFoodCard}",
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF4CAF50),
+                                            fontSize = 13.sp
+                                        )
                                     }
-                                    Text("${item.calories} kcal", fontWeight = FontWeight.Bold, color = Color(0xFF4CAF50))
                                 }
                             }
                         }
@@ -761,15 +855,15 @@ fun FoodHistoryList(foods: List<FoodLogEntry>) {
 fun ChartCard(title: String, subtitle: String, content: @Composable () -> Unit) {
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = Color.White,
+        color = V0Surface,
         shadowElevation = 2.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(title, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextPrimary)
                 Spacer(modifier = Modifier.weight(1f))
-                Text(subtitle, color = Color.Gray, fontSize = 12.sp, fontFamily = Poppins)
+                Text(subtitle, color = TextSecondary, fontSize = 12.sp, fontFamily = AppFont)
             }
             Spacer(modifier = Modifier.height(20.dp))
             content()
@@ -781,7 +875,7 @@ fun TimeRangeSelector(selectedRange: DateRange, onRangeSelected: (DateRange) -> 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color.White)
+            .background(V0Surface)
             .padding(vertical = 12.dp)
             .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.SpaceEvenly
@@ -789,8 +883,8 @@ fun TimeRangeSelector(selectedRange: DateRange, onRangeSelected: (DateRange) -> 
         Spacer(modifier = Modifier.width(8.dp))
         DateRange.entries.forEach { range ->
             val isSelected = range == selectedRange
-            val bgColor = if (isSelected) Color(0xFF1976D2) else Color(0xFFF0F4F8)
-            val txtColor = if (isSelected) Color.White else Color.Gray
+            val bgColor = if (isSelected) Color(0xFF2196F3) else Custom
+            val txtColor = TextPrimary
 
             Box(
                 modifier = Modifier
@@ -804,7 +898,7 @@ fun TimeRangeSelector(selectedRange: DateRange, onRangeSelected: (DateRange) -> 
                     text = range.label,
                     color = txtColor,
                     fontSize = 13.sp,
-                    fontFamily = Poppins,
+                    fontFamily = AppFont,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -826,7 +920,7 @@ fun EmptyState(message: String) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(Icons.Default.Warning, null, tint = Color.LightGray)
             Spacer(modifier = Modifier.height(8.dp))
-            Text(message, color = Color.Gray, fontSize = 14.sp)
+            Text(message, color = TextSecondary, fontSize = 14.sp)
         }
     }
 }

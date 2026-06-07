@@ -19,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.tasks.await
 import java.io.File
 
 class ChatViewModel : ViewModel() {
@@ -465,6 +466,31 @@ class ChatViewModel : ViewModel() {
                 if (otherUid.isNotEmpty()) {
                     roomRef.update("unreadCounts.$otherUid", FieldValue.increment(-unreadCountToSubtract.toLong()))
                 }
+            }
+        }
+    }
+
+    fun deleteChatCompletely(chatId: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val db = FirebaseFirestore.getInstance()
+                val chatRef = db.collection("Chats").document(chatId)
+
+                // 1. Fetch all messages in the chat
+                val messagesSnapshot = chatRef.collection("Messages").get().await()
+
+                // 2. Safe chunked deletion for large chats (Firestore limit is 500 per batch)
+                messagesSnapshot.documents.chunked(400).forEach { chunk ->
+                    val batch = db.batch()
+                    chunk.forEach { doc -> batch.delete(doc.reference) }
+                    batch.commit().await()
+                }
+
+                // 3. Delete the parent chat room itself
+                chatRef.delete().await()
+
+            } catch (e: Exception) {
+                e.printStackTrace()
             }
         }
     }

@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.example.coach360.R
+import com.example.coach360.language.AppTextLayout
+import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.auth.RoleSetupActivity
 import com.example.coach360.ui.components.*
 import com.example.coach360.utils.app.UserStore
@@ -37,7 +39,7 @@ class WelcomeTwo : BaseActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            MaterialTheme {
+            AppTextLayout {
                 WelcomeTwoScreen(
                     onNext = { age, weight, height ->
                         saveAndContinue(age, weight, height)
@@ -108,7 +110,7 @@ fun WelcomeTwoScreen(
     // 4. Main Layout
     Box(modifier = Modifier
         .fillMaxSize()
-        .background(Color.White)) {
+        .background(V0Background)) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -120,9 +122,9 @@ fun WelcomeTwoScreen(
 
             Text(
                 text = "Step 1 of 4",
-                color = Color.Gray,
+                color = ThemeColors.TextSecondary,
                 fontSize = 12.sp,
-                fontFamily = Poppins,
+                fontFamily = AppFont,
                 fontWeight = FontWeight.Bold
             )
 
@@ -143,7 +145,7 @@ fun WelcomeTwoScreen(
             StaggeredEnterAnimation(visible = startAnim, index = 1) {
                 Text(
                     text = "Let's get your physical stats!",
-                    fontFamily = Poppins,
+                    fontFamily = AppFont,
                     fontWeight = FontWeight.Bold,
                     fontSize = 22.sp,
                     color = Color(0xFF00BFA5),

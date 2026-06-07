@@ -16,13 +16,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.coach360.database.AppDatabase
-import com.example.coach360.ui.components.Poppins
 import com.example.coach360.utils.app.UserStore
 import com.example.coach360.R
+import com.example.coach360.language.AppTextLayout
+import com.example.coach360.theme.ThemeColors
+import com.example.coach360.theme.ThemeColors.TextPrimary
+import com.example.coach360.theme.ThemeColors.TextSecondary
+import com.example.coach360.ui.components.AppFont
 import kotlinx.coroutines.flow.first
 import com.example.coach360.ui.components.FoodSearchScreenLayout
 
-class FoodSearchScreen : BaseActivity() {
+class FoodActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         onBackPressedDispatcher.addCallback(this) {
@@ -36,7 +40,7 @@ class FoodSearchScreen : BaseActivity() {
         val factory = FoodViewModelFactory(database.foodDao(), userStore)
 
         setContent {
-            MaterialTheme {
+            AppTextLayout {
 
             val viewModel: FoodViewModel = viewModel(factory = factory)
             val searchResults by viewModel.searchResults.collectAsState()
@@ -78,20 +82,21 @@ class FoodSearchScreen : BaseActivity() {
                     onDismissRequest = {
                         showWelcomePopup = false
                     }, // Allows dismissing by clicking outside
-                    title = { Text("Food Database",fontFamily = Poppins, fontWeight = FontWeight.Bold) },
+                    title = { Text("Food Database",fontFamily = AppFont, fontWeight = FontWeight.Bold, color = TextPrimary) },
                     text = {
                         Text(
                             "You can click on the 🍗 Icon to make your own custom food.",
-                            fontFamily = Poppins,
-                            fontWeight = FontWeight.Bold
+                            fontFamily = AppFont,
+                            fontWeight = FontWeight.Bold,
+                            color = TextSecondary
                         )
                     },
                     confirmButton = {
                         TextButton(onClick = { showWelcomePopup = false }) {
-                            Text("Ok",fontFamily = Poppins, fontWeight = FontWeight.Bold)
+                            Text("Ok",fontFamily = AppFont, fontWeight = FontWeight.Bold, color = Color(0xFF4CAF50))
                         }
                     },
-                    containerColor = Color.White,
+                    containerColor = ThemeColors.Surface,
                     shape = RoundedCornerShape(16.dp)
                     )
                 }

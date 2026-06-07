@@ -1,0 +1,22 @@
+<!--
+  ~ Copyright (C) 2026 The Android Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:height="200dp" android:viewportHeight="512" android:viewportWidth="512" android:width="200dp">
+      
+    <path android:fillColor="#000000" android:pathData="M470.33,13.68H41.67C18.69,13.68 0,32.37 0,55.35v290.1c0,22.98 18.69,41.67 41.67,41.67h147.09l-18.31,75.48h-22.61c-9.86,0 -17.86,8 -17.86,17.86c0,9.86 8,17.86 17.86,17.86c8.68,0 207.68,0 216.3,0c9.86,0 17.86,-8 17.86,-17.86c0,-9.86 -8,-17.86 -17.86,-17.86h-22.61l-18.31,-75.48h147.09c22.98,0 41.67,-18.69 41.67,-41.67V55.35C512,32.37 493.3,13.68 470.33,13.68zM207.22,462.61l18.31,-75.48h60.95l18.31,75.48H207.22zM476.28,345.45c0,3.28 -2.67,5.95 -5.95,5.95c-6.07,0 -421.55,0 -428.65,0c-3.28,0 -5.95,-2.67 -5.95,-5.95v-29.68h440.56V345.45zM476.28,280.05H35.72V55.35c0,-3.28 2.67,-5.95 5.95,-5.95h428.65c3.28,0 5.95,2.67 5.95,5.95V280.05z"/>
+      
+    <path android:fillColor="#000000" android:pathData="M264.39,162.5c24.06,-4.01 42.45,-24.96 42.45,-50.14c0,-28.04 -22.81,-50.85 -50.85,-50.85c-28.04,0 -50.85,22.81 -50.85,50.85c0,25.18 18.4,46.13 42.45,50.14c-44.59,4.24 -79.59,41.89 -79.59,87.57c0,9.86 8,17.86 17.86,17.86h140.23c9.86,0 17.86,-8 17.86,-17.86C343.98,204.39 308.98,166.74 264.39,162.5zM240.88,112.36c0,-8.34 6.78,-15.12 15.12,-15.12s15.12,6.78 15.12,15.12c0,8.34 -6.78,15.12 -15.12,15.12S240.88,120.7 240.88,112.36zM206.89,232.21c16.68,-45.74 81.54,-45.74 98.23,0H206.89z"/>
+    
+</vector>

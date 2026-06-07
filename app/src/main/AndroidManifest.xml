@@ -47,7 +47,7 @@
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
         <activity
-            android:name=".ui.food.FoodSearchScreen"
+            android:name=".ui.food.FoodActivity"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
         <activity
@@ -85,7 +85,7 @@
         <activity
             android:name=".ui.chat.ChatScreen"
             android:windowSoftInputMode="adjustResize"
-            android:exported="true"
+            android:exported="false"
             android:theme="@style/Theme.Coach360" />
         <activity
             android:name=".ui.body.BodyActivity"
@@ -121,7 +121,7 @@
             android:theme="@style/Theme.Coach360" />
         <activity
             android:name=".ui.auth.AuthActivity"
-            android:exported="false"
+            android:exported="true"
             android:theme="@style/Theme.Coach360" />
         <activity
             android:name=".ui.auth.RoleSetupActivity"

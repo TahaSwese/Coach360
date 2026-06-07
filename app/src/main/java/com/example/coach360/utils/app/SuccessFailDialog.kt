@@ -34,9 +34,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import com.example.coach360.ui.components.Poppins
+import com.example.coach360.theme.ThemeColors
+import com.example.coach360.ui.components.AppFont
 import kotlinx.coroutines.delay
 
+//هاذي متاع حدث خطأ و المعاملة تمت بنجاح
 @Composable
 fun SuccessDialog(message: String, onDismiss: () -> Unit) {
     LaunchedEffect(Unit) {
@@ -46,7 +48,7 @@ fun SuccessDialog(message: String, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(24.dp),
-            color = Color.White,
+            color = ThemeColors.Surface,
             modifier = Modifier.padding(16.dp)
         ) {
             Column(
@@ -70,7 +72,7 @@ fun SuccessDialog(message: String, onDismiss: () -> Unit) {
                         Icon(
                             Icons.Default.Check,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = ThemeColors.Surface,
                             modifier = Modifier.size(50.dp)
                         )
                     }
@@ -80,16 +82,16 @@ fun SuccessDialog(message: String, onDismiss: () -> Unit) {
                     "Success!",
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.Black,
-                    fontFamily = Poppins
+                    color = ThemeColors.TextPrimary,
+                    fontFamily = AppFont
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     message,
                     textAlign = TextAlign.Center,
-                    color = Color.Gray,
+                    color = ThemeColors.TextSecondary,
                     fontSize = 16.sp,
-                    fontFamily = Poppins
+                    fontFamily = AppFont
                 )
             }
         }
@@ -104,7 +106,7 @@ fun FailDialog(message: String, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(24.dp),
-            color = Color.White,
+            color = ThemeColors.Surface,
             modifier = Modifier.padding(16.dp)
         ) {
             Column(
@@ -128,7 +130,7 @@ fun FailDialog(message: String, onDismiss: () -> Unit) {
                         Icon(
                             Icons.Default.Close,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = ThemeColors.Surface,
                             modifier = Modifier.size(50.dp)
                         )
                     }
@@ -137,9 +139,9 @@ fun FailDialog(message: String, onDismiss: () -> Unit) {
                 Text(
                     message,
                     textAlign = TextAlign.Center,
-                    color = Color.Black,
+                    color = ThemeColors.TextPrimary,
                     fontSize = 16.sp,
-                    fontFamily = Poppins
+                    fontFamily = AppFont
                 )
             }
         }

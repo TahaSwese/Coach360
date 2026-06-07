@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.navigation.PlaceItem
 import com.google.openlocationcode.OpenLocationCode
 
@@ -50,7 +51,7 @@ fun NavigationCard(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(22.dp),
-        color = Color.White,
+        color = ThemeColors.Surface,
         shadowElevation = 6.dp,
         modifier = modifier.fillMaxWidth()
     ) {
@@ -63,7 +64,7 @@ fun NavigationCard(
                 modifier = Modifier
                     .size(62.dp)
                     .clip(RoundedCornerShape(18.dp))
-                    .background(accentColor.copy(alpha = 0.15f))
+                    .background(accentColor)
             ) {
                 Image(
                     painter = painterResource(id = iconRes),
@@ -80,17 +81,17 @@ fun NavigationCard(
             ) {
                 Text(
                     text = title,
-                    fontFamily = Poppins,
+                    fontFamily = AppFont,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
-                    color = Color.Black
+                    color = ThemeColors.TextPrimary
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = subtitle,
-                    fontFamily = Poppins,
+                    fontFamily = AppFont,
                     fontSize = 12.sp,
-                    color = Color.Gray,
+                    color = ThemeColors.TextSecondary,
                     lineHeight = 18.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -118,7 +119,7 @@ fun PlaceItemCard(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
-        color = Color.White,
+        color = ThemeColors.Surface,
         border = BorderStroke(1.dp, Color(0xFFE2E8F0)), // Thin elegant border
         shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()
@@ -133,7 +134,7 @@ fun PlaceItemCard(
             ) {
                 Text(
                     text = placeName,
-                    fontFamily = Poppins,
+                    fontFamily = AppFont,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
                     color = V0TextDark,
@@ -151,7 +152,7 @@ fun PlaceItemCard(
                 ) {
                     Text(
                         text = distanceText,
-                        fontFamily = Poppins,
+                        fontFamily = AppFont,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = V0Emerald,
@@ -164,7 +165,7 @@ fun PlaceItemCard(
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = vicinity,
-                    fontFamily = Poppins,
+                    fontFamily = AppFont,
                     fontSize = 13.sp,
                     color = V0TextGray,
                     maxLines = 1,
@@ -186,7 +187,7 @@ fun CenteredMessage(
         verticalArrangement = Arrangement.Center,
         modifier            = Modifier.padding(32.dp)
     ) {
-        Text(message, fontFamily = Poppins, fontSize = 14.sp, color = Color.Gray, textAlign = TextAlign.Center)
+        Text(message, fontFamily = AppFont, fontSize = 14.sp, color = ThemeColors.TextSecondary, textAlign = TextAlign.Center)
         if (!buttonLabel.isNullOrBlank()) {
             Spacer(modifier = Modifier.height(20.dp))
             Button(
@@ -195,7 +196,7 @@ fun CenteredMessage(
                 shape   = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth(0.6f).height(48.dp)
             ) {
-                Text(buttonLabel, fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(buttonLabel, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             }
         }
     }

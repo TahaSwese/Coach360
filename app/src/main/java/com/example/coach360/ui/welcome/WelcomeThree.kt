@@ -10,7 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.getValue
@@ -26,6 +25,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.example.coach360.R
+import com.example.coach360.language.AppTextLayout
+import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.components.*
 import com.example.coach360.utils.app.UserStore
 import kotlinx.coroutines.delay
@@ -37,7 +38,7 @@ class WelcomeThree : BaseActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            MaterialTheme {
+            AppTextLayout {
                 WelcomeThreeScreen(
                     onNext = { gender ->
                         saveAndContinue(gender)
@@ -98,7 +99,7 @@ fun WelcomeThreeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(V0Background)
             .padding(horizontal = 24.dp, vertical = 16.dp)
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -107,9 +108,9 @@ fun WelcomeThreeScreen(
 
         Text(
             text = "Step 2 of 4",
-            color = Color.Gray,
+            color = ThemeColors.TextSecondary,
             fontSize = 12.sp,
-            fontFamily = Poppins,
+            fontFamily = AppFont,
             fontWeight = FontWeight.Bold
         )
 
@@ -129,7 +130,7 @@ fun WelcomeThreeScreen(
         StaggeredEnterAnimation(visible = startAnim, index = 1) {
             Text(
                 text = "What is your gender?",
-                fontFamily = Poppins,
+                fontFamily = AppFont,
                 fontWeight = FontWeight.Bold,
                 fontSize = 24.sp,
                 textAlign = TextAlign.Center,

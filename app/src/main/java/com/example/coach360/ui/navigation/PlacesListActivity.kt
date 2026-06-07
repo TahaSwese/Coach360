@@ -18,11 +18,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.example.coach360.base.BaseActivity
+import com.example.coach360.language.AppTextLayout
+import com.example.coach360.theme.ThemeColors
+import com.example.coach360.ui.components.AppFont
 import com.example.coach360.ui.components.AppTopBar
 import com.example.coach360.ui.components.CenteredMessage
 import com.example.coach360.ui.components.PlaceItemCard
 import com.example.coach360.ui.components.plusCode
-import com.example.coach360.ui.components.Poppins
 import com.example.coach360.utils.navigation.NavigationManager
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
@@ -50,7 +52,7 @@ class PlacesListActivity : BaseActivity() {
         val iconColor     = Color(iconColorInt)
 
         setContent {
-            MaterialTheme {
+            AppTextLayout {
                 PlacesListScreen(
                     title     = categoryName,
                     iconColor = iconColor,
@@ -81,7 +83,7 @@ fun getHardcodedPlaces(categoryName: String): List<PlaceItem> {
             fullPlusCode = "8F4MV5JM+757"
         )?.let { hardcodedList.add(it) }
         plusCode(
-            name = "قاعة أبو الخيرات للألعاب الرياضية",
+            name = "قاعة أبو الخيرات الرياضية",
             vicinity = "GYM",
             fullPlusCode = "8F4MV5PM+C32"
         )?.let { hardcodedList.add(it) }
@@ -584,7 +586,7 @@ fun PlacesListScreen(
     }
 
     Scaffold(
-        containerColor = Color(0xFFF8F9FB),
+        containerColor = ThemeColors.Background,
         topBar = { AppTopBar(title = title, onBack = onBack) }
     ) { padding ->
         Box(modifier = Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -593,7 +595,7 @@ fun PlacesListScreen(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         CircularProgressIndicator(color = iconColor)
                         Spacer(modifier = Modifier.height(12.dp))
-                        Text("Finding your location…", fontFamily = Poppins, fontSize = 14.sp, color = Color.Gray)
+                        Text("Finding your location…", fontFamily = AppFont, fontSize = 14.sp, color = ThemeColors.TextSecondary)
                     }
                 }
                 is UiState.PermissionDenied -> CenteredMessage("Location permission is required.", null) {}

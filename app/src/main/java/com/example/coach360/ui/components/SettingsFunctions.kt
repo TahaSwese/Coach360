@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Context.CONNECTIVITY_SERVICE
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,11 +25,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.FormatColorText
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -41,7 +40,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +55,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.coach360.language.appstrings
+import com.example.coach360.language.LanguageManager
+import com.example.coach360.theme.ThemeColors
+import com.example.coach360.theme.ThemeColors.SettingIcons
 import com.example.coach360.theme.ThemeManager
 import com.example.coach360.utils.app.FailDialog
 
@@ -73,15 +75,20 @@ fun SettingsScreen(
     val context = LocalContext.current
     val showSignOutDialog = remember { mutableStateOf(false) }
     val showNoInternetDialog = remember { mutableStateOf(false) }
+    val showThemeDialog = remember { mutableStateOf(false) }
+    val showAppLanguageDialog = remember { mutableStateOf(false) }
     var isSigningOut by remember { mutableStateOf(false) }
-    val isDark by ThemeManager.isDarkMode.collectAsState()
-
+    val isDark = ThemeManager.isDarkMode
+    val isArabic = LanguageManager.isArabic
 
     Scaffold(
         topBar = {
-            AppTopBar(title = "Settings", onBack = onBack)
+            AppTopBar(
+                title = appstrings.settingsTitle,
+                onBack = onBack,
+            )
         },
-        containerColor = Color(0xFFF8F9FA)
+        containerColor = V0Background
     ) { padding ->
         Column(
             modifier = Modifier
@@ -89,39 +96,64 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .padding(24.dp)
         ) {
-            Text("Account", color = Color.Black, fontSize = 16.sp, fontFamily = Poppins, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 12.dp))
-            SettingsItem("Your Profile", "Edit Profile", Icons.Default.Person, onProfileClick)
+            Text(appstrings.settingAccount,
+                color = ThemeColors.TextPrimary,
+                fontSize = 16.sp,
+                fontFamily = AppFont,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(bottom = 12.dp))
+
+            SettingsItem(appstrings.yourProfile,
+                appstrings.yourProfileSub,
+                Icons.Default.Person,
+                onProfileClick)
             Spacer(modifier = Modifier.height(16.dp))
 
-            Text("General", color = Color.Black, fontSize = 16.sp, fontFamily = Poppins, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 12.dp))
-            SettingsItem("Notifications", "Reminders & Alerts", Icons.Default.Notifications, onNotificationClick)
+            Text(appstrings.settingGeneral,
+                color = ThemeColors.TextPrimary,
+                fontSize = 16.sp,
+                fontFamily = AppFont,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(bottom = 12.dp))
+
+            SettingsItem(appstrings.notification,
+                appstrings.notificationSub,
+                Icons.Default.Notifications,
+                onNotificationClick)
             Spacer(modifier = Modifier.height(10.dp))
 
-            SettingsItem("Languages", "Change App  Language", Icons.Default.FormatColorText,
-                onClick = { Toast.makeText(context, "Arabic coming soon!", Toast.LENGTH_SHORT).show() })
-
+            SettingsItem(
+                title = appstrings.languageTitle,
+                subtitle = if (isArabic) "العربية" else "English",
+                icon = Icons.Default.Translate,
+                onClick = { showAppLanguageDialog.value = true })
             Spacer(modifier = Modifier.height(10.dp))
-            SettingsItem(title = "Theme", subtitle = if (isDark) "Switch to Light Mode" else "Switch to Dark Mode", icon = if (isDark) Icons.Default.LightMode else Icons.Default.DarkMode,
-                onClick = { ThemeManager.toggleTheme(context) })
 
+            SettingsItem(
+                title = appstrings.themeTitle,
+                subtitle = if (isDark) appstrings.darkMode else appstrings.lightMode,
+                icon = if (isDark) Icons.Default.DarkMode else Icons.Default.LightMode,
+                onClick = { showThemeDialog.value = true })
             Spacer(modifier = Modifier.height(10.dp))
-            SettingsItem("About", "About The App", Icons.Default.Info,
+
+            SettingsItem(appstrings.about,
+                appstrings.aboutSub,
+                Icons.Default.Info,
                 onClick = { /*Place Your About here*/})
-
             Spacer(modifier = Modifier.height(32.dp))
 
             // SIGN OUT BUTTON
             Button(
                 onClick = { showSignOutDialog.value = true },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFEBEE)),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFCC0202)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(60.dp),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sign Out", tint = Color(0xFFD32F2F))
+                Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sign Out", tint = Color.White)
                 Spacer(modifier = Modifier.width(12.dp))
-                Text("Sign Out", color = Color(0xFFD32F2F), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = Poppins)
+                Text(appstrings.signOut, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
             }
         }
     }
@@ -130,8 +162,8 @@ fun SettingsScreen(
     if (showSignOutDialog.value) {
         AlertDialog(
             onDismissRequest = { if (!isSigningOut) showSignOutDialog.value = false },
-            title = { Text("Sign Out", fontFamily = Poppins, fontWeight = FontWeight.Bold) },
-            text = { Text("Are you sure you want to sign out?", fontFamily = Poppins) },
+            title = { Text("Sign Out", fontFamily = AppFont, fontWeight = FontWeight.Bold, color = V0TextDark) },
+            text = { Text("Are you sure you want to sign out?", fontFamily = AppFont, color = V0TextGray) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -153,19 +185,45 @@ fun SettingsScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F))
                 ) {
                     if (isSigningOut) {
-                        CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        CircularProgressIndicator(color = V0TextDark, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                     } else {
-                        Text("Yes", fontFamily = Poppins)
+                        Text("Yes", fontFamily = AppFont, color = V0TextDark)
                     }
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showSignOutDialog.value = false }, enabled = !isSigningOut) {
-                    Text("Cancel", fontFamily = Poppins)
+                    Text("Cancel", fontFamily = AppFont, color = V0TextDark)
                 }
             },
-            containerColor = Color.White,
+            containerColor = ThemeColors.Surface,
             shape = RoundedCornerShape(16.dp)
+        )
+    }
+    // LANGUAGE SELECTION DIALOG
+    if (showAppLanguageDialog.value) {
+        AppLanguageSelectorDialog(
+            currentIsArabic = isArabic,
+            onDismiss = { showAppLanguageDialog.value = false },
+            onLanguageSelected = { selectedArabic ->
+
+                if (isArabic != selectedArabic) {
+                    LanguageManager.toggleLanguage(context)
+                }
+            }
+        )
+    }
+    // THEME SELECTION DIALOG
+    if (showThemeDialog.value) {
+        ThemeSelectionDialog(
+            currentIsDark = isDark,
+            onDismiss = { showThemeDialog.value = false },
+            onThemeSelected = { selectedDark ->
+
+                if (isDark != selectedDark) {
+                    ThemeManager.toggleTheme(context)
+                }
+            }
         )
     }
     // NO INTERNET DIALOG
@@ -179,7 +237,7 @@ fun SettingsScreen(
 
 @Composable
 fun SettingsItem(title: String, subtitle: String, icon: ImageVector, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp, modifier = Modifier
+    Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = ThemeColors.Surface, shadowElevation = 2.dp, modifier = Modifier
         .fillMaxWidth()
         .height(80.dp)) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -187,14 +245,14 @@ fun SettingsItem(title: String, subtitle: String, icon: ImageVector, onClick: ()
                 .size(48.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(Color(0xFFE3F2FD))) {
-                Icon(icon, contentDescription = null, tint = Color(0xFF1976D2))
+                Icon(icon, contentDescription = null, tint = SettingIcons)
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = Poppins)
-                Text(subtitle, fontSize = 12.sp, color = Color.Gray, fontFamily = Poppins)
+                Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, color = ThemeColors.TextPrimary)
+                Text(subtitle, fontSize = 12.sp, color = ThemeColors.TextSecondary, fontFamily = AppFont, fontWeight = FontWeight.Medium)
             }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Color.Gray)
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = ThemeColors.TextPrimary)
         }
     }
 }
@@ -218,10 +276,10 @@ fun isInternetAvailable(context: Context): Boolean {
 fun ProfileSectionHeader(title: String) {
     Text(
         text = title.uppercase(),
-        color = Color(0xFF64748B), // Slate gray from the image
-        fontSize = 12.sp,
+        color = V0TextGray,
+        fontSize = 13.sp,
         fontWeight = FontWeight.Bold,
-        fontFamily = Poppins,
+        fontFamily = AppFont,
         modifier = Modifier.padding(bottom = 8.dp, start = 4.dp, top = 8.dp)
     )
 }
@@ -256,18 +314,18 @@ fun ProfileListItem(
 
         // Text Content
         Column(modifier = Modifier.weight(1f)) {
-            Text(label, fontSize = 12.sp, color = Color(0xFF64748B), fontFamily = Poppins)
+            Text(label, fontSize = 12.sp, color = V0TextGray, fontFamily = AppFont)
 
             if (isEditableText) {
                 BasicTextField(
                     value = value,
                     onValueChange = onValueChange,
-                    textStyle = TextStyle(fontFamily = Poppins, fontSize = 15.sp, color = Color(0xFF0F172A), fontWeight = FontWeight.SemiBold),
+                    textStyle = TextStyle(fontFamily = AppFont, fontSize = 15.sp, color = V0TextDark, fontWeight = FontWeight.SemiBold),
                     singleLine = true,
                     cursorBrush = SolidColor(Color(0xFF2563EB))
                 )
             } else {
-                Text(value.ifEmpty { "Select..." }, fontSize = 15.sp, fontFamily = Poppins, fontWeight = FontWeight.SemiBold, color = Color(0xFF0F172A))
+                Text(value.ifEmpty { "Select..." }, fontSize = 15.sp, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, color = V0TextDark)
             }
         }
 
@@ -288,7 +346,7 @@ fun ProfileStatCard(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(20.dp),
-        color = Color.White,
+        color = ThemeColors.Surface,
         shadowElevation = 1.dp,
         modifier = Modifier.aspectRatio(0.9f) // Makes them perfectly squarish like the image
     ) {
@@ -297,10 +355,10 @@ fun ProfileStatCard(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier.fillMaxSize()
         ) {
-            Text(label, fontSize = 12.sp, color = Color(0xFF64748B), fontFamily = Poppins)
+            Text(label, fontSize = 12.sp, color = V0TextGray, fontFamily = AppFont)
             Spacer(modifier = Modifier.height(4.dp))
-            Text(value, fontSize = 24.sp, color = Color(0xFF0F172A), fontWeight = FontWeight.ExtraBold, fontFamily = Poppins)
-            Text(unit, fontSize = 12.sp, color = unitColor, fontWeight = FontWeight.Medium, fontFamily = Poppins)
+            Text(value, fontSize = 24.sp, color = V0TextDark, fontWeight = FontWeight.ExtraBold, fontFamily = AppFont)
+            Text(unit, fontSize = 12.sp, color = unitColor, fontWeight = FontWeight.Medium, fontFamily = AppFont)
         }
     }
 }
@@ -321,7 +379,7 @@ fun NotificationOptionCard(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
-        color = Color.White,
+        color = ThemeColors.Surface,
         shadowElevation = 2.dp,
         modifier = Modifier
             .fillMaxWidth()
@@ -342,8 +400,8 @@ fun NotificationOptionCard(
             }
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, fontFamily = Poppins)
-                Text(subtitle, fontSize = 12.sp, color = Color.Gray, fontFamily = Poppins)
+                Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, fontFamily = AppFont, color = V0TextDark)
+                Text(subtitle, fontSize = 12.sp, color = ThemeColors.TextSecondary, fontFamily = AppFont)
             }
             // Status Indicator
             Box(

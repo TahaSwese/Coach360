@@ -5,7 +5,6 @@ import android.widget.Toast
 import com.example.coach360.base.BaseActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
@@ -19,6 +18,7 @@ import nl.dionsegijn.konfetti.core.Position
 import nl.dionsegijn.konfetti.core.emitter.Emitter
 import java.util.concurrent.TimeUnit
 import com.example.coach360.R
+import com.example.coach360.language.AppTextLayout
 import com.example.coach360.ui.components.WeightScreenContent
 
 class WeightActivity : BaseActivity() {
@@ -37,7 +37,7 @@ class WeightActivity : BaseActivity() {
         val factory = WeightViewModelFactory(userStore, db.dailyLogDao())
 
         setContent {
-            MaterialTheme {
+            AppTextLayout {
                 val viewModel: ViewModel = viewModel(factory = factory)
                 val weightViewModel = viewModel as WeightViewModel
 

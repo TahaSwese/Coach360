@@ -17,18 +17,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.coach360.R
 import com.example.coach360.database.AppDatabase
+import com.example.coach360.language.AppTextLayout
+import com.example.coach360.language.appstrings
+import com.example.coach360.theme.ThemeColors
+import com.example.coach360.theme.ThemeColors.TextPrimary
 import com.example.coach360.ui.about.AboutActivity
 import com.example.coach360.ui.chef.ChefActivity
 import com.example.coach360.ui.body.BodyActivity
 import com.example.coach360.ui.chat.ChatScreen
 import com.example.coach360.ui.components.*
-import com.example.coach360.ui.food.FoodSearchScreen
+import com.example.coach360.ui.food.FoodActivity
 import com.example.coach360.ui.gallery.GalleryActivity
 import com.example.coach360.ui.navigation.NavigationActivity
 import com.example.coach360.ui.reports.ReportsActivity
@@ -80,7 +86,7 @@ class MainActivity : BaseActivity() {
         @Suppress("DEPRECATION")
 
         setContent {
-            MaterialTheme {
+            AppTextLayout {
                     val userState by userStore.userFlow.collectAsState(initial = UserData())
                     val targets by remember {
                         derivedStateOf {
@@ -90,7 +96,6 @@ class MainActivity : BaseActivity() {
                         }
                     }
                     val context = LocalContext.current
-
                 val showExitDialog = remember { mutableStateOf(false) }
 
                 // Intercept the physical back button
@@ -114,7 +119,7 @@ class MainActivity : BaseActivity() {
                         onFoodClick = {
                             CoroutineScope(Dispatchers.Main).launch {
                                 delay(50)
-                                context.startActivity(Intent(context, FoodSearchScreen::class.java))
+                                context.startActivity(Intent(context, FoodActivity::class.java))
                                 (context as? android.app.Activity)?.overridePendingTransition(
                                     R.anim.fade_in,
                                     R.anim.fade_out
@@ -193,7 +198,7 @@ class MainActivity : BaseActivity() {
                                 .fillMaxWidth(0.95f)
                                 .wrapContentHeight(),
                             shape = RoundedCornerShape(20.dp),
-                            color = Color.White
+                            color = ThemeColors.Surface
                         ) {
                             Column(
                                 modifier = Modifier.padding(20.dp)
@@ -210,19 +215,19 @@ class MainActivity : BaseActivity() {
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Text(
                                         text = "Exit App",
-                                        fontFamily = Poppins,
+                                        fontFamily = AppFont,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 22.sp,
-                                        color = Color.Black
+                                        color = TextPrimary
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text(
                                     text = "Are you sure you want to leave Coach 360?",
                                     fontSize = 14.sp,
-                                    fontFamily = Poppins,
+                                    fontFamily = AppFont,
                                     fontWeight = FontWeight.Medium,
-                                    color = Color.DarkGray
+                                    color = ThemeColors.TextDarkGray
                                 )
                                 Spacer(modifier = Modifier.height(20.dp))
 
@@ -234,7 +239,7 @@ class MainActivity : BaseActivity() {
                                     TextButton(
                                         onClick = { showExitDialog.value = false }
                                     ) {
-                                        Text("Cancel", color = Color.Gray, fontFamily = Poppins, fontWeight = FontWeight.Bold)
+                                        Text("Cancel", color = TextPrimary, fontFamily = AppFont, fontWeight = FontWeight.Bold)
                                     }
                                     Spacer(modifier = Modifier.width(8.dp))
                                     TextButton(
@@ -243,7 +248,7 @@ class MainActivity : BaseActivity() {
                                             (context as? android.app.Activity)?.finishAffinity()
                                         }
                                     ) {
-                                        Text("Exit", color = Color.Red, fontFamily = Poppins, fontWeight = FontWeight.Bold)
+                                        Text("Exit", color = Color.Red, fontFamily = AppFont, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -287,7 +292,7 @@ fun MainDashboardScreen(
         (currentCalories.toFloat() / targetCalories.toFloat()) * 100f else 0f
 
     Scaffold(
-        containerColor = Color(0xFFF8F9FA),
+        containerColor = V0Background,
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             MainDashboardTopBar(
@@ -333,27 +338,29 @@ fun MainDashboardScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.padding(bottom = 8.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.Bottom) {
-                            Text(
-                                "$currentCalories",
-                                fontFamily = Poppins,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 32.sp,
-                                color = Color.Black
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                "/ $targetCalories",
-                                fontFamily = Poppins,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp,
-                                color = Color.Gray,
-                                modifier = Modifier.padding(bottom = 5.dp)
-                            )
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            Row(verticalAlignment = Alignment.Bottom) {
+                                Text(
+                                    "$currentCalories",
+                                    fontFamily = AppFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 32.sp,
+                                    color = TextPrimary
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    "/ $targetCalories",
+                                    fontFamily = AppFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 18.sp,
+                                    color = ThemeColors.TextSecondary,
+                                    modifier = Modifier.padding(bottom = 5.dp)
+                                )
+                            }
                         }
                         Text(
-                            "Kcal",
-                            fontFamily = Poppins,
+                            appstrings.mainKcal,
+                            fontFamily = AppFont,
                             fontWeight = FontWeight.Bold,
                             fontSize = 17.sp,
                             color = Color(0xFFE65100)
@@ -372,19 +379,19 @@ fun MainDashboardScreen(
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     HorizontalProgressBar(
-                        label = "Protein",
+                        label = appstrings.mainProtien,
                         value = currentProtein,
                         max = targetProtein,
                         baseColor = Color(0xFF3498DB)
                     )
                     HorizontalProgressBar(
-                        label = "Carbs",
+                        label = appstrings.mainCarbs,
                         value = currentCarbs,
                         max = targetCarbs,
                         baseColor = Color(0xFF2ECC71)
                     )
                     HorizontalProgressBar(
-                        label = "Fats",
+                        label = appstrings.mainFats,
                         value = currentFats,
                         max = targetFats,
                         baseColor = Color(0xFFFFD600)
@@ -394,7 +401,7 @@ fun MainDashboardScreen(
                 HorizontalDivider(
                     modifier = Modifier.padding(horizontal = 24.dp),
                     thickness = 2.dp,
-                    color = Color.Black.copy(alpha = 0.5f)
+                    color = TextPrimary.copy(alpha = 0.5f)
                 )
             }
 
@@ -409,8 +416,8 @@ fun MainDashboardScreen(
                     Spacer(modifier = Modifier.height(20.dp))
 
                     ActionCard(
-                        title = "Food Database",
-                        subtitle = "Track Calories • Macros",
+                        title = appstrings.mainFoodTitle,
+                        subtitle = appstrings.mainFoodSub,
                         iconRes = R.drawable.ic_food,
                         backgroundRes = R.drawable.img_food,
                         iconColor = Color(0xFFFF6D00),
@@ -418,8 +425,8 @@ fun MainDashboardScreen(
                     )
 
                     ActionCard(
-                        title = "Weight Log",
-                        subtitle = "Logs • Trends • Chart",
+                        title = appstrings.mainWeightTitle,
+                        subtitle = appstrings.mainWeightSub,
                         iconRes = R.drawable.ic_scale,
                         backgroundRes = R.drawable.img_scale,
                         iconColor = Color(0xFF00BFA5),
@@ -427,17 +434,17 @@ fun MainDashboardScreen(
                     )
 
                     ActionCard(
-                        title = "Body Exercise",
-                        subtitle = "Workouts • Full Body",
+                        title = appstrings.mainExerciseTitle,
+                        subtitle = appstrings.mainExerciseSub,
                         iconRes = R.drawable.ic_body,
                         backgroundRes = R.drawable.img_body,
-                        iconColor = Color(0xFF7E57C2),
+                        iconColor = Color(0xFFB388FF),
                         onClick = onBodyClick
                     )
 
                     ActionCard(
-                        title = "Navigation",
-                        subtitle = "Gyms • Restaurants • Stores",
+                        title = appstrings.mainNavigationTitle,
+                        subtitle = appstrings.mainNavigationSub,
                         iconRes = R.drawable.ic_map,
                         backgroundRes = R.drawable.img_map,
                         iconColor = Color(0xFF43A047),
@@ -445,8 +452,8 @@ fun MainDashboardScreen(
                     )
 
                     ActionCard(
-                        title = "My Gallery",
-                        subtitle = "Photos • Your Progress • Compare ",
+                        title = appstrings.mainGalleryTitle,
+                        subtitle = appstrings.mainGallerySub,
                         iconRes = R.drawable.ic_gallery,
                         backgroundRes = R.drawable.img_gallery,
                         iconColor = Color(0xFF2979FF),

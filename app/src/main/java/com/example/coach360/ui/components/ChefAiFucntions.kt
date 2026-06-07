@@ -87,6 +87,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.example.coach360.data.chef.ChefArchiveEntity
+import com.example.coach360.theme.ThemeColors
+import com.example.coach360.theme.ThemeColors.TextPrimary
+import com.example.coach360.theme.ThemeColors.TextSecondary
 import com.example.coach360.ui.chef.ChefAIViewModel
 import com.example.coach360.ui.chef.ChefUiState
 import com.example.coach360.ui.chef.createCountImageFile
@@ -100,7 +103,7 @@ import com.example.coach360.utils.app.SuccessDialog
 // ==========================
 @Composable
 fun ActionTile(title: String, icon: ImageVector, color: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp, modifier = modifier.height(80.dp)) {
+    Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = ThemeColors.Surface, shadowElevation = 2.dp, modifier = modifier.height(80.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier
                 .size(40.dp)
@@ -109,7 +112,7 @@ fun ActionTile(title: String, icon: ImageVector, color: Color, onClick: () -> Un
                 Icon(icon, null, tint = color)
             }
             Spacer(modifier = Modifier.width(12.dp))
-            Text(title, fontFamily = Poppins, fontWeight = FontWeight.Bold)
+            Text(title, fontFamily = AppFont, fontWeight = FontWeight.Bold, color = TextPrimary)
         }
     }
 }
@@ -166,23 +169,23 @@ fun MainChefScreen(
 
         Text(
             text = buildAnnotatedString {
-                withStyle(style = SpanStyle(color = Color.Black)) {
+                withStyle(style = SpanStyle(color = TextPrimary)) {
                     append("Take a picture of your ")
                 }
                 withStyle(style = SpanStyle(color = Color(0xFFFFA500))) {
                     append("FOOD\n")
                 }
-                withStyle(style = SpanStyle(color = Color.Black)) {
+                withStyle(style = SpanStyle(color = TextPrimary)) {
                     append(" And Get AI  ")
                 }
                 withStyle(style = SpanStyle(color = Color(0xFF00AA00))) {
                     append("RECIPES")
                 }
-                withStyle(style = SpanStyle(color = Color.Black)) {
+                withStyle(style = SpanStyle(color = TextPrimary)) {
                     append("!")
                 }
             },
-            fontFamily = Poppins,
+            fontFamily = AppFont,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             color = Color.Blue,
@@ -198,7 +201,7 @@ fun MainChefScreen(
                 .fillMaxWidth()
                 .height(260.dp)
                 .clip(RoundedCornerShape(24.dp))
-                .background(Color.White)
+                .background(ThemeColors.Surface)
                 .animateContentSize()
         ) {
             if (selectedBitmap != null) {
@@ -218,7 +221,7 @@ fun MainChefScreen(
                 }
                 Column(modifier = Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Default.CameraAlt, null, tint = primaryBlue.copy(alpha = 0.8f), modifier = Modifier.size(48.dp))
-                    Text("No Image Selected", color = Color.Black, fontFamily = Poppins)
+                    Text("No Image Selected", color = TextPrimary, fontFamily = AppFont)
                 }
             }
         }
@@ -255,19 +258,19 @@ fun MainChefScreen(
             },
             enabled = selectedBitmap != null && !isLoading,
             shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color.Black, disabledContainerColor = Color.Gray),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3F91E6), disabledContainerColor = Color(0xFF969696)),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp)
         ) {
             if (isLoading) {
-                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                CircularProgressIndicator(color = V0TextDark, modifier = Modifier.size(24.dp))
                 Spacer(modifier = Modifier.width(12.dp))
-                Text("Processing...", fontFamily = Poppins)
+                Text("Processing...", fontFamily = AppFont, color = V0TextDark)
             } else {
                 Icon(Icons.Default.AutoAwesome, null, tint = Color(0xFFFFD700))
                 Spacer(modifier = Modifier.width(10.dp))
-                Text("Identify & Get Recipes", fontFamily = Poppins, fontWeight = FontWeight.Bold)
+                Text("Analyze Food", fontFamily = AppFont, fontWeight = FontWeight.Bold, color = TextPrimary)
             }
         }
 
@@ -291,7 +294,7 @@ fun MainChefScreen(
                     Card(
                         shape = RoundedCornerShape(24.dp),
                         elevation = CardDefaults.cardElevation(8.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column {
@@ -301,10 +304,7 @@ fun MainChefScreen(
                                     .fillMaxWidth()
                                     .height(74.dp)
                                     .background(
-                                        Brush.horizontalGradient(
-                                            colors = listOf(Color(0xFFFF9800), Color(0xFFFFC107))
-                                        )
-                                    ),
+                                        Brush.horizontalGradient(colors = listOf(Color(0xFFFF9800), Color(0xFFFFC107)))),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Row(
@@ -316,10 +316,10 @@ fun MainChefScreen(
                                     // 1. TEXT (Using weight(1f) stops it from crushing the buttons!)
                                     Text(
                                         text = "AI Analysis",
-                                        fontFamily = Poppins,
+                                        fontFamily = AppFont,
                                         fontSize = 19.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color.White,
+                                        color = ThemeColors.Surface,
                                         maxLines = 1,
                                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
@@ -361,7 +361,7 @@ fun MainChefScreen(
                                         Icon(
                                             imageVector = Icons.Default.Close,
                                             contentDescription = "Clear",
-                                            tint = Color.White,
+                                            tint = ThemeColors.Surface,
                                             modifier = Modifier.size(16.dp)
                                         )
                                     }
@@ -380,7 +380,7 @@ fun MainChefScreen(
                                     fontFamily = if (isArabic) Tajawal else Poppins,
                                     fontWeight = if (isArabic) FontWeight.Bold else FontWeight.Bold,
                                     fontSize = 14.sp,
-                                    color = Color(0xFF37474F),
+                                    color = TextPrimary,
                                     lineHeight = 26.sp,
                                     textAlign = if (isArabic) TextAlign.Right else TextAlign.Left,
                                     style = LocalTextStyle.current.copy(
@@ -414,7 +414,7 @@ fun MainChefScreen(
         FailDialog(message = failMessage.value!!) { failMessage.value = null }
     }
     if (showLangDialog.value) {
-        LanguageSelectionDialog(
+        AiLanguageSelectionDialog(
             onDismiss = { showLangDialog.value = false },
             onLanguageSelected = { lang ->
                 showLangDialog.value = false
@@ -430,9 +430,9 @@ fun SavedRecipesScreen(viewModel: ChefAIViewModel) {
     if (savedList.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Default.BookmarkBorder, null, tint = Color.Gray, modifier = Modifier.size(60.dp))
+                Icon(Icons.Default.BookmarkBorder, null, tint = TextSecondary, modifier = Modifier.size(60.dp))
                 Spacer(modifier = Modifier.height(16.dp))
-                Text("No Saved Recipes", fontFamily = Poppins, color = Color.Gray)
+                Text("No Saved Recipes", fontFamily = AppFont, color = TextSecondary)
             }
         }
     } else {
@@ -490,7 +490,7 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
     }
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface),
         elevation = CardDefaults.cardElevation(2.dp),
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier.clickable { isExpanded = !isExpanded }
@@ -509,14 +509,14 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
                             fontFamily = Tajawal, // Enforced Arabic Font
                             fontSize = 17.sp,
                             lineHeight = 22.sp,
-                            color = Color.Black
+                            color = TextPrimary
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = item.dateSaved,
                             fontSize = 12.sp,
-                            color = Color.Gray,
-                            fontFamily = Poppins
+                            color = TextSecondary,
+                            fontFamily = AppFont
                         )
                     }
 
@@ -541,6 +541,7 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
                         text = cleanText,
                         fontFamily = Tajawal,
                         fontWeight = FontWeight.Bold,
+                        color = TextPrimary,
                         fontSize = 14.sp,
                         lineHeight = 24.sp,
                         textAlign = TextAlign.Right,
@@ -564,8 +565,8 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
             if (showDeleteDialog) {
                 AlertDialog(
                     onDismissRequest = { showDeleteDialog = false },
-                    title = { Text(text = "Delete Recipe", fontFamily = Poppins, fontWeight = FontWeight.Bold) },
-                    text = { Text("Are you sure you want to delete this recipe?", fontFamily = Poppins, fontWeight = FontWeight.Black) },
+                    title = { Text(text = "Delete Recipe", fontFamily = AppFont, fontWeight = FontWeight.Bold, color = TextPrimary) },
+                    text = { Text("Are you sure you want to delete this recipe?", fontFamily = AppFont, fontWeight = FontWeight.Bold, color = TextSecondary) },
                     confirmButton = {
                         TextButton(
                             onClick = {
@@ -573,15 +574,15 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
                                 showDeleteDialog = false
                             }
                         ) {
-                            Text("Delete", color = Color.Red, fontFamily = Poppins, fontWeight = FontWeight.Bold)
+                            Text("Delete", color = Color.Red, fontFamily = AppFont, fontWeight = FontWeight.Bold)
                         }
                     },
                     dismissButton = {
                         TextButton(onClick = { showDeleteDialog = false }) {
-                            Text("Cancle", fontFamily = Poppins)
+                            Text("Cancle", fontFamily = AppFont, color = TextSecondary)
                         }
                     },
-                    containerColor = Color.White,
+                    containerColor = ThemeColors.Surface,
                     shape = RoundedCornerShape(16.dp)
                 )
             }

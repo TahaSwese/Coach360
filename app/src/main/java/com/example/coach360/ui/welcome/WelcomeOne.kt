@@ -11,7 +11,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,6 +28,8 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.example.coach360.R
+import com.example.coach360.language.AppTextLayout
+import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.auth.AuthActivity
 import com.example.coach360.ui.components.*
 import com.example.coach360.utils.app.UserStore
@@ -40,7 +41,7 @@ class WelcomeOne : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
+            AppTextLayout {
                 WelcomeOneContent()
             }
         }
@@ -55,7 +56,7 @@ class WelcomeOne : BaseActivity() {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.White)
+                .background(V0Background)
                 .padding(top = 60.dp, bottom = 24.dp, start = 24.dp, end = 24.dp)
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -72,10 +73,10 @@ class WelcomeOne : BaseActivity() {
 
             Text(
                 text = "Welcome To\nCoach 360",
-                fontFamily = Poppins,
+                fontFamily = AppFont,
                 fontWeight = FontWeight.Bold,
                 fontSize = 35.sp,
-                color = Color(0xFF1F40BA),
+                color = Color(0xFF0091EA),
                 textAlign = TextAlign.Center,
                 lineHeight = 45.sp,
                 letterSpacing = 0.08.em,
@@ -86,24 +87,24 @@ class WelcomeOne : BaseActivity() {
             Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = buildAnnotatedString {
-                    withStyle(style = SpanStyle(color = Color.Black)) {
+                    withStyle(style = SpanStyle(color = ThemeColors.TextPrimary)) {
                         append("Track Your ")
                     }
                     withStyle(style = SpanStyle(color = Color(0xFFFFA500))) {
                         append("Nutrition")
                     }
-                    withStyle(style = SpanStyle(color = Color.Black)) {
+                    withStyle(style = SpanStyle(color = ThemeColors.TextPrimary)) {
                         append(" Transform Your ")
                     }
                     withStyle(style = SpanStyle(color = Color(0xFF00AA00))) {
                         append("Health")
                     }
-                    withStyle(style = SpanStyle(color = Color.Black)) {
+                    withStyle(style = SpanStyle(color = ThemeColors.TextPrimary)) {
                         append(".")
                     }
                 },
 
-                fontFamily = Poppins,
+                fontFamily = AppFont,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
                 textAlign = TextAlign.Center,
@@ -117,10 +118,10 @@ class WelcomeOne : BaseActivity() {
 
             Text(
                 text = "Stay healthy by tracking your calories.",
-                fontFamily = Poppins,
+                fontFamily = AppFont,
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
-                color = Color(0xFF7E7C7C),
+                color = V0TextGray,
                 textAlign = TextAlign.Center,
                 letterSpacing = 0.12.em,
                 modifier = Modifier.fillMaxWidth()

@@ -85,6 +85,9 @@ import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
 import androidx.core.content.edit
+import com.example.coach360.theme.ThemeColors
+import com.example.coach360.theme.ThemeColors.Border
+import com.example.coach360.theme.ThemeColors.TextDarkGray
 import com.example.coach360.utils.app.FailDialog
 
 enum class AuthMode { LOGIN, SIGNUP, FORGOT_PASSWORD }
@@ -104,8 +107,7 @@ fun PrimaryButton(
         enabled = isEnabled,
         colors = ButtonDefaults.buttonColors(
             containerColor = BluePrimary,
-            contentColor = Color.White,
-            disabledContainerColor = Color.Gray
+            disabledContainerColor = Color(0x3FD1D1D1)
         ),
         shape = RoundedCornerShape(12.dp),
         modifier = modifier
@@ -114,9 +116,10 @@ fun PrimaryButton(
     ) {
         Text(
             text = text,
-            fontFamily = Poppins,
+            fontFamily = AppFont,
             fontWeight = FontWeight.Bold,
-            fontSize = 18.sp
+            fontSize = 18.sp,
+            color = V0TextDark
         )
     }
 }
@@ -129,8 +132,8 @@ fun SecondaryButton(
     OutlinedButton(
         onClick = onClick,
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = Color.White,
-            contentColor = TextDark
+            containerColor = ThemeColors.Surface,
+            contentColor = V0TextDark
         ),
         border = BorderStroke(0.dp, Color.Transparent),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
@@ -141,7 +144,7 @@ fun SecondaryButton(
     ) {
         Text(
             text = text,
-            fontFamily = Poppins,
+            fontFamily = AppFont,
             fontWeight = FontWeight.Bold,
             fontSize = 18.sp
         )
@@ -160,7 +163,7 @@ fun SelectorField(
             .fillMaxWidth()
             .height(56.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(LightGrayBg)
+            .background(V0Surface)
             .clickable { onClick() }
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.CenterStart
@@ -168,9 +171,9 @@ fun SelectorField(
         Text(
             text = if (text.isEmpty() || text == label) label else text,
             style = TextStyle(
-                fontFamily = Poppins,
+                fontFamily = AppFont,
                 fontSize = 16.sp,
-                color = if (text.isEmpty() || text == label) Color.Gray else TextDark,
+                color = if (text.isEmpty() || text == label) ThemeColors.TextSecondary else V0TextDark,
                 textAlign = textAlign,
                 fontWeight = if (text.isEmpty() || text == label) FontWeight.Normal else FontWeight.Bold
             )
@@ -188,7 +191,7 @@ fun SelectionCard(
     val borderColor = if (isSelected) BluePrimary else Color.Transparent
 
     Surface(
-        color = LightGrayBg,
+        color = V0Surface,
         shape = RoundedCornerShape(12.dp),
         border = BorderStroke(2.dp, borderColor),
         modifier = Modifier
@@ -214,10 +217,10 @@ fun SelectionCard(
                 Spacer(modifier = Modifier.width(16.dp))
                 Text(
                     text = title,
-                    fontFamily = Poppins,
+                    fontFamily = AppFont,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
-                    color = colorOverride ?: TextDark
+                    color = colorOverride ?: V0TextDark
                 )
             }
             RadioButton(
@@ -259,48 +262,54 @@ fun RoleSetupScreen(onSetupComplete: (String, String) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(V0Background)
             .padding(24.dp)
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(modifier = Modifier.height(32.dp))
 
-        Text("Complete Your Profile", fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = Color(0xFF00BFA5))
+        Text("Complete Your Profile", fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = Color(0xFF00BFA5))
         Spacer(modifier = Modifier.height(8.dp))
-        Text("How will you be using the app?", fontFamily = Poppins, color = Color.Gray, fontSize = 14.sp)
+        Text("How will you be using the app?", fontFamily = AppFont, color = ThemeColors.TextSecondary, fontSize = 14.sp)
 
         Spacer(modifier = Modifier.height(32.dp))
 
         // Role Selection
         SelectionCard(
             title = "Standard User",
-            icon = painterResource(id = R.drawable.user),
+            icon = painterResource(id = R.drawable.ic_user),
             isSelected = role == "user",
             onSelect = { role = "user" }
         )
         Spacer(modifier = Modifier.height(16.dp))
         SelectionCard(
             title = "Private Coach",
-            icon = painterResource(id = R.drawable.coach),
+            icon = painterResource(id = R.drawable.ic_coach),
             isSelected = role == "coach",
             onSelect = { role = "coach" }
         )
 
         Spacer(modifier = Modifier.height(24.dp))
-        HorizontalDivider(color = Color(0xFFF3F4F6))
+        HorizontalDivider(color = TextDarkGray)
         Spacer(modifier = Modifier.height(24.dp))
 
         // Username Field (Required for everyone!)
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
-            label = { Text("Choose a Username", fontFamily = Poppins) },
+            label = { Text("Choose a Username", fontFamily = AppFont) },
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = Color(0xFF00BFA5),
-                focusedLabelColor = Color(0xFF00BFA5)
+                focusedLabelColor = Color(0xFF00BFA5),
+                focusedContainerColor = V0Surface,
+                focusedTextColor = V0TextDark,
+                unfocusedBorderColor = V0TextDark,
+                unfocusedLabelColor = V0TextDark,
+                unfocusedContainerColor = V0Surface,
+                unfocusedTextColor = V0TextDark
             ),
             singleLine = true
         )
@@ -313,23 +322,58 @@ fun RoleSetupScreen(onSetupComplete: (String, String) -> Unit) {
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Spacer(modifier = Modifier.height(16.dp))
-                OutlinedTextField(value = specialty, onValueChange = { specialty = it }, label = { Text("Specialty", fontFamily = Poppins) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), singleLine = true)
+                OutlinedTextField(value = specialty
+                    , onValueChange = { specialty = it },
+                    label = { Text("Specialty", fontFamily = AppFont) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Color(0xFF00BFA5),
+                        focusedLabelColor = Color(0xFF00BFA5),
+                        focusedContainerColor = V0Surface,
+                        focusedTextColor = V0TextDark,
+                        unfocusedBorderColor = V0TextDark,
+                        unfocusedLabelColor = V0TextDark,
+                        unfocusedContainerColor = V0Surface,
+                        unfocusedTextColor = V0TextDark
+                    ),
+                    singleLine = true)
 
                 Spacer(modifier = Modifier.height(16.dp))
-                OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("Phone Number", fontFamily = Poppins) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), singleLine = true)
+                OutlinedTextField(value = phone,
+                    onValueChange = { phone = it },
+                    label = { Text("Phone Number", fontFamily = AppFont) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Color(0xFF00BFA5),
+                        focusedLabelColor = Color(0xFF00BFA5),
+                        focusedContainerColor = V0Surface,
+                        focusedTextColor = V0TextDark,
+                        unfocusedBorderColor = V0TextDark,
+                        unfocusedLabelColor = V0TextDark,
+                        unfocusedContainerColor = V0Surface,
+                        unfocusedTextColor = V0TextDark
+                    ),
+                    singleLine = true)
 
                 Spacer(modifier = Modifier.height(16.dp))
                 Box(modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
                         value = if (experience.isNotEmpty()) "$experience Years" else "",
                         onValueChange = { },
-                        label = { Text("Years of Experience", fontFamily = Poppins) },
+                        label = { Text("Years of Experience", fontFamily = AppFont) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         readOnly = true, // Stops the keyboard from opening
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = Color(0xFF00BFA5),
-                            focusedLabelColor = Color(0xFF00BFA5)
+                            focusedLabelColor = Color(0xFF00BFA5),
+                            focusedContainerColor = V0Surface,
+                            unfocusedBorderColor = V0TextDark,
+                            unfocusedLabelColor = V0TextDark,
+                            unfocusedContainerColor = V0Surface,
+                            unfocusedTextColor = V0TextDark
                         ),
                         singleLine = true
                     )
@@ -342,7 +386,24 @@ fun RoleSetupScreen(onSetupComplete: (String, String) -> Unit) {
                     )
                 }
                 Spacer(modifier = Modifier.height(16.dp))
-                OutlinedTextField(value = bio, onValueChange = { bio = it }, label = { Text("Bio / About you (Optional)", fontFamily = Poppins) }, modifier = Modifier.fillMaxWidth().height(100.dp), shape = RoundedCornerShape(12.dp), maxLines = 4)
+                OutlinedTextField(
+                    value = bio,
+                    onValueChange = { bio = it },
+                    label = { Text("Bio / About you (Optional)",
+                        fontFamily = AppFont) },
+                    modifier = Modifier.fillMaxWidth().height(100.dp),
+                    shape = RoundedCornerShape(12.dp), maxLines = 4,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Color(0xFF00BFA5),
+                        focusedLabelColor = Color(0xFF00BFA5),
+                        focusedContainerColor = V0Surface,
+                        focusedTextColor = V0TextDark,
+                        unfocusedBorderColor = V0TextDark,
+                        unfocusedLabelColor = V0TextDark,
+                        unfocusedContainerColor = V0Surface,
+                        unfocusedTextColor = V0TextDark
+                    ),
+                )
             }
         }
 
@@ -356,7 +417,7 @@ fun RoleSetupScreen(onSetupComplete: (String, String) -> Unit) {
             Button(
                 onClick = {
                     viewModel.saveUserProfile(
-                        name = name.trim(), // Passes whatever they typed!
+                        name = name.trim(),
                         role = role,
                         specialty = if (role == "coach") specialty.trim() else "",
                         email = email,
@@ -369,9 +430,18 @@ fun RoleSetupScreen(onSetupComplete: (String, String) -> Unit) {
                 enabled = isValid,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00BFA5))
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = BluePrimary,
+                    disabledContainerColor = Color(0x3FD1D1D1)
+                )
             ) {
-                Text(if (role == "user") "Continue" else "Save & Continue", fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = Poppins, color = Color.White)
+                Text(
+                    if (role == "user") "Continue" else "Save & Continue",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = AppFont,
+                    color = V0TextDark
+                )
             }
         }
         Spacer(modifier = Modifier.height(24.dp))
@@ -420,7 +490,7 @@ fun AuthScreen(
     // Theme Colors (Matching the Image)
     val primaryGreen = Color(0xFF0091EA)
     val darkGreen = Color(0xFF00B8D4)
-    val fieldBg = Color(0xFFF4F4F5)
+    Color(0xFFF4F4F5)
 
     // --- GOOGLE SIGN IN LAUNCHER ---
     val googleSignInLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -476,7 +546,7 @@ fun AuthScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(V0Background)
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -518,9 +588,9 @@ fun AuthScreen(
 
             if (mode == AuthMode.FORGOT_PASSWORD) {
                 Row(modifier = Modifier.fillMaxWidth().clickable { mode = AuthMode.LOGIN }.padding(bottom = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = Color.Gray, modifier = Modifier.size(20.dp))
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = ThemeColors.TextSecondary, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Back to Sign In", color = Color.Black, fontSize = 14.sp, fontFamily = Poppins)
+                    Text("Back to Sign In", color = ThemeColors.TextPrimary, fontSize = 14.sp, fontFamily = AppFont)
                 }
                 Icon(Icons.Outlined.LockReset, null, tint = primaryGreen, modifier = Modifier.size(64.dp).background(primaryGreen.copy(alpha = 0.1f), CircleShape).padding(16.dp))
                 Spacer(Modifier.height(16.dp))
@@ -532,7 +602,7 @@ fun AuthScreen(
                     AuthMode.SIGNUP -> "Create Account"
                     AuthMode.FORGOT_PASSWORD -> "Forgot Password?"
                 },
-                fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.Black, fontFamily = Poppins
+                fontSize = 24.sp, fontWeight = FontWeight.Bold, color = ThemeColors.TextPrimary, fontFamily = AppFont
             )
 
             // Only show the subtitle and its spacing if NOT in Login mode
@@ -544,7 +614,7 @@ fun AuthScreen(
                         AuthMode.FORGOT_PASSWORD -> "Enter your email address and we'll send you a link to reset your password."
                         else -> ""
                     },
-                    fontSize = 14.sp, color = Color.Gray, textAlign = TextAlign.Center, fontFamily = Poppins
+                    fontSize = 14.sp, color = ThemeColors.TextSecondary, textAlign = TextAlign.Center, fontFamily = AppFont
                 )
             }
 
@@ -556,7 +626,7 @@ fun AuthScreen(
                     onClick = { launchGoogleSignIn() },
                     modifier = Modifier.fillMaxWidth().height(54.dp),
                     shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, Color(0xFFE5E7EB))
+                    border = BorderStroke(1.dp, Border)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Image(
@@ -565,15 +635,15 @@ fun AuthScreen(
                             modifier = Modifier.size(24.dp)
                         )
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text("Continue with Google", color = Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = Poppins)
+                        Text("Continue with Google", color = ThemeColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
                     }
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    HorizontalDivider(modifier = Modifier.weight(1f), color = Color(0xFF2A2A2A))
-                    Text(" or ", color = Color.Gray, modifier = Modifier.padding(horizontal = 16.dp), fontSize = 14.sp)
-                    HorizontalDivider(modifier = Modifier.weight(1f), color = Color(0xFF2A2A2A))
+                    HorizontalDivider(modifier = Modifier.weight(1f), color = TextDarkGray)
+                    Text(" OR ", color = ThemeColors.TextSecondary, modifier = Modifier.padding(horizontal = 16.dp), fontSize = 14.sp)
+                    HorizontalDivider(modifier = Modifier.weight(1f), color = TextDarkGray)
                 }
                 Spacer(modifier = Modifier.height(24.dp))
             }
@@ -584,7 +654,7 @@ fun AuthScreen(
                 value = email,
                 onValueChange = { email = it; emailError = false },
                 icon = Icons.Outlined.Email,
-                bgColor = fieldBg,
+                bgColor = V0Surface,
                 keyboardType = KeyboardType.Email,
                 isError = emailError
             )
@@ -596,7 +666,7 @@ fun AuthScreen(
                     value = password,
                     onValueChange = { password = it; passwordError = false },
                     icon = Icons.Outlined.Lock,
-                    bgColor = fieldBg,
+                    bgColor = V0Surface,
                     keyboardType = KeyboardType.Password,
                     isPassword = true,
                     passwordVisible = passwordVisible,
@@ -616,9 +686,9 @@ fun AuthScreen(
                             onCheckedChange = { rememberMe = it },
                             colors = CheckboxDefaults.colors(checkedColor = primaryGreen)
                         )
-                        Text("Remember Me", color = Color.Gray, fontSize = 13.sp, fontFamily = Poppins)
+                        Text("Remember Me", color = ThemeColors.TextSecondary, fontSize = 13.sp, fontFamily = AppFont)
                     }
-                    Text("Forgot Password?", color = primaryGreen, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = Poppins, modifier = Modifier.clickable { mode = AuthMode.FORGOT_PASSWORD; emailError = false; passwordError = false })
+                    Text("Forgot Password?", color = primaryGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, modifier = Modifier.clickable { mode = AuthMode.FORGOT_PASSWORD; emailError = false; passwordError = false })
                 }
                 Spacer(modifier = Modifier.height(16.dp))
             }
@@ -661,7 +731,7 @@ fun AuthScreen(
                             AuthMode.SIGNUP -> "Create Account"
                             AuthMode.FORGOT_PASSWORD -> "Send Reset Link"
                         },
-                        fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = Poppins, color = Color.White
+                        fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, color = Color.White
                     )
                 }
             }
@@ -672,11 +742,11 @@ fun AuthScreen(
             Row(modifier = Modifier.fillMaxWidth().padding(bottom = 32.dp), horizontalArrangement = Arrangement.Center) {
                 Text(
                     text = if (mode == AuthMode.SIGNUP) "Already have an account? " else if (mode == AuthMode.LOGIN) "Don't have an account? " else "Remember your password? ",
-                    color = Color.Gray, fontSize = 14.sp, fontFamily = Poppins
+                    color = ThemeColors.TextSecondary, fontSize = 14.sp, fontFamily = AppFont
                 )
                 Text(
                     text = if (mode == AuthMode.SIGNUP || mode == AuthMode.FORGOT_PASSWORD) "Sign In" else "Sign Up",
-                    color = primaryGreen, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = Poppins,
+                    color = primaryGreen, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont,
                     modifier = Modifier.clickable {
                         mode = if (mode == AuthMode.SIGNUP || mode == AuthMode.FORGOT_PASSWORD) AuthMode.LOGIN else AuthMode.SIGNUP
                         emailError = false
@@ -720,17 +790,17 @@ fun ModernAuthField(
         contentAlignment = Alignment.CenterStart
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, tint = if (isError) Color(0xFFEF5350) else Color.Gray, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = null, tint = if (isError) Color(0xFFEF5350) else ThemeColors.TextSecondary, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(12.dp))
 
             Box(modifier = Modifier.weight(1f)) {
                 if (value.isEmpty()) {
-                    Text(label, color = if (isError) Color(0xFFEF5350).copy(alpha = 0.7f) else Color.Gray, fontSize = 15.sp, fontFamily = Poppins)
+                    Text(label, color = if (isError) Color(0xFFEF5350).copy(alpha = 0.7f) else ThemeColors.TextSecondary, fontSize = 15.sp, fontFamily = AppFont)
                 }
                 BasicTextField(
                     value = value,
                     onValueChange = onValueChange,
-                    textStyle = TextStyle(color = Color.Black, fontSize = 15.sp, fontFamily = Poppins),
+                    textStyle = TextStyle(color = ThemeColors.TextPrimary, fontSize = 15.sp, fontFamily = AppFont),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
                     visualTransformation = if (isPassword && !passwordVisible) PasswordVisualTransformation() else VisualTransformation.None,
@@ -743,7 +813,7 @@ fun ModernAuthField(
                     Icon(
                         imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                         contentDescription = "Toggle Password",
-                        tint = if (isError) Color(0xFFEF5350) else Color.Gray
+                        tint = if (isError) Color(0xFFEF5350) else ThemeColors.TextSecondary
                     )
                 }
             }

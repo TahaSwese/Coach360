@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import com.example.coach360.R
-import com.example.coach360.ui.components.Poppins
 import com.example.coach360.utils.app.UserStore
 import com.example.coach360.notifications.NotificationScheduler
 import kotlinx.coroutines.flow.first
@@ -38,8 +37,13 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.material.icons.filled.CheckCircle
+import com.example.coach360.theme.ThemeColors
+import com.example.coach360.theme.ThemeColors.TextPrimary
+import com.example.coach360.ui.components.AppFont
 import com.example.coach360.ui.components.AppTopBar
 import com.example.coach360.ui.components.NotificationOptionCard
+import com.example.coach360.ui.components.V0TextDark
+import com.example.coach360.ui.components.V0TextGray
 import kotlinx.coroutines.delay
 
 class NotificationsActivity : BaseActivity() {
@@ -124,7 +128,7 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
         topBar = {
             AppTopBar(title = "Notifications", onBack = onBack)
         },
-        containerColor = Color(0xFFF8F9FB)
+        containerColor = ThemeColors.Background
     ) { padding ->
         Column(
             modifier = Modifier
@@ -132,7 +136,7 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
                 .padding(20.dp)
         ) {
 
-            Text("General", fontSize = 14.sp, color = Color.Gray, fontFamily = Poppins, fontWeight = FontWeight.Bold)
+            Text("General", fontSize = 14.sp, color = ThemeColors.TextSecondary, fontFamily = AppFont, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(10.dp))
 
             // 1. FOOD CARD
@@ -146,7 +150,7 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
             )
 
             Spacer(modifier = Modifier.height(24.dp))
-            Text("Tracking", fontSize = 14.sp, color = Color.Gray, fontFamily = Poppins, fontWeight = FontWeight.Bold)
+            Text("Tracking", fontSize = 14.sp, color = ThemeColors.TextSecondary, fontFamily = AppFont, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(10.dp))
 
             // 2. WEIGHT CARD
@@ -166,7 +170,7 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
             // ============================================
             HorizontalDivider()
             Spacer(modifier = Modifier.height(20.dp))
-            Text("Testing Zone", fontSize = 12.sp, color = Color.Red, fontFamily = Poppins, fontWeight = FontWeight.Bold)
+            Text("Testing Zone", fontSize = 12.sp, color = Color.Red, fontFamily = AppFont, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(10.dp))
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -204,20 +208,20 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
     // 1. FOOD TOGGLE DIALOG
     if (showFoodDialog.value) {
         Dialog(onDismissRequest = { showFoodDialog.value = false }) {
-            Surface(shape = RoundedCornerShape(16.dp), color = Color.White) {
+            Surface(shape = RoundedCornerShape(16.dp), color = ThemeColors.Surface) {
                 Column(Modifier.padding(24.dp)) {
-                    Text("App Notifications", fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = Poppins)
+                    Text("App Notifications", fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, color = V0TextDark)
                     Spacer(Modifier.height(20.dp))
                     Text(
                         "Making the app remind you to resume your food intake.",
                         fontSize = 14.sp,
-                        fontFamily = Poppins,
-                        color = Color.Gray
+                        fontFamily = AppFont,
+                        color = ThemeColors.TextSecondary
                     )
                     Spacer(Modifier.height(20.dp))
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Enable", modifier = Modifier.weight(1f), fontFamily = Poppins)
+                        Text("Enable", modifier = Modifier.weight(1f), fontFamily = AppFont, color = V0TextDark)
                         Switch(
                             checked = foodNotifEnabled,
                             onCheckedChange = { isChecked ->
@@ -229,7 +233,7 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
                     }
                     Spacer(Modifier.height(10.dp))
                     TextButton(onClick = { showFoodDialog.value = false }, modifier = Modifier.align(Alignment.End)) {
-                        Text("Close", color = Color.Black)
+                        Text("Close", color = TextPrimary)
                     }
                 }
             }
@@ -245,20 +249,26 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
         var savedDaysValue by remember { mutableIntStateOf(0) }
 
         Dialog(onDismissRequest = { showWeightDialog.value = false }) {
-            Surface(shape = RoundedCornerShape(16.dp), color = Color.White) {
+            Surface(shape = RoundedCornerShape(16.dp), color = ThemeColors.Surface) {
                 Column(Modifier.padding(24.dp)) {
-                    Text("Weight Reminders", fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = Poppins)
+                    Text("Weight Reminders", fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, color = V0TextDark)
                     Spacer(Modifier.height(20.dp))
-                    Text("Remind you to weight yourself, Choose after how many days you want to be reminded", fontSize = 14.sp, fontFamily = Poppins, color = Color.Gray)
+                    Text("Remind you to weight yourself, Choose after how many days you want to be reminded", fontSize = 14.sp, fontFamily = AppFont, color = ThemeColors.TextSecondary)
                     Spacer(Modifier.height(16.dp))
 
                     // INPUT FIELD
                     OutlinedTextField(
                         value = tempDays,
                         onValueChange = { if (it.all { c -> c.isDigit() }) tempDays = it },
-                        label = { Text("Days") },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Days", color = V0TextGray) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth()
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = TextPrimary,
+                            unfocusedTextColor = TextPrimary,
+                            focusedBorderColor = Color(0xFF1976D2),
+                            unfocusedBorderColor = Color.LightGray
+                        ),
                     )
 
                     Spacer(Modifier.height(12.dp))
@@ -307,7 +317,7 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
                                 color = Color(0xFF2E7D32),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
-                                fontFamily = Poppins
+                                fontFamily = AppFont
                             )
                         }
                     }
@@ -317,7 +327,7 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
                     Spacer(Modifier.height(20.dp))
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Enable", modifier = Modifier.weight(1f), fontFamily = Poppins, fontWeight = FontWeight.Bold)
+                        Text("Enable", modifier = Modifier.weight(1f), fontFamily = AppFont, fontWeight = FontWeight.Bold, color = V0TextDark)
                         Switch(
                             checked = weightNotifEnabled,
                             onCheckedChange = { isChecked ->
@@ -329,7 +339,7 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
                     }
                     Spacer(Modifier.height(10.dp))
                     TextButton(onClick = { showWeightDialog.value = false }, modifier = Modifier.align(Alignment.End)) {
-                        Text("Close", color = Color.Black)
+                        Text("Close", color = TextPrimary)
                     }
                 }
             }

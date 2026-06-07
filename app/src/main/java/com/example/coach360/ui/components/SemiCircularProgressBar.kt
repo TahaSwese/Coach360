@@ -30,13 +30,13 @@ fun SemiCircularProgressBar(
 ) {
     // STATE: "isReady" acts as a gate.
     // We keep it false initially so the View renders simply (static gray arc).
-    var isReady by remember { mutableStateOf(false) }
+    val isReady = remember { mutableStateOf(false) }
 
     // OPTIMIZATION 1: Animation Control
     // We only trigger the float animation logic once 'isReady' is true.
     // This stops the internal animators from stealing CPU cycles during the Activity Entry.
     val currentPercentage by animateFloatAsState(
-        targetValue = if (isReady) percentage else 0f,
+        targetValue = if (isReady.value) percentage else 0f,
         animationSpec = tween(
             durationMillis = 1000,
             // We removed delayMillis here because we handle the master delay below
@@ -49,7 +49,7 @@ fun SemiCircularProgressBar(
     // Infinite animations are heavy. We only start the engine when 'isReady' is true.
     val infiniteTransition = rememberInfiniteTransition(label = "waterFlow")
 
-    val offsetProgress by if (isReady) {
+    val offsetProgress by if (isReady.value) {
         infiniteTransition.animateFloat(
             initialValue = 0f,
             targetValue = 1f,
@@ -69,7 +69,7 @@ fun SemiCircularProgressBar(
     // This ensures the screen transition finishes COMPLETELY before we start drawing heavy gradients.
     LaunchedEffect(Unit) {
         delay(300)
-        isReady = true
+        isReady.value = true
     }
 
     // Calculate dynamic canvas height to prevent clipping

@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.coach360.data.body.WorkoutSession
+import com.example.coach360.theme.ThemeColors
 import com.example.coach360.utils.api.WorkoutAiService
 import com.example.coach360.utils.app.FailDialog
 import com.example.coach360.utils.app.SuccessDialog
@@ -99,13 +100,16 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                 title = { },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = V0TextDark)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFF8F9FB))
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                    scrolledContainerColor = Color.Transparent
+                )
             )
         },
-        containerColor = Color(0xFFF8F9FB)
+        containerColor = V0Background
     ) { padding ->
         Box(
             modifier = Modifier
@@ -140,8 +144,8 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                         text = "AI Workout Planner",
                         fontSize = 26.sp,
                         fontWeight = FontWeight.Bold,
-                        fontFamily = Poppins,
-                        color = Color(0xFF111827)
+                        fontFamily = AppFont,
+                        color = V0TextDark
                     )
 
                     Spacer(Modifier.height(24.dp))
@@ -150,18 +154,22 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
-                        border = BorderStroke(1.dp, Color(0xFFE5E7EB)),
+                        colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface),
+                        border = BorderStroke(1.dp, ThemeColors.Border),
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                     ) {
                         Column(modifier = Modifier.padding(20.dp)) {
+                            // Smart Variables for Premium Dark/Light mode switching
+                            val isDark = ThemeColors.isDark
+                            val brandBlue = Color(0xFF1976D2)
+                            val selectedBgColor = if (isDark) brandBlue.copy(alpha = 0.15f) else Color(0xFFEBF3FC)
 
                             // 1. Days Count Selection
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     Icons.Default.DateRange,
                                     contentDescription = null,
-                                    tint = Color(0xFF1976D2),
+                                    tint = brandBlue,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(Modifier.width(8.dp))
@@ -169,8 +177,8 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                                     "Training Days per Week",
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
-                                    fontFamily = Poppins,
-                                    color = Color(0xFF111827)
+                                    fontFamily = AppFont,
+                                    color = ThemeColors.TextPrimary // Smart Black/White
                                 )
                             }
                             Spacer(Modifier.height(16.dp))
@@ -185,12 +193,10 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                                         modifier = Modifier
                                             .weight(1f)
                                             .clip(RoundedCornerShape(12.dp))
-                                            .background(if (isSelected) Color(0xFFEBF3FC) else Color.White)
+                                            .background(if (isSelected) selectedBgColor else ThemeColors.Surface)
                                             .border(
                                                 1.dp,
-                                                if (isSelected) Color(0xFF1976D2) else Color(
-                                                    0xFFE5E7EB
-                                                ),
+                                                if (isSelected) brandBlue else ThemeColors.Border, // Smart Border
                                                 RoundedCornerShape(12.dp)
                                             )
                                             .clickable { daysCount = day }
@@ -202,16 +208,12 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                                                 text = day.toString(),
                                                 fontSize = 22.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = if (isSelected) Color(0xFF1976D2) else Color(
-                                                    0xFF111827
-                                                )
+                                                color = if (isSelected) brandBlue else ThemeColors.TextPrimary
                                             )
                                             Text(
                                                 text = "days",
                                                 fontSize = 12.sp,
-                                                color = if (isSelected) Color(0xFF1976D2) else Color(
-                                                    0xFF6B7280
-                                                )
+                                                color = if (isSelected) brandBlue else ThemeColors.TextSecondary
                                             )
                                         }
                                     }
@@ -219,15 +221,15 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                             }
 
                             Spacer(Modifier.height(24.dp))
-                            HorizontalDivider(color = Color(0xFFF3F4F6), thickness = 1.dp)
+                            HorizontalDivider(color = ThemeColors.Border, thickness = 1.dp) // Smart Divider
                             Spacer(Modifier.height(24.dp))
 
-                            // 2. Exercises Per Day Selection (MOVED HERE)
+                            // 2. Exercises Per Day Selection
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     Icons.Default.FitnessCenter,
                                     contentDescription = null,
-                                    tint = Color(0xFF1976D2),
+                                    tint = brandBlue,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(Modifier.width(8.dp))
@@ -235,8 +237,8 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                                     "Exercises per Day",
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
-                                    fontFamily = Poppins,
-                                    color = Color(0xFF111827)
+                                    fontFamily = AppFont,
+                                    color = ThemeColors.TextPrimary // Smart Black/White
                                 )
                             }
                             Spacer(Modifier.height(16.dp))
@@ -253,12 +255,10 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                                         modifier = Modifier
                                             .width(76.dp)
                                             .clip(RoundedCornerShape(12.dp))
-                                            .background(if (isSelected) Color(0xFFEBF3FC) else Color.White)
+                                            .background(if (isSelected) selectedBgColor else ThemeColors.Surface)
                                             .border(
                                                 1.dp,
-                                                if (isSelected) Color(0xFF1976D2) else Color(
-                                                    0xFFE5E7EB
-                                                ),
+                                                if (isSelected) brandBlue else ThemeColors.Border, // Smart Border
                                                 RoundedCornerShape(12.dp)
                                             )
                                             .clickable { exercisesPerDay = count }
@@ -270,16 +270,12 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                                                 text = count.toString(),
                                                 fontSize = 22.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = if (isSelected) Color(0xFF1976D2) else Color(
-                                                    0xFF111827
-                                                )
+                                                color = if (isSelected) brandBlue else ThemeColors.TextPrimary
                                             )
                                             Text(
                                                 text = "exercises",
                                                 fontSize = 11.sp,
-                                                color = if (isSelected) Color(0xFF1976D2) else Color(
-                                                    0xFF6B7280
-                                                )
+                                                color = if (isSelected) brandBlue else ThemeColors.TextSecondary
                                             )
                                         }
                                     }
@@ -287,7 +283,7 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                             }
 
                             Spacer(Modifier.height(24.dp))
-                            HorizontalDivider(color = Color(0xFFF3F4F6), thickness = 1.dp)
+                            HorizontalDivider(color = ThemeColors.Border, thickness = 1.dp) // Smart Divider
                             Spacer(Modifier.height(24.dp))
 
                             // 3. Routine Split Selection
@@ -295,7 +291,7 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                                 Icon(
                                     Icons.Default.Layers,
                                     contentDescription = null,
-                                    tint = Color(0xFF1976D2),
+                                    tint = brandBlue,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(Modifier.width(8.dp))
@@ -303,8 +299,8 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                                     "Routine Split",
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
-                                    fontFamily = Poppins,
-                                    color = Color(0xFF111827)
+                                    fontFamily = AppFont,
+                                    color = ThemeColors.TextPrimary // Smart Black/White
                                 )
                             }
                             Spacer(Modifier.height(16.dp))
@@ -316,12 +312,10 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(12.dp))
-                                            .background(if (isSelected) Color(0xFFEBF3FC) else Color.White)
+                                            .background(if (isSelected) selectedBgColor else ThemeColors.Surface)
                                             .border(
                                                 1.dp,
-                                                if (isSelected) Color(0xFF1976D2) else Color(
-                                                    0xFFE5E7EB
-                                                ),
+                                                if (isSelected) brandBlue else ThemeColors.Border, // Smart Border
                                                 RoundedCornerShape(12.dp)
                                             )
                                             .clickable { selectedSplit = split.first }
@@ -333,13 +327,13 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                                                 text = split.first,
                                                 fontSize = 16.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = Color(0xFF111827)
+                                                color = if (isSelected) brandBlue else ThemeColors.TextPrimary // Highlight Title
                                             )
                                             Spacer(Modifier.height(4.dp))
                                             Text(
                                                 text = split.second,
                                                 fontSize = 13.sp,
-                                                color = Color(0xFF6B7280),
+                                                color = ThemeColors.TextSecondary, // Smart Gray
                                                 textAlign = TextAlign.Center
                                             )
                                         }
@@ -348,7 +342,7 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                             }
 
                             Spacer(Modifier.height(24.dp))
-                            HorizontalDivider(color = Color(0xFFF3F4F6), thickness = 1.dp)
+                            HorizontalDivider(color = ThemeColors.Border, thickness = 1.dp) // Smart Divider
                             Spacer(Modifier.height(24.dp))
 
                             // 4. Generate Button
@@ -363,20 +357,16 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                                 },
                                 enabled = !isGenerating,
                                 modifier = Modifier.fillMaxWidth().height(54.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(
-                                        0xFF1976D2
-                                    )
-                                ),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3F91E6)),
                                 shape = RoundedCornerShape(12.dp)
                             ) {
                                 if (isGenerating) {
                                     CircularProgressIndicator(
-                                        color = Color.White,
+                                        color = V0TextDark,
                                         modifier = Modifier.size(24.dp)
                                     )
                                     Spacer(modifier = Modifier.width(12.dp))
-                                    Text("Processing...", fontFamily = Poppins)
+                                    Text("Processing...", fontFamily = AppFont, color = V0TextDark)
                                 } else {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
@@ -434,7 +424,7 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                             modifier = Modifier.weight(1f).height(50.dp),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text("Reset Plan", color = Color.Gray)
+                            Text("Reset Plan", color = ThemeColors.TextSecondary)
                         }
 
                         Button(
@@ -470,7 +460,7 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
         FailDialog(message = failMessage.value!!) { failMessage.value = null }
     }
     if (showLangDialog.value) {
-        LanguageSelectionDialog(
+        AiLanguageSelectionDialog(
             onDismiss = { showLangDialog.value = false },
             onLanguageSelected = { lang ->
                 showLangDialog.value = false // Close the popup

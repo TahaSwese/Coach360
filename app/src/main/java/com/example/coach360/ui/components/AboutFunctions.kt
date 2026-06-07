@@ -27,12 +27,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -48,7 +50,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -58,6 +62,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import com.example.coach360.R
 import com.example.coach360.base.BaseActivity
+import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.chat.ChatScreen
 import com.example.coach360.ui.chef.ChefActivity
 import com.example.coach360.ui.dashboard.MainActivity
@@ -72,6 +77,7 @@ import com.example.coach360.ui.reports.ReportsActivity
 fun AboutScreenContent(onBack: () -> Unit) {
     BackHandler { onBack() }
     val context = LocalContext.current
+    val aboutText = stringResource(id = R.string.aboutText)
 
     // Navigation Helper
     fun safeNav(action: () -> Unit) {
@@ -142,7 +148,7 @@ fun AboutScreenContent(onBack: () -> Unit) {
                 )
             }
         },
-        containerColor = Color(0xFFF8F9FB)
+        containerColor = V0Background
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -161,7 +167,7 @@ fun AboutScreenContent(onBack: () -> Unit) {
                         .size(150.dp)
                         .shadow(16.dp, CircleShape, ambientColor = Color(0xFF1976D2))
                         .clip(CircleShape)
-                        .background(Color.White)
+                        .background(ThemeColors.Surface)
                 ) {
                     SafeImageView(resId = R.mipmap.ic_launcher, size = 100.dp)
                 }
@@ -176,7 +182,7 @@ fun AboutScreenContent(onBack: () -> Unit) {
                     color = Color(0xFFE3F2FD), shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.padding(top = 8.dp)
                 ) {
-                    Text("v$version", modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = Color(0xFF1565C0), fontSize = 14.sp, fontFamily = Poppins)
+                    Text("v$version", modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = Color(0xFF1565C0), fontSize = 14.sp, fontFamily = AppFont)
                 }
             }
 
@@ -185,9 +191,9 @@ fun AboutScreenContent(onBack: () -> Unit) {
             // 3. DEVELOPER
             EntranceAnimation(delay = 200) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Developed & Designed by", fontFamily = Poppins, fontWeight = FontWeight.Bold, color = Color(0xFF1976D2), fontSize = 14.sp)
+                    Text("Developed & Designed by", fontFamily = AppFont, fontWeight = FontWeight.Bold, color = Color(0xFF1976D2), fontSize = 14.sp)
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text("Taha Swese", fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color.Black)
+                    Text("Taha Swese", fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = ThemeColors.TextPrimary)
                 }
             }
 
@@ -196,15 +202,33 @@ fun AboutScreenContent(onBack: () -> Unit) {
             // 4. DESCRIPTION
             EntranceAnimation(delay = 300) {
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface),
                     elevation = CardDefaults.cardElevation(2.dp),
                     shape = RoundedCornerShape(20.dp),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .wrapContentHeight()
+                        .padding(horizontal = 24.dp)
                 ) {
-                    Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("About The App", fontFamily = Poppins, fontWeight = FontWeight.Bold, color = Color(0xFF1976D2), fontSize = 16.sp)
+                    Column(modifier = Modifier
+                        .padding(24.dp)
+                        .wrapContentHeight()
+                        , horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("About The App", fontFamily = AppFont, fontWeight = FontWeight.Bold, color = Color(0xFF1976D2), fontSize = 16.sp)
                         Spacer(modifier = Modifier.height(12.dp))
-                        Text("Coach 360 uses advanced AI to track your calories, recognize food from photos, and provide intelligent reports, and gives you a full body workouts.", fontFamily = Poppins, fontSize = 15.sp, color = Color(0xFF455A64), textAlign = TextAlign.Center)
+
+                        val isArabicContent = isArabic(aboutText)
+                        val isRtlContent = aboutText.isRtl()
+                        Text(
+                            text = aboutText,
+                            fontSize = 14.sp,
+                            color = ThemeColors.TextPrimary,
+                            lineHeight = 24.sp,
+                            fontFamily = if (isArabicContent) Tajawal else Poppins,
+                            textAlign = TextAlign.Justify,
+                            style = LocalTextStyle.current.applyAppStyle(isRtlContent),
+                            modifier = Modifier.wrapContentHeight()
+                        )
                     }
                 }
             }
@@ -214,7 +238,7 @@ fun AboutScreenContent(onBack: () -> Unit) {
             // 5. SOCIAL ICONS
             EntranceAnimation(delay = 400) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Follow The Developer", fontFamily = Poppins, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                    Text("Follow The Developer", fontFamily = AppFont, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ThemeColors.TextPrimary)
                     Spacer(modifier = Modifier.height(16.dp))
                     Row(
                         horizontalArrangement = Arrangement.Center,
@@ -227,7 +251,7 @@ fun AboutScreenContent(onBack: () -> Unit) {
                         Spacer(modifier = Modifier.width(24.dp))
                         SocialButtonSafe("https://t.me/Taha1919", R.drawable.ic_telegram, Color(0xFF229ED9), false, context)
                         Spacer(modifier = Modifier.width(24.dp))
-                        SocialButtonSafe("https://github.com/TahaSwese",R.drawable.ic_github, Color.Black, false, context)
+                        SocialButtonSafe("https://github.com/TahaSwese", R.drawable.ic_github, Color.Black, false, context)
                     }
                 }
             }
@@ -249,13 +273,19 @@ fun SocialButtonSafe(
     context: Context
 ) {
     val size = 56.dp
+    // Keep your modifier logic exactly as is
     val modifier = if (isGradient) {
         Modifier
             .size(size)
             .shadow(6.dp, CircleShape, ambientColor = Color(0xFFC13584))
             .background(
                 brush = Brush.linearGradient(
-                    colors = listOf(Color(0xFF833AB4), Color(0xFFC13584), Color(0xFFE1306C), Color(0xFFFDA77F))
+                    colors = listOf(
+                        Color(0xFF833AB4),
+                        Color(0xFFC13584),
+                        Color(0xFFE1306C),
+                        Color(0xFFFDA77F)
+                    )
                 ),
                 shape = CircleShape
             )
@@ -275,10 +305,11 @@ fun SocialButtonSafe(
             }
         }
     ) {
-        SafeImageView(
-            resId = iconRes,
-            size = 28.dp,
-            isIcon = true
+        androidx.compose.material3.Icon(
+            painter = androidx.compose.ui.res.painterResource(id = iconRes),
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(28.dp)
         )
     }
 }
@@ -289,8 +320,9 @@ fun SafeImageView(
     size: Dp,
     isIcon: Boolean = false
 ) {
-    // We removed the confusing LaunchedEffect check.
-    // Android View will just do its best to load it.
+    // 1. Read the smart colors OUTSIDE the AndroidView!
+    val iconColor = ThemeColors.TextPrimary.toArgb()
+    val fallbackColor = ThemeColors.TextSecondary.toArgb()
 
     AndroidView(
         modifier = Modifier.size(size),
@@ -298,25 +330,24 @@ fun SafeImageView(
             ImageView(ctx).apply {
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 if (isIcon) {
-                    setColorFilter(android.graphics.Color.WHITE)
+                    setColorFilter(iconColor) // Pass the saved number safely
                 }
             }
         },
         update = { view ->
             try {
-                // IMPORTANT: Clear any old color filter that might be stuck
                 if (isIcon) {
-                    view.colorFilter = null // Clear any previous filters
+                    view.colorFilter = null
                 }
                 view.setImageResource(resId)
                 if (isIcon) {
-                    view.setColorFilter(android.graphics.Color.WHITE)
+                    view.setColorFilter(iconColor) // Pass the saved number safely
                 }
 
             } catch (_: Exception) {
                 view.setImageDrawable(null)
                 if (isIcon) {
-                    view.setColorFilter(android.graphics.Color.GRAY)
+                    view.setColorFilter(fallbackColor)
                 }
             }
         }

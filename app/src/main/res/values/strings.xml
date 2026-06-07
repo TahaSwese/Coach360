@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Coach360</string>
+    <string name="aboutText">Coach 360 uses advanced AI to track your calories and to recognize your food from photos and it will provide you intelligent reports about your inbody papers and it will give you full body workouts.</string>
 </resources>

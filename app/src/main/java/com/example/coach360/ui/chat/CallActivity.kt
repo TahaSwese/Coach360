@@ -6,10 +6,11 @@ import android.util.Log
 import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.compose.setContent
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
 import com.example.coach360.base.BaseActivity
 import com.example.coach360.utils.calls.CallManager
+import com.example.coach360.language.AppTextLayout
+
 
 class CallActivity : BaseActivity() {
 
@@ -50,7 +51,7 @@ class CallActivity : BaseActivity() {
         Log.d("CallDebug", "CallActivity onCreate() Fired! Action: $action | Caller: $callerName | isVideo: $isVideoCall")
 
         setContent {
-            MaterialTheme {
+            AppTextLayout {
                 CallRenderScreen(
                     callerName = callerName,
                     callerImage = callerImage,

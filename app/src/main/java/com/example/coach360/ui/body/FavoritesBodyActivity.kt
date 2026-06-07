@@ -6,20 +6,17 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.coach360.data.body.Exercise
+import com.example.coach360.theme.ThemeColors
+import com.example.coach360.ui.components.AppFont
 import com.example.coach360.ui.components.AppTopBar
 import com.example.coach360.ui.components.ExerciseCard
-import com.example.coach360.ui.components.Poppins
 
 class FavoritesActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -43,14 +40,14 @@ fun FavoritesScreen(onBack: () -> Unit) {
         topBar = {
             AppTopBar(title = "Favorite Workouts", onBack = onBack)
         },
-        containerColor = Color(0xFFF8F9FB)
+        containerColor = ThemeColors.Background
     ) { padding ->
         if (favoritesList.isEmpty()) {
             Box(
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentAlignment = Alignment.Center
             ) {
-                Text("No favorite workouts yet!", color = Color.Black, fontFamily = Poppins)
+                Text("No favorite workouts yet!", color = ThemeColors.TextPrimary, fontFamily = AppFont)
             }
         } else {
             LazyColumn(

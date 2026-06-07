@@ -75,6 +75,7 @@ import androidx.exifinterface.media.ExifInterface
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.rememberAsyncImagePainter
 import com.example.coach360.data.gallery.ProgressPhotoEntity
+import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.gallery.GalleryViewModel
 import com.example.coach360.utils.media.ZoomableImage
 import java.io.File
@@ -149,7 +150,7 @@ fun GalleryScreen(onBack: () -> Unit) {
                 Icon(Icons.Default.Add, "Add")
             }
         },
-        containerColor = Color(0xFFF8F9FB)
+        containerColor = ThemeColors.Background
     ) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {
 
@@ -168,7 +169,7 @@ fun GalleryScreen(onBack: () -> Unit) {
             // --- PHOTO GRID ---
             if (photos.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No photos yet.", fontFamily = Poppins, color = Color.Gray)
+                    Text("No photos yet.", fontFamily = AppFont, color = ThemeColors.TextSecondary)
                 }
             } else {
                 Row(
@@ -182,15 +183,15 @@ fun GalleryScreen(onBack: () -> Unit) {
                 ) {
                     Text(
                         "History",
-                        fontFamily = Poppins,
+                        fontFamily = AppFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
-                        color = TextDark
+                        color = V0TextDark
                     )
                     Spacer(Modifier.weight(1f))
                     Text(
                         if (selection.isEmpty()) "Select 2 to compare" else "${selection.size} selected",
-                        fontFamily = Poppins,
+                        fontFamily = AppFont,
                         fontSize = 12.sp,
                         color = BluePrimary
                     )
@@ -228,7 +229,7 @@ fun GalleryScreen(onBack: () -> Unit) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black)
+                    .background(ThemeColors.TextPrimary)
             ) {
                 Row(
                     modifier = Modifier.fillMaxSize(),
@@ -239,8 +240,8 @@ fun GalleryScreen(onBack: () -> Unit) {
                         ZoomableImage(data = before?.filePath)
                         Text(
                             "BEFORE\n${before?.dateAdded}",
-                            color = Color.White,
-                            fontFamily = Poppins,
+                            color = ThemeColors.Surface,
+                            fontFamily = AppFont,
                             fontSize = 12.sp,
                             modifier = Modifier.align(Alignment.TopCenter).padding(10.dp),
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -248,15 +249,15 @@ fun GalleryScreen(onBack: () -> Unit) {
                     }
 
                     // Divider
-                    Box(modifier = Modifier.width(2.dp).fillMaxHeight().background(Color.DarkGray))
+                    Box(modifier = Modifier.width(2.dp).fillMaxHeight().background(ThemeColors.TextDarkGray))
 
                     // Right Image (Zoomable)
                     Box(modifier = Modifier.weight(1f).fillMaxHeight().padding(2.dp)) {
                         ZoomableImage(data = after?.filePath)
                         Text(
                             "AFTER\n${after?.dateAdded}",
-                            color = Color.White,
-                            fontFamily = Poppins,
+                            color = ThemeColors.Surface,
+                            fontFamily = AppFont,
                             fontSize = 12.sp,
                             modifier = Modifier.align(Alignment.TopCenter).padding(10.dp),
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -268,9 +269,9 @@ fun GalleryScreen(onBack: () -> Unit) {
                 IconButton(
                     onClick = { showFullScreenCompare.value = false },
                     modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)
-                        .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                        .background(ThemeColors.TextPrimary.copy(alpha = 0.5f), CircleShape)
                 ) {
-                    Icon(Icons.Default.Close, "Close", tint = Color.White)
+                    Icon(Icons.Default.Close, "Close", tint = ThemeColors.Surface)
                 }
             }
         }
@@ -281,7 +282,7 @@ fun GalleryScreen(onBack: () -> Unit) {
         Dialog(onDismissRequest = { showSourceDialog.value = false }) {
             Surface(
                 shape = RoundedCornerShape(28.dp),
-                color = Color.White,
+                color = ThemeColors.Surface,
                 tonalElevation = 8.dp,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -293,10 +294,10 @@ fun GalleryScreen(onBack: () -> Unit) {
                 ) {
                     Text(
                         text = "Add Photo",
-                        fontFamily = Poppins,
+                        fontFamily = AppFont,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.Black
+                        color = ThemeColors.TextPrimary
                     )
                     Spacer(Modifier.height(24.dp))
 
@@ -312,11 +313,7 @@ fun GalleryScreen(onBack: () -> Unit) {
 
                     Spacer(Modifier.height(12.dp))
 
-                    SourceOption(
-                        "Gallery",
-                        Icons.Default.PhotoLibrary,
-                        Color(0xFFFB8C00)
-                    ) {
+                    SourceOption("Gallery", Icons.Default.PhotoLibrary, Color(0xFFFB8C00)) {
                         showSourceDialog.value = false
                         galleryLauncher.launch("image/*")
                     }
@@ -329,8 +326,8 @@ fun GalleryScreen(onBack: () -> Unit) {
                     ) {
                         Text(
                             "Cancel",
-                            fontFamily = Poppins,
-                            color = Color.Gray,
+                            fontFamily = AppFont,
+                            color = ThemeColors.TextSecondary,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -354,7 +351,7 @@ fun ComparisonView(selection: List<ProgressPhotoEntity>, onFullScreen: () -> Uni
         modifier = Modifier
             .fillMaxWidth()
             .padding(16.dp),
-        color = Color.White,
+        color = ThemeColors.Surface,
         shadowElevation = 6.dp,
         shape = RoundedCornerShape(20.dp)
     ) {
@@ -384,7 +381,7 @@ fun ComparisonView(selection: List<ProgressPhotoEntity>, onFullScreen: () -> Uni
                         .background(BluePrimary, CircleShape)
                         .padding(4.dp)
                 ) {
-                    Icon(Icons.Default.Fullscreen, "Expand", tint = Color.White)
+                    Icon(Icons.Default.Fullscreen, "Expand", tint = ThemeColors.Surface)
                 }
             }
         }
@@ -451,13 +448,13 @@ fun SourceOption(title: String, icon: androidx.compose.ui.graphics.vector.ImageV
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
-        color = LightGrayBg,
+        color = V0Background,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, tint = color)
             Spacer(Modifier.width(17.dp))
-            Text(title, fontFamily = Poppins, fontWeight = FontWeight.Bold)
+            Text(title, fontFamily = AppFont, fontWeight = FontWeight.Bold, color = V0TextDark)
         }
     }
 }
@@ -476,7 +473,7 @@ fun ComparisonSlot(photo: ProgressPhotoEntity?, label: String, modifier: Modifie
                 .weight(1f)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .background(LightGrayBg),
+                .background(V0Background),
             contentAlignment = Alignment.Center
         ) {
             if (photo != null) {
@@ -492,12 +489,12 @@ fun ComparisonSlot(photo: ProgressPhotoEntity?, label: String, modifier: Modifie
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
-                Text("Select...", color = Color.Gray, fontFamily = Poppins, fontSize = 12.sp)
+                Text("Select...", color = ThemeColors.TextSecondary, fontFamily = AppFont, fontSize = 12.sp)
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
-        Text(label, fontWeight = FontWeight.Bold, fontFamily = Poppins, fontSize = 14.sp, color = TextDark)
-        Text(photo?.dateAdded ?: "--", color = Color.Gray, fontSize = 11.sp, fontFamily = Poppins)
+        Text(label, fontWeight = FontWeight.Bold, fontFamily = AppFont, fontSize = 14.sp, color = V0TextDark)
+        Text(photo?.dateAdded ?: "--", color = ThemeColors.TextSecondary, fontSize = 11.sp, fontFamily = AppFont)
     }
 }
 
@@ -508,7 +505,7 @@ fun PhotoGridItem(photo: ProgressPhotoEntity, isSelected: Boolean, onSelect: () 
         modifier = Modifier.fillMaxWidth().aspectRatio(0.8f).clickable { onSelect() }
             .border(width = if (isSelected) 3.dp else 0.dp, color = if (isSelected) BluePrimary else Color.Transparent, shape = RoundedCornerShape(16.dp)),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface),
         elevation = CardDefaults.cardElevation(2.dp)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -526,18 +523,18 @@ fun PhotoGridItem(photo: ProgressPhotoEntity, isSelected: Boolean, onSelect: () 
                         modifier = Modifier.fillMaxSize())
                 }
                 Row(modifier = Modifier.fillMaxWidth().padding(8.dp, 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(photo.dateAdded, fontSize = 12.sp, fontFamily = Poppins, color = TextDark, fontWeight = FontWeight.Medium)
+                    Text(photo.dateAdded, fontSize = 12.sp, fontFamily = AppFont, color = V0TextDark, fontWeight = FontWeight.Medium)
                     Icon(Icons.Default.Delete, "Delete", tint = Color.Red, modifier = Modifier.size(18.dp).clickable { showDeleteDialog.value = true })
                 }
             }
-            if(isSelected) Icon(Icons.Default.CheckCircle, "Selected", tint = BluePrimary, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).background(Color.White, CircleShape).border(1.dp, BluePrimary, CircleShape))
+            if(isSelected) Icon(Icons.Default.CheckCircle, "Selected", tint = BluePrimary, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).background(ThemeColors.Surface, CircleShape).border(1.dp, BluePrimary, CircleShape))
         }
     }
     if (showDeleteDialog.value) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog.value = false },
-            title = { Text("Delete Photo", fontFamily = Poppins, fontWeight = FontWeight.Bold) },
-            text = { Text("Are you sure you want to delete this photo? This action cannot be undone.", fontFamily = Poppins) },
+            title = { Text("Delete Photo", fontFamily = AppFont, fontWeight = FontWeight.Bold, color = V0TextDark) },
+            text = { Text("Are you sure you want to delete this photo? This action cannot be undone.", fontFamily = AppFont, color = V0TextGray) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -546,15 +543,15 @@ fun PhotoGridItem(photo: ProgressPhotoEntity, isSelected: Boolean, onSelect: () 
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F))
                 ) {
-                    Text("Delete", fontFamily = Poppins)
+                    Text("Delete", fontFamily = AppFont)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog.value = false }) {
-                    Text("Cancel", fontFamily = Poppins, color = Color.Gray)
+                    Text("Cancel", fontFamily = AppFont, color = V0TextDark)
                 }
             },
-            containerColor = Color.White,
+            containerColor = ThemeColors.Surface,
             shape = RoundedCornerShape(16.dp)
         )
     }

@@ -4,9 +4,9 @@ import android.content.Intent
 import android.os.Bundle
 import com.example.coach360.base.BaseActivity
 import androidx.activity.compose.setContent
-import androidx.compose.material3.*
 import androidx.lifecycle.lifecycleScope
 import com.example.coach360.R
+import com.example.coach360.language.AppTextLayout
 import com.example.coach360.ui.components.RoleSetupScreen
 import com.example.coach360.ui.welcome.WelcomeTwo
 import com.example.coach360.utils.app.UserStore
@@ -18,7 +18,7 @@ class RoleSetupActivity : BaseActivity() {
         val userStore = UserStore(this)
 
         setContent {
-            MaterialTheme {
+            AppTextLayout {
                 RoleSetupScreen(
                     onSetupComplete = { name, selectedRole ->
                         lifecycleScope.launch {

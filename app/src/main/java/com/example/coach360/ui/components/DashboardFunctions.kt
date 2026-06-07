@@ -28,6 +28,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -36,13 +37,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.coach360.R
+import com.example.coach360.language.appstrings
+import com.example.coach360.theme.ThemeColors
 
 // ==========================
 // SECTION: MAIN DASHBOARD
@@ -64,7 +69,7 @@ fun ActionCard(
             .height(160.dp),
         shape = RoundedCornerShape(24.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
+        colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             // 1. BACKGROUND IMAGE
@@ -98,7 +103,7 @@ fun ActionCard(
                     .padding(16.dp)
                     .size(50.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.95f)), // <--- Almost solid white
+                    .background(ThemeColors.Surface.copy(alpha = 0.95f)), // <--- Almost solid white
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -115,21 +120,8 @@ fun ActionCard(
                     .align(Alignment.BottomStart)
                     .padding(20.dp)
             ) {
-                Text(
-                    text = title.uppercase(),
-                    fontFamily = Poppins,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 24.sp,
-                    color = Color.White,
-                    letterSpacing = 1.sp
-                )
-                Text(
-                    text = subtitle,
-                    fontFamily = Poppins,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp,
-                    color = Color.White.copy(alpha = 0.9f)
-                )
+                Text(text = title.uppercase(), fontFamily = AppFont, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp,  color = Color.White, letterSpacing = 1.sp)
+                Text(text = subtitle, fontFamily = AppFont, fontWeight = FontWeight.Medium, fontSize = 13.sp,  color = Color.White.copy(alpha = 0.9f))
             }
         }
     }
@@ -148,74 +140,102 @@ fun MainBottomBar(
             .fillMaxWidth()
             .height(64.dp),
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-        color = Color.White,
+        color = ThemeColors.Surface,
         shadowElevation = 24.dp
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            // HOME
-            Box(modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onHomeClick
-                ), contentAlignment = Alignment.Center) {
-                BottomNavIcon(R.drawable.ic_home, "Home", currentScreen == BottomNavScreen.HOME)
-            }
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                // HOME
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onHomeClick
+                        ), contentAlignment = Alignment.Center
+                ) {
+                    BottomNavIcon(R.drawable.ic_home, appstrings.navHome, currentScreen == BottomNavScreen.HOME)
+                }
 
-            // REPORTS
-            Box(modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onReportsClick
-                ), contentAlignment = Alignment.Center) {
-                BottomNavIcon(R.drawable.ic_reports, "Reports", currentScreen == BottomNavScreen.REPORTS)
-            }
+                // REPORTS
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onReportsClick
+                        ), contentAlignment = Alignment.Center
+                ) {
+                    BottomNavIcon(
+                        R.drawable.ic_reports,
+                        appstrings.navReports,
+                        currentScreen == BottomNavScreen.REPORTS
+                    )
+                }
 
-            // CHEF
-            Box(modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onChefClick
-                ), contentAlignment = Alignment.Center) {
-                BottomNavIcon(R.drawable.ic_chef, "AI Chef", currentScreen == BottomNavScreen.CHEF)
-            }
+                // CHEF
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onChefClick
+                        ), contentAlignment = Alignment.Center
+                ) {
+                    BottomNavIcon(
+                        R.drawable.ic_chef,
+                        appstrings.navChef,
+                        currentScreen == BottomNavScreen.CHEF
+                    )
+                }
 
-            // COACHES
-            Box(modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onCoachesClick
-                ), contentAlignment = Alignment.Center) {
-                BottomNavIcon(R.drawable.ic_chat, "Chat", currentScreen == BottomNavScreen.COACHES) // Using home icon temporarily until we have a real icon
-            }
+                // COACHES
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onCoachesClick
+                        ), contentAlignment = Alignment.Center
+                ) {
+                    BottomNavIcon(
+                        R.drawable.ic_chat,
+                        appstrings.navChat,
+                        currentScreen == BottomNavScreen.COACHES
+                    )
+                }
 
-            // ABOUT
-            Box(modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onAboutClick
-                ), contentAlignment = Alignment.Center) {
-                BottomNavIcon(R.drawable.ic_about, "About", currentScreen == BottomNavScreen.ABOUT)
+                // ABOUT
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onAboutClick
+                        ), contentAlignment = Alignment.Center
+                ) {
+                    BottomNavIcon(
+                        R.drawable.ic_reservation,
+                        appstrings.navGyms,
+                        currentScreen == BottomNavScreen.ABOUT
+                    )
+                }
             }
         }
     }
@@ -228,7 +248,7 @@ fun BottomNavIcon(
 ) {
     // 1. Colors
     val activeColor = Color(0xFFFF5722)
-    val inactiveColor = Color.Gray
+    val inactiveColor = ThemeColors.TextPrimary
 
     val circleBackgroundColor by androidx.compose.animation.animateColorAsState(
         targetValue = if (isSelected) activeColor.copy(alpha = 0.15f) else Color.Transparent,
@@ -280,7 +300,7 @@ fun BottomNavIcon(
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = label,
-            fontFamily = Poppins,
+            fontFamily = AppFont,
             fontSize = 11.sp,
             lineHeight = 11.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,

@@ -30,9 +30,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.coach360.R
 import com.example.coach360.base.BaseActivity
+import com.example.coach360.language.AppTextLayout
+import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.components.AppTopBar
 import com.example.coach360.ui.components.Tajawal
 import com.example.coach360.ui.components.BluePrimary
+import com.example.coach360.ui.components.V0Background
 import com.example.coach360.ui.components.V0TextDark
 import com.example.coach360.ui.components.getMuscleCenter
 import com.example.coach360.ui.components.openMuscleDetails
@@ -61,7 +64,7 @@ class BodyActivity : BaseActivity() {
             overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
         }
         setContent {
-            MaterialTheme {
+            AppTextLayout {
                 BodyScreen(onBack = { onBackPressedDispatcher.onBackPressed() })
             }
         }
@@ -219,7 +222,7 @@ fun BodyScreen(onBack: () -> Unit) {
                         Box(
                             modifier = Modifier
                                 .size(44.dp)
-                                .border(width = 2.dp, color = Color.Black, shape = RoundedCornerShape(8.dp))
+                                .border(width = 2.dp, color = ThemeColors.TextPrimary, shape = RoundedCornerShape(8.dp))
                                 .background(Color(0xFFE3F2FD), shape = RoundedCornerShape(8.dp))
                                 .clickable {
                                     @Suppress("AssignedValueIsNeverRead")
@@ -242,7 +245,7 @@ fun BodyScreen(onBack: () -> Unit) {
                             modifier = Modifier
                                 .padding(end = 12.dp)
                                 .size(44.dp)
-                                .border(width = 2.dp, color = Color.Black, shape = RoundedCornerShape(8.dp))
+                                .border(width = 2.dp, color = ThemeColors.TextPrimary, shape = RoundedCornerShape(8.dp))
                                 .background(Color(0xFFFFCDD2), shape = RoundedCornerShape(8.dp))
                                 .clickable {
                                     @Suppress("AssignedValueIsNeverRead")
@@ -261,7 +264,8 @@ fun BodyScreen(onBack: () -> Unit) {
                     }
                 }
             )
-        }
+        },
+        containerColor = V0Background
     ) { padding ->
         Box(
             modifier = Modifier
@@ -482,7 +486,7 @@ fun BodyScreen(onBack: () -> Unit) {
             }
             else {
                 // Temporary static placeholder while 3D is safely sleeping in the background
-                Box(modifier = Modifier.fillMaxSize().background(Color(0xFFF8F9FA)))
+                Box(modifier = Modifier.fillMaxSize().background(ThemeColors.Background))
             }
 
             // State to toggle the scrollable list dropdown
@@ -534,7 +538,7 @@ fun BodyScreen(onBack: () -> Unit) {
                         modifier = Modifier
                             .width(260.dp) // Wider for a premium look
                             .heightIn(max = 450.dp) // Allow more visible items
-                            .background(Color.White)
+                            .background(ThemeColors.Surface)
                     ) {
                         // --- Menu Items ---
                         dropdownItems.forEachIndexed { index, (nodeName, displayName) ->
@@ -545,7 +549,7 @@ fun BodyScreen(onBack: () -> Unit) {
                                         fontFamily = Tajawal,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 15.sp,
-                                        color = Color(0xFF374151),
+                                        color = V0TextDark,
                                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                         modifier = Modifier.fillMaxWidth()
                                     )
@@ -561,7 +565,7 @@ fun BodyScreen(onBack: () -> Unit) {
                             if (index < dropdownItems.lastIndex) {
                                 HorizontalDivider(
                                     modifier = Modifier.padding(horizontal = 16.dp),
-                                    color = Color(0xFFF9FAFB),
+                                    color = Color(0xFFCDCDCD),
                                     thickness = 1.dp
                                 )
                             }
@@ -586,9 +590,9 @@ fun BodyScreen(onBack: () -> Unit) {
                             cameraTargetPosition = null
                             cameraTargetLookAt = null
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray)
+                        colors = ButtonDefaults.buttonColors(containerColor = BluePrimary)
                     ) {
-                        Text("Reset Model", fontFamily = Tajawal, fontWeight = FontWeight.Bold)
+                        Text("Reset Model", fontFamily = Tajawal, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                 }
             }
@@ -613,7 +617,7 @@ fun BodyScreen(onBack: () -> Unit) {
                 Card(
                     modifier  = Modifier.fillMaxWidth().padding(16.dp),
                     shape     = RoundedCornerShape(24.dp),
-                    colors    = CardDefaults.cardColors(containerColor = Color.White),
+                    colors    = CardDefaults.cardColors(containerColor = ThemeColors.Surface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
                 ) {
                     Column(

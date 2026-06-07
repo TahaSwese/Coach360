@@ -24,7 +24,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
-import com.example.coach360.ui.components.Poppins
+import com.example.coach360.theme.ThemeColors
+import com.example.coach360.ui.components.AppFont
 import kotlinx.coroutines.launch
 
 @Composable
@@ -40,10 +41,10 @@ fun ZoomableImage(
     // 1. GALLERY LOGIC: Handle nulls for empty comparison slots
     if (data == null) {
         Box(
-            modifier = modifier.fillMaxSize().background(Color.DarkGray),
+            modifier = modifier.fillMaxSize().background(ThemeColors.TextDarkGray),
             contentAlignment = Alignment.Center
         ) {
-            Text("Select", color = Color.White, fontFamily = Poppins)
+            Text("Select", color = ThemeColors.Surface, fontFamily = AppFont)
         }
         return
     }

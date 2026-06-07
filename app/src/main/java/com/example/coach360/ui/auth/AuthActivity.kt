@@ -5,8 +5,8 @@ import android.os.Bundle
 import android.widget.Toast
 import com.example.coach360.base.BaseActivity
 import androidx.activity.compose.setContent
-import androidx.compose.material3.*
 import com.example.coach360.R
+import com.example.coach360.language.AppTextLayout
 import com.example.coach360.ui.components.AuthScreen
 import com.example.coach360.ui.dashboard.MainActivity
 @Suppress("DEPRECATION")
@@ -20,7 +20,7 @@ class AuthActivity : BaseActivity() {
             Toast.makeText(this, "Another log in has been detected\nYou have Been Signed out.", Toast.LENGTH_LONG).show()
         }
         setContent {
-            MaterialTheme {
+            AppTextLayout {
                 AuthScreen(
                     onNavigateToProfileSetup = {
                         // We will create RoleSetupActivity in the next step!

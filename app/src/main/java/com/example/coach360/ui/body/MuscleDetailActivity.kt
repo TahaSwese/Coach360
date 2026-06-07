@@ -11,15 +11,16 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.coach360.data.body.BodyRepository
 import com.example.coach360.data.body.Exercise
+import com.example.coach360.theme.ThemeColors
+import com.example.coach360.ui.components.AppFont
 import com.example.coach360.ui.components.ExerciseCard
-import com.example.coach360.ui.components.Poppins
 import com.example.coach360.ui.components.PaginationBar
+import com.example.coach360.ui.components.V0TextDark
 
 
 class MuscleDetailActivity : BaseActivity() {
@@ -75,17 +76,17 @@ fun MuscleDetailScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(muscleName, fontFamily = Poppins, fontWeight = FontWeight.Bold)
+                    Text(muscleName, fontFamily = AppFont, fontWeight = FontWeight.Bold, color = V0TextDark)
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = V0TextDark)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = ThemeColors.Surface)
             )
         },
-        containerColor = Color(0xFFF8F9FB)
+        containerColor = ThemeColors.Background
     ) { padding ->
         Column(modifier = Modifier.padding(padding)) {
 
@@ -106,7 +107,7 @@ fun MuscleDetailScreen(
                         isPlaying = isPlaying,
                         onToggleFavorite = { viewModel.toggleFavorite(exercise, isFavorite) },
                         onPlayToggle = {
-                            if (isPlaying) currentlyPlayingExercise = null else currentlyPlayingExercise = exercise.name
+                            currentlyPlayingExercise = if (isPlaying) null else exercise.name
                         }
                     )
                 }

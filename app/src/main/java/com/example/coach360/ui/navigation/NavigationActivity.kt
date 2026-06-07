@@ -27,9 +27,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.example.coach360.R
 import com.example.coach360.base.BaseActivity
+import com.example.coach360.language.AppTextLayout
+import com.example.coach360.theme.ThemeColors
+import com.example.coach360.ui.components.AppFont
 import com.example.coach360.ui.components.NavigationCard
 import com.example.coach360.ui.components.NavigationTopBar
-import com.example.coach360.ui.components.Poppins
 
 class NavigationActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,7 +44,7 @@ class NavigationActivity : BaseActivity() {
         }
 
         setContent {
-            MaterialTheme {
+            AppTextLayout {
                 NavigationScreen(onBack = { onBackPressedDispatcher.onBackPressed() })
             }
         }
@@ -85,7 +87,7 @@ fun NavigationScreen(onBack: () -> Unit) {
     }
 
     Scaffold(
-        containerColor = Color(0xFFF8F9FB),
+        containerColor = ThemeColors.Background,
         topBar = { NavigationTopBar(onBack = onBack) }
     ) { padding ->
         if (!isGpsEnabled) {
@@ -98,22 +100,22 @@ fun NavigationScreen(onBack: () -> Unit) {
                     imageVector   = Icons.Default.LocationOff,
                     contentDescription = "Location Off",
                     modifier      = Modifier.size(80.dp),
-                    tint          = Color.Gray
+                    tint          = ThemeColors.TextSecondary
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     text       = "Location is Disabled",
                     fontSize   = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = Poppins,
-                    color      = Color.Black
+                    fontFamily = AppFont,
+                    color      = ThemeColors.TextPrimary
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text      = "We need your location to find the best places near you. Please turn on your GPS to continue.",
                     fontSize  = 14.sp,
-                    fontFamily = Poppins,
-                    color     = Color.Gray,
+                    fontFamily = AppFont,
+                    color     = ThemeColors.TextSecondary,
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(32.dp))
@@ -123,7 +125,7 @@ fun NavigationScreen(onBack: () -> Unit) {
                     shape    = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth().height(56.dp)
                 ) {
-                    Text("Enable Location", fontSize = 16.sp, fontFamily = Poppins, fontWeight = FontWeight.Bold)
+                    Text("Enable Location", fontSize = 16.sp, fontFamily = AppFont, fontWeight = FontWeight.Bold)
                 }
             }
         } else {
@@ -137,43 +139,51 @@ fun NavigationScreen(onBack: () -> Unit) {
             ) {
                 Text(
                     "Explore Your Area",
-                    fontFamily = Poppins,
+                    fontFamily = AppFont,
                     fontSize   = 18.sp,
-                    color      = Color.Black,
+                    color      = ThemeColors.TextPrimary,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
 
+                // 1. SMART COLORS: Pastel in Light Mode, Vibrant/Glowing in Dark Mode!
+                val isDark = ThemeColors.isDark
+                val gymColor = if (isDark) Color(0xFF40C4FF) else Color(0xFFAAD3DF)
+                val foodColor = if (isDark) Color(0xFF69F0AE) else Color(0xFF81C784)
+                val suppsColor = if (isDark) Color(0xFFFFB74D) else Color(0xFFF19D76)
+                val dietColor = if (isDark) Color(0xFFFF5252) else Color(0xFFE57373)
+
+                // 2. THE CARDS
                 NavigationCard(
                     title      = "Gyms & Fitness",
-                    subtitle   = "Workout centers & CrossFit",
+                    subtitle   = "Gyms & CrossFit",
                     iconRes    = R.drawable.ic_gym,
-                    accentColor = Color(0xFFE57373),
-                    onClick    = { openPlacesList("Gyms & Fitness", R.drawable.ic_gym, Color(0xFFE57373)) }
+                    accentColor = gymColor,
+                    onClick    = { openPlacesList("Gyms & Fitness", R.drawable.ic_gym, gymColor) }
                 )
 
                 NavigationCard(
                     title      = "Healthy Food",
                     subtitle   = "Healthy food restaurants",
                     iconRes    = R.drawable.ic_salad_nav,
-                    accentColor = Color(0xFF81C784),
-                    onClick    = { openPlacesList("Healthy Food", R.drawable.ic_salad_nav, Color(0xFF81C784)) }
+                    accentColor = foodColor,
+                    onClick    = { openPlacesList("Healthy Food", R.drawable.ic_salad_nav, foodColor) }
                 )
 
                 NavigationCard(
                     title      = "Supplements",
                     subtitle   = "Protein & nutrition shops",
                     iconRes    = R.drawable.ic_supplements,
-                    accentColor = Color(0xFFE6AF91),
-                    onClick    = { openPlacesList("Supplements", R.drawable.ic_supplements, Color(0xFFE6AF91)) }
+                    accentColor = suppsColor,
+                    onClick    = { openPlacesList("Supplements", R.drawable.ic_supplements, suppsColor) }
                 )
 
                 NavigationCard(
                     title      = "Dietitians",
                     subtitle   = "Nutritionists & clinics",
                     iconRes    = R.drawable.ic_dietitians,
-                    accentColor = Color(0xFFAAD3DF),
-                    onClick    = { openPlacesList("Dietitians", R.drawable.ic_dietitians, Color(0xFFAAD3DF)) }
+                    accentColor = dietColor,
+                    onClick    = { openPlacesList("Dietitians", R.drawable.ic_dietitians, dietColor) }
                 )
             }
         }

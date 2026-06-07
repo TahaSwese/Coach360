@@ -42,7 +42,6 @@ import com.example.coach360.ui.components.MacrosPieChartTab
 import com.example.coach360.ui.components.MainBottomBar
 import com.example.coach360.ui.components.ModernCalorieBarChart
 import com.example.coach360.ui.components.ModernWeightLineChart
-import com.example.coach360.ui.components.Poppins
 import com.example.coach360.ui.components.SummaryStatsCalories
 import com.example.coach360.ui.components.SummaryStatsWeight
 import com.example.coach360.ui.components.TimeRangeSelector
@@ -55,15 +54,29 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import androidx.core.content.edit
-import androidx.wear.compose.material.MaterialTheme
+import com.example.coach360.language.AppTextLayout
+import com.example.coach360.language.appstrings
+import com.example.coach360.theme.ThemeColors
+import com.example.coach360.ui.components.AppFont
+import com.example.coach360.ui.components.V0Background
 import com.example.coach360.utils.app.CalorieEngine
 
-enum class DateRange(val label: String, val daysBack: Int) {
-    Today("Today", 0),
-    ThreeDays("3 Days", 3),
-    Week("7 Days", 7),
-    All("All Time", -1)
+
+enum class DateRange(val key: String, val daysBack: Int) {
+    Today("reportDay0", 0),
+    ThreeDays("reportDay1", 3),
+    Week("reportDay2", 7),
+    All("reportAll", -1)
 }
+val DateRange.label: String
+    @Composable
+    get() = when (this.key) {
+        "reportDay0" -> appstrings.reportDay0
+        "reportDay1" -> appstrings.reportDay1
+        "reportDay2" -> appstrings.reportDay2
+        "reportAll"  -> appstrings.reportAll
+        else -> ""
+    }
 
 object ReportsUIState {
     val collapsedDates = mutableSetOf<String>()
@@ -95,7 +108,7 @@ class ReportsActivity : BaseActivity() {
         @Suppress("DEPRECATION")
 
         setContent {
-            MaterialTheme {
+            AppTextLayout {
                 val context = LocalContext.current
                 val userData by userStore.userFlow.collectAsState(initial = UserData())
 
@@ -151,7 +164,7 @@ class ReportsActivity : BaseActivity() {
 
                 // TABS STATE
                 var selectedTab by remember { mutableIntStateOf(0) }
-                val tabs = listOf("Calories", "Weight", "Macros")
+                val tabs = listOf(appstrings.reportCal, appstrings.reportWei, appstrings.reportMac)
 
                 // 1. Initialize persistent UI states
                 val prefs = context.getSharedPreferences("reports_prefs", MODE_PRIVATE)
@@ -244,9 +257,9 @@ class ReportsActivity : BaseActivity() {
                 }
 
                 Scaffold(
-                    containerColor = Color(0xFFF2F5F8),
+                    containerColor = V0Background,
                     topBar = {
-                        AppTopBar(title = "Reports", onBack = { navToHome() })
+                        AppTopBar(title = appstrings.reportTop, onBack = { navToHome() })
                     },
                     contentWindowInsets = WindowInsets.safeDrawing,
                     bottomBar = {
@@ -280,7 +293,7 @@ class ReportsActivity : BaseActivity() {
                         // Custom TabRow
                         TabRow(
                             selectedTabIndex = selectedTab,
-                            containerColor = Color.White,
+                            containerColor = ThemeColors.Surface,
                             contentColor = Color(0xFF1976D2),
                             indicator = { tabPositions ->
                                 TabRowDefaults.Indicator(
@@ -295,14 +308,14 @@ class ReportsActivity : BaseActivity() {
                                     selected = selectedTab == index,
                                     onClick = { selectedTab = index },
                                     text = {
-                                        Text(
+                                            Text(
                                             title,
-                                            fontFamily = Poppins,
-                                            fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Medium
+                                            fontFamily = AppFont,
+                                            fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Bold
                                         )
                                     },
-                                    unselectedContentColor = Color.Gray,
-                                    selectedContentColor = Color(0xFF1976D2)
+                                    unselectedContentColor = ThemeColors.TextSecondary,
+                                    selectedContentColor = Color(0xFF2196F3)
                                 )
                             }
                         }
@@ -314,11 +327,11 @@ class ReportsActivity : BaseActivity() {
                             when (selectedTab) {
                                 0 -> { // CALORIES TAB
                                     ChartCard(
-                                        title = "Calorie Intake Log",
+                                        title = appstrings.reportCalorie,
                                         subtitle = selectedRange.label
                                     ) {
                                         if (displayedCharts.isEmpty()) {
-                                            EmptyState("No logs available")
+                                            EmptyState(appstrings.reportNoCal)
                                         } else {
                                             ModernCalorieBarChart(displayedCharts, targets.calories)
                                         }
@@ -329,15 +342,15 @@ class ReportsActivity : BaseActivity() {
                                     }
 
                                     Text(
-                                        text = "Food History",
-                                        fontFamily = Poppins,
+                                        text = appstrings.reportFoodHistory,
+                                        fontFamily = AppFont,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 18.sp,
-                                        color = Color.Black
+                                        color = ThemeColors.TextPrimary
                                     )
 
                                     if (displayedFoods.isEmpty()) {
-                                        EmptyState("No foods recorded for this period")
+                                        EmptyState(appstrings.reportNoFood)
                                     } else {
                                         FoodHistoryList(displayedFoods)
                                     }
@@ -345,11 +358,11 @@ class ReportsActivity : BaseActivity() {
 
                                 1 -> { // WEIGHT TAB
                                     ChartCard(
-                                        title = "Weight Log",
+                                        title = appstrings.reportWeight,
                                         subtitle = selectedRange.label
                                     ) {
                                         if (displayedCharts.isEmpty()) {
-                                            EmptyState("No weight data available")
+                                            EmptyState(appstrings.reportNoWeight)
                                         } else {
                                             ModernWeightLineChart(displayedCharts, userData.goalWeight)
                                         }
@@ -402,7 +415,7 @@ class ReportsActivity : BaseActivity() {
                                     }
                                     Surface(
                                         shape = RoundedCornerShape(12.dp),
-                                        color = Color.White,
+                                        color = ThemeColors.Surface,
                                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                                     ) {
                                         Row(
@@ -418,7 +431,7 @@ class ReportsActivity : BaseActivity() {
                                                 Icon(
                                                     Icons.Default.KeyboardArrowLeft,
                                                     contentDescription = "Previous Day",
-                                                    tint = if (currentDateIndex < validDates.size - 1) Color.Gray else Color.LightGray
+                                                    tint = if (currentDateIndex < validDates.size - 1) ThemeColors.TextSecondary else Color.LightGray
                                                 )
                                             }
 
@@ -426,15 +439,15 @@ class ReportsActivity : BaseActivity() {
                                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                                     Text(
                                                         "Day View",
-                                                        color = Color.Gray,
+                                                        color = ThemeColors.TextSecondary,
                                                         fontSize = 12.sp,
-                                                        fontFamily = Poppins
+                                                        fontFamily = AppFont
                                                     )
                                                     Spacer(modifier = Modifier.width(4.dp))
                                                     Icon(
                                                         Icons.Default.KeyboardArrowDown,
                                                         contentDescription = null,
-                                                        tint = Color.Gray,
+                                                        tint = ThemeColors.TextSecondary,
                                                         modifier = Modifier.size(14.dp)
                                                     )
                                                 }
@@ -442,8 +455,8 @@ class ReportsActivity : BaseActivity() {
                                                     dateStr,
                                                     fontWeight = FontWeight.Bold,
                                                     fontSize = 16.sp,
-                                                    fontFamily = Poppins,
-                                                    color = Color.Black
+                                                    fontFamily = AppFont,
+                                                    color = ThemeColors.TextPrimary
                                                 )
                                             }
                                             IconButton(
@@ -453,7 +466,7 @@ class ReportsActivity : BaseActivity() {
                                                 Icon(
                                                     Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                                     contentDescription = "Next Day",
-                                                    tint = if (currentDateIndex > 0) Color.Gray else Color.LightGray
+                                                    tint = if (currentDateIndex > 0) ThemeColors.TextSecondary else Color.LightGray
                                                 )
                                             }
                                         }
@@ -468,7 +481,7 @@ class ReportsActivity : BaseActivity() {
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(30.dp))
+                            Spacer(modifier = Modifier.height(10.dp))
                         }
                     }
                 }
