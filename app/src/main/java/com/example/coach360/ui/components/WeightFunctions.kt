@@ -67,6 +67,8 @@ import com.example.coach360.theme.ThemeColors.TextPrimary
 import com.example.coach360.theme.ThemeColors.TextSecondary
 import com.example.coach360.ui.weight.InBodyActivity
 import com.example.coach360.utils.app.UserData
+import com.example.coach360.language.appstrings
+import java.util.Locale
 import nl.dionsegijn.konfetti.compose.KonfettiView
 import nl.dionsegijn.konfetti.core.Party
 import java.time.LocalDate
@@ -91,7 +93,7 @@ fun WeightScreenContent(
     val showGoalInput = remember { mutableStateOf(false) }
     val showWeighInput = remember { mutableStateOf(false) }
     val showEndDayConfirm = remember { mutableStateOf(false) }
-    val todayStr = remember { LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, MMM d")) }
+    val todayStr = remember { LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.forLanguageTag(if (com.example.coach360.language.LanguageManager.isArabic) "ar" else "en"))) }
 
     // Box to layer Konfetti on TOP of everything
     Box(modifier = Modifier.fillMaxSize()) {
@@ -99,7 +101,7 @@ fun WeightScreenContent(
         Scaffold(
             containerColor = V0Background,
             topBar = {
-                AppTopBar(title = "Weight Journey", onBack = onBack)
+                AppTopBar(title = appstrings.weightJourneyTitle, onBack = onBack)
             }
         ) { padding ->
             Column(
@@ -137,9 +139,9 @@ fun WeightScreenContent(
                     verticalAlignment = Alignment.Bottom
                 ) {
                     WeightStatCard(
-                        title = "Current",
+                        title = appstrings.weightCurrent,
                         value = userState.weight.toFloat(),
-                        subText = "kg",
+                        subText = appstrings.unitKg,
                         modifier = Modifier
                             .weight(1.3f)
                             .height(150.dp),
@@ -150,9 +152,9 @@ fun WeightScreenContent(
                     Spacer(modifier = Modifier.width(16.dp))
 
                     WeightStatCard(
-                        title = "Goal",
+                        title = appstrings.weightGoal,
                         value = userState.goalWeight.toFloat(),
-                        subText = "Target",
+                        subText = appstrings.weightTarget,
                         modifier = Modifier
                             .weight(1f)
                             .height(150.dp),
@@ -164,12 +166,12 @@ fun WeightScreenContent(
                 Spacer(modifier = Modifier.height(30.dp))
 
                 // ACTIONS SECTION
-                Text("Update Log", fontSize = 15.sp, fontFamily = AppFont,  color = TextSecondary, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Start))
+                Text(appstrings.weightUpdateLog, fontSize = 15.sp, fontFamily = AppFont,  color = TextSecondary, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Start))
                 Spacer(modifier = Modifier.height(8.dp))
 
                 ModernActionButton(
-                    text = "Weigh In",
-                    subtext = "Update today's record",
+                    text = appstrings.weightWeighIn,
+                    subtext = appstrings.weightWeighInSub,
                     iconRes = R.drawable.ic_weighin,
                     color = Color(0xFF1976D2),
                     onClick = { showWeighInput.value = true }
@@ -178,8 +180,8 @@ fun WeightScreenContent(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 ModernActionButton(
-                    text = "Set Goal",
-                    subtext = "Adjust your target",
+                    text = appstrings.weightSetGoal,
+                    subtext = appstrings.weightSetGoalSub,
                     iconRes = R.drawable.ic_setgoal,
                     color = Color(0xFFFFA000),
                     onClick = { showGoalInput.value = true }
@@ -187,13 +189,13 @@ fun WeightScreenContent(
 
                 Spacer(modifier = Modifier.height(30.dp))
 
-                Text("Your Stats", fontSize = 16.sp, fontFamily = AppFont, color = TextSecondary, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Start))
+                Text(appstrings.weightYourStats, fontSize = 16.sp, fontFamily = AppFont, color = TextSecondary, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Start))
 
                 Spacer(modifier = Modifier.height(6.dp))
 
                 ModernActionButton(
-                    text = "InBody Paper",
-                    subtext = "Track your InBody progress",
+                    text = appstrings.weightInBody,
+                    subtext = appstrings.weightInBodySub,
                     iconRes = R.drawable.ic_inbody,
                     color = Color(0xFFFFA000),
                     onClick = {
@@ -205,7 +207,7 @@ fun WeightScreenContent(
                 Spacer(modifier = Modifier.height(30.dp))
 
                 // === DAY MANAGEMENT ===
-                Text("Day Management", fontSize = 16.sp, fontFamily = AppFont, color = TextSecondary, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Start))
+                Text(appstrings.weightDayManagement, fontSize = 16.sp, fontFamily = AppFont, color = TextSecondary, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Start))
 
                 Spacer(modifier = Modifier.height(6.dp))
 
@@ -234,8 +236,8 @@ fun WeightScreenContent(
     // 1. Weigh In
     if (showWeighInput.value) {
         InputFloatDialog(
-            title = "Current Weight",
-            suffix = "kg",
+            title = appstrings.weightCurrentWeightDialog,
+            suffix = appstrings.unitKg,
             initialValue = if(userState.weight > 0) userState.weight.toString() else "",
             onDismiss = { showWeighInput.value = false },
             onConfirm = {
@@ -248,8 +250,8 @@ fun WeightScreenContent(
     // 2. Set Goal
     if (showGoalInput.value) {
         InputFloatDialog(
-            title = "Set Target",
-            suffix = "kg",
+            title = appstrings.weightSetTargetDialog,
+            suffix = appstrings.unitKg,
             initialValue = if(userState.goalWeight > 0) userState.goalWeight.toString() else "",
             onDismiss = { showGoalInput.value = false },
             onConfirm = {
@@ -263,8 +265,8 @@ fun WeightScreenContent(
     if (showEndDayConfirm.value) {
         AlertDialog(
             onDismissRequest = { showEndDayConfirm.value = false },
-            title = { Text("End Day?", fontWeight = FontWeight.Bold, color = TextPrimary) },
-            text = { Text("This will save your current calories to history and reset all counters to 0 for tomorrow.", fontWeight = FontWeight.Bold, color = TextSecondary) },
+            title = { Text(appstrings.weightEndDayTitle, fontWeight = FontWeight.Bold, color = TextPrimary) },
+            text = { Text(appstrings.weightEndDayMsg, fontWeight = FontWeight.Bold, color = TextSecondary) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -272,10 +274,10 @@ fun WeightScreenContent(
                         showEndDayConfirm.value = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF44336))
-                ) { Text("Yes, End Day") }
+                ) { Text(appstrings.weightYesEndDay) }
             },
             dismissButton = {
-                TextButton(onClick = { showEndDayConfirm.value = false }) { Text("Cancel", color = TextPrimary) }
+                TextButton(onClick = { showEndDayConfirm.value = false }) { Text(appstrings.Cancel, color = TextPrimary) }
             },
             containerColor = ThemeColors.Surface
         )
@@ -318,9 +320,9 @@ fun WeightStatCard(
                     if (isAnimated) AnimatedWeightCounter(value)
                     else Text(
                         text = if (value > 0) value.toString() else "--",
-                        fontSize = 36.sp,
+                        fontSize = 34.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.Blue
+                        color = Color(0xFF3FEDFF)
                     )
                     Text(subText, color = accentColor, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
@@ -402,7 +404,7 @@ fun EndDayCard(onEndDayClick: () -> Unit) {
             Spacer(modifier = Modifier.width(16.dp))
 
             Column(modifier = Modifier.weight(0.5f)) {
-                Text("End Day & Reset", fontWeight = FontWeight.Bold, fontFamily = AppFont, fontSize = 14.sp, color = Color(0xFFC62828))
+                Text(appstrings.weightEndDayReset, fontWeight = FontWeight.Bold, fontFamily = AppFont, fontSize = 14.sp, color = Color(0xFFC62828))
             }
 
             Icon(
@@ -428,12 +430,12 @@ fun CelebrationDialog(onDismiss: () -> Unit) {
             ) {
                 Text("🎉", fontSize = 60.sp)
                 Spacer(modifier = Modifier.height(16.dp))
-                Text("Goal Reached!", fontSize = 24.sp, fontFamily = AppFont, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text(appstrings.weightGoalReachedTitle, fontSize = 24.sp, fontFamily = AppFont, fontWeight = FontWeight.Bold, color = TextPrimary)
                 Spacer(modifier = Modifier.height(8.dp))
-                Text("You hit your target weight. Set a new Target!", fontFamily = AppFont, textAlign = TextAlign.Center, color = TextSecondary)
+                Text(appstrings.weightGoalReachedMsg, fontFamily = AppFont, textAlign = TextAlign.Center, color = TextSecondary)
                 Spacer(modifier = Modifier.height(24.dp))
                 Button(onClick = onDismiss, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2)), shape = RoundedCornerShape(12.dp)) {
-                    Text("Awesome!")
+                    Text(appstrings.weightAwesomeBtn)
                 }
             }
         }
@@ -476,13 +478,13 @@ fun InputFloatDialog(
                 )
                 Spacer(modifier = Modifier.height(24.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) { Text("Cancel", color = Color.Red) }
+                    OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) { Text(appstrings.Cancel, color = Color.Red) }
                     Button(
                         onClick = { val num = text.toDoubleOrNull(); if (num != null) onConfirm(num) },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2)),
                         shape = RoundedCornerShape(12.dp)
-                    ) { Text("Save") }
+                    ) { Text(appstrings.profileSave) }
                 }
             }
         }

@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.example.coach360.base.BaseActivity
 import com.example.coach360.language.AppTextLayout
+import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.components.AppFont
 import com.example.coach360.ui.components.AppTopBar
@@ -585,9 +586,17 @@ fun PlacesListScreen(
         }
     }
 
+    val displayTitle = when (title) {
+        "Gyms & Fitness" -> appstrings.navGymsTitle
+        "Healthy Food" -> appstrings.navFoodTitle
+        "Supplements" -> appstrings.navSuppsTitle
+        "Dietitians" -> appstrings.navDietitiansTitle
+        else -> title
+    }
+
     Scaffold(
         containerColor = ThemeColors.Background,
-        topBar = { AppTopBar(title = title, onBack = onBack) }
+        topBar = { AppTopBar(title = displayTitle, onBack = onBack) }
     ) { padding ->
         Box(modifier = Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
             when (val state = uiState) {
@@ -595,14 +604,14 @@ fun PlacesListScreen(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         CircularProgressIndicator(color = iconColor)
                         Spacer(modifier = Modifier.height(12.dp))
-                        Text("Finding your location…", fontFamily = AppFont, fontSize = 14.sp, color = ThemeColors.TextSecondary)
+                        Text(appstrings.navProgress, fontFamily = AppFont, fontSize = 14.sp, color = ThemeColors.TextSecondary)
                     }
                 }
                 is UiState.PermissionDenied -> CenteredMessage("Location permission is required.", null) {}
                 is UiState.Error -> CenteredMessage(state.message, "Try Again", iconColor) { fetchUserLocationAndPlaces() }
                 is UiState.Success -> {
                     if (state.places.isEmpty()) {
-                        CenteredMessage("No places found within 15 km.", "Retry", iconColor) { fetchUserLocationAndPlaces() }
+                        CenteredMessage(appstrings.navNoPlaces, appstrings.navRetry, iconColor) { fetchUserLocationAndPlaces() }
                     } else {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize().align(Alignment.TopStart),

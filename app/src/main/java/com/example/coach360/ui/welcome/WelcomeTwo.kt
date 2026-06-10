@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.example.coach360.R
 import com.example.coach360.language.AppTextLayout
+import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.auth.RoleSetupActivity
 import com.example.coach360.ui.components.*
@@ -81,6 +82,11 @@ fun WelcomeTwoScreen(
     onNext: (Int, Double, Double) -> Unit,
     onBack: () -> Unit
 ) {
+    val unitKgVal = appstrings.unitKg
+    val unitLbsVal = appstrings.unitLbs
+    val unitCmVal = appstrings.unitCm
+    val unitFtVal = appstrings.unitFt
+
     // 1. UI State
     var age by remember { mutableStateOf<Int?>(null) }
     val showAgeDialog = remember { mutableStateOf(false) }
@@ -121,7 +127,7 @@ fun WelcomeTwoScreen(
             Spacer(modifier = Modifier.height(30.dp))
 
             Text(
-                text = "Step 1 of 4",
+                text = appstrings.welcomeStep1Of4,
                 color = ThemeColors.TextSecondary,
                 fontSize = 12.sp,
                 fontFamily = AppFont,
@@ -144,7 +150,7 @@ fun WelcomeTwoScreen(
 
             StaggeredEnterAnimation(visible = startAnim, index = 1) {
                 Text(
-                    text = "Let's get your physical stats!",
+                    text = appstrings.welcomeTwoTitle,
                     fontFamily = AppFont,
                     fontWeight = FontWeight.Bold,
                     fontSize = 22.sp,
@@ -157,7 +163,7 @@ fun WelcomeTwoScreen(
 
             StaggeredEnterAnimation(visible = startAnim, index = 2) {
                 SelectorField(
-                    text = age?.toString() ?: "Select Age",
+                    text = age?.toString() ?: appstrings.welcomeSelectAge,
                     onClick = { showAgeDialog.value = true }
                 )
             }
@@ -167,14 +173,14 @@ fun WelcomeTwoScreen(
             StaggeredEnterAnimation(visible = startAnim, index = 3) {
                 Row(modifier = Modifier.fillMaxWidth()) {
                     SelectorField(
-                        text = if (weight != null) String.format(java.util.Locale.US, "%.1f", weight) else "Weight",
+                        text = if (weight != null) String.format(java.util.Locale.US, "%.1f", weight) else appstrings.welcomeWeight,
                         onClick = { showWeightDialog.value = true },
                         modifier = Modifier.weight(0.7f),
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     SelectorField(
-                        text = weightUnit,
+                        text = if (weightUnit == "Kg") unitKgVal else unitLbsVal,
                         onClick = { showWeightUnitDialog.value = true },
                         modifier = Modifier.weight(0.3f),
                         textAlign = TextAlign.Center
@@ -187,7 +193,7 @@ fun WelcomeTwoScreen(
             StaggeredEnterAnimation(visible = startAnim, index = 4) {
                 Row(modifier = Modifier.fillMaxWidth()) {
                     val heightText = if (heightUnit == "Cm") {
-                        if (heightVal > 0.0) String.format(java.util.Locale.US, "%.1f", heightVal) else "Height"
+                        if (heightVal > 0.0) String.format(java.util.Locale.US, "%.1f", heightVal) else appstrings.welcomeHeight
                     } else {
                         "$heightFeet' $heightInches\""
                     }
@@ -200,7 +206,7 @@ fun WelcomeTwoScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     SelectorField(
-                        text = heightUnit,
+                        text = if (heightUnit == "Cm") unitCmVal else unitFtVal,
                         onClick = { showHeightUnitDialog.value = true },
                         modifier = Modifier.weight(0.3f),
                         textAlign = TextAlign.Center
@@ -214,7 +220,7 @@ fun WelcomeTwoScreen(
             StaggeredEnterAnimation(visible = startAnim, index = 5) {
                 Column {
                     PrimaryButton(
-                        text = "Next",
+                        text = appstrings.welcomeNext,
                         isEnabled = isFormValid,
                         onClick = {
                             // Calculate logic before sending up
@@ -225,7 +231,7 @@ fun WelcomeTwoScreen(
                         }
                     )
                     Spacer(modifier = Modifier.height(14.dp))
-                    SecondaryButton(text = "Back", onClick = onBack)
+                    SecondaryButton(text = appstrings.welcomeBack, onClick = onBack)
                 }
             }
         }
@@ -235,12 +241,12 @@ fun WelcomeTwoScreen(
 
     if (showAgeDialog.value) {
         NumberPickerDialog(
-            title = "Select Age",
+            title = appstrings.welcomeSelectAge,
             isDecimal = false, // Whole numbers only!
             minValue = 10.0,
             maxValue = 100.0,
             currentValue = (age ?: 25).toDouble(),
-            suffix = "yrs",
+            suffix = appstrings.welcomeYrs,
             onDismiss = { showAgeDialog.value = false },
             onConfirm = {
                 age = it.toInt()
@@ -251,12 +257,12 @@ fun WelcomeTwoScreen(
 
     if (showWeightDialog.value) {
         NumberPickerDialog(
-            title = "Select Weight",
+            title = appstrings.welcomeSelectWeight,
             isDecimal = true, // Allows 80.5 kg
             minValue = 30.0,
             maxValue = 300.0,
             currentValue = weight ?: 70.0,
-            suffix = weightUnit.lowercase(),
+            suffix = if (weightUnit == "Kg") unitKgVal else unitLbsVal,
             onDismiss = { showWeightDialog.value = false },
             onConfirm = {
                 weight = it
@@ -269,12 +275,12 @@ fun WelcomeTwoScreen(
     if (showHeightDialog.value) {
         if (heightUnit == "Cm") {
             NumberPickerDialog(
-                title = "Select Height",
+                title = appstrings.welcomeSelectHeight,
                 isDecimal = true, // Allows 175.5 cm
                 minValue = 100.0,
                 maxValue = 250.0,
                 currentValue = if (heightVal > 0.0) heightVal else 170.0,
-                suffix = "cm",
+                suffix = unitCmVal,
                 onDismiss = { showHeightDialog.value = false },
                 onConfirm = {
                     heightVal = it
@@ -298,18 +304,24 @@ fun WelcomeTwoScreen(
 
     if (showWeightUnitDialog.value) {
         UnitSystemSelectionDialog(
-            title = "Weight Unit",
-            options = listOf("Kg", "Lbs"),
-            onOptionSelected = { weightUnit = it; showWeightUnitDialog.value = false },
+            title = appstrings.welcomeWeightUnit,
+            options = listOf(unitKgVal, unitLbsVal),
+            onOptionSelected = { selected ->
+                weightUnit = if (selected == unitKgVal) "Kg" else "Lbs"
+                showWeightUnitDialog.value = false
+            },
             onDismiss = { showWeightUnitDialog.value = false }
         )
     }
 
     if (showHeightUnitDialog.value) {
         UnitSystemSelectionDialog(
-            title = "Height Unit",
-            options = listOf("Cm", "Ft"),
-            onOptionSelected = { heightUnit = it; showHeightUnitDialog.value = false },
+            title = appstrings.welcomeHeightUnit,
+            options = listOf(unitCmVal, unitFtVal),
+            onOptionSelected = { selected ->
+                heightUnit = if (selected == unitCmVal) "Cm" else "Ft"
+                showHeightUnitDialog.value = false
+            },
             onDismiss = { showHeightUnitDialog.value = false }
         )
     }

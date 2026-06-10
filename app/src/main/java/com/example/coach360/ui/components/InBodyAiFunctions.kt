@@ -84,6 +84,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import com.example.coach360.language.LanguageManager.isArabic
+import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.theme.ThemeColors.TextPrimary
 import com.example.coach360.theme.ThemeColors.TextSecondary
@@ -144,7 +146,7 @@ fun InBodyScreenContent(onBack: () -> Unit) {
     // --- MAIN SCREEN ---
     if (reportText.value == null) {
         Scaffold(
-            topBar = { AppTopBar(title = "InBody Papers", onBack = onBack) },
+            topBar = { AppTopBar(title = appstrings.inbodyTitle, onBack = onBack) },
             containerColor = V0Surface,
             bottomBar = {
                 Box(modifier = Modifier.padding(16.dp).navigationBarsPadding()) {
@@ -157,11 +159,11 @@ fun InBodyScreenContent(onBack: () -> Unit) {
                         if (isAnalyzing) {
                             CircularProgressIndicator(color = V0TextDark, modifier = Modifier.size(24.dp))
                             Spacer(modifier = Modifier.width(12.dp))
-                            Text("Processing...", fontFamily = AppFont, color = V0TextDark)
+                            Text(appstrings.Processing, fontFamily = AppFont, color = V0TextDark)
                         } else {
                             Icon(Icons.Default.AutoAwesome, null, tint = Color(0xFFFFD700))
                             Spacer(modifier = Modifier.width(10.dp))
-                            Text("AI Analysis", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextPrimary)
+                            Text(appstrings.chefAnalyzeText, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextPrimary)
                         }
                     }
                 }
@@ -179,7 +181,7 @@ fun InBodyScreenContent(onBack: () -> Unit) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Outlined.Upload, null, tint = TextPrimary)
                             Spacer(Modifier.height(8.dp))
-                            Text("Upload Photo", color = TextPrimary, fontFamily = AppFont, fontSize = 13.sp)
+                            Text(appstrings.inbodyUploadPhoto, color = TextPrimary, fontFamily = AppFont, fontSize = 13.sp)
                         }
                     }
                     OutlinedButton(
@@ -191,7 +193,7 @@ fun InBodyScreenContent(onBack: () -> Unit) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Outlined.CameraAlt, null, tint = TextPrimary)
                             Spacer(Modifier.height(8.dp))
-                            Text("Scan Paper", color = TextPrimary, fontFamily = AppFont, fontSize = 13.sp)
+                            Text(appstrings.inbodyScanPaper, color = TextPrimary, fontFamily = AppFont, fontSize = 13.sp)
                         }
                     }
                 }
@@ -205,9 +207,9 @@ fun InBodyScreenContent(onBack: () -> Unit) {
                             Icon(Icons.Outlined.CameraAlt, null, tint = Color(0xFF2196F3), modifier = Modifier.size(40.dp))
                         }
                         Spacer(Modifier.height(16.dp))
-                        Text("Put the paper here", fontWeight = FontWeight.Bold, fontSize = 18.sp,color = TextPrimary)
+                        Text(appstrings.inbodyPutPaper, fontWeight = FontWeight.Bold, fontSize = 18.sp,color = TextPrimary)
                         Spacer(Modifier.height(8.dp))
-                        Text("Upload or scan your InBody papers to track your body", color = TextSecondary, fontSize = 14.sp, textAlign = TextAlign.Center)
+                        Text(appstrings.inbodyDescription, color = TextSecondary, fontSize = 14.sp, textAlign = TextAlign.Center)
                     }
                 } else {
                     LazyVerticalGrid(
@@ -253,7 +255,7 @@ fun InBodyScreenContent(onBack: () -> Unit) {
         val scope = rememberCoroutineScope()
 
         Scaffold(
-            topBar = { AppTopBar(title = "InBody AI Report", onBack = { reportText.value = null }) },
+            topBar = { AppTopBar(title = appstrings.inbodyAiReportTitle, onBack = { reportText.value = null }) },
             containerColor = V0Background,
             bottomBar = {
                 Box(modifier = Modifier.padding(16.dp).navigationBarsPadding()) {
@@ -261,14 +263,17 @@ fun InBodyScreenContent(onBack: () -> Unit) {
                         onClick = {
                             scope.launch {
                                 if (WorkoutExporter.saveTableToStorage(context, graphicsLayer)) showSuccess.value = true
-                                else Toast.makeText(context, "Failed to save", Toast.LENGTH_SHORT).show()
+                                else {
+                                    val msg = if (isArabic) "فشل الحفظ" else "Failed to save"
+                                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                }
                             }
                         },
                         modifier = Modifier.fillMaxWidth().height(56.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2)),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("Save Report", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = V0TextDark)
+                        Text(appstrings.inbodySaveReport, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = V0TextDark)
                     }
                 }
             }
@@ -309,22 +314,22 @@ fun InBodyScreenContent(onBack: () -> Unit) {
                         val styledText = buildAnnotatedString {
                             val parts = processedText.split("**")
                             parts.forEachIndexed { index, part ->
-                                if (index % 2 == 0) {
-                                    append(part) // Normal Text
-                                } else {
-                                    // Header Text!
-                                    withStyle(
-                                        style = SpanStyle(
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 16.sp,
-                                            color = Color(0xFF1976D2)
-                                        )
-                                    ) {
-                                        append(part)
+                                    if (index % 2 == 0) {
+                                        append(part) // Normal Text
+                                    } else {
+                                        // Header Text!
+                                        withStyle(
+                                            style = SpanStyle(
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 16.sp,
+                                                color = Color(0xFF1976D2)
+                                            )
+                                        ) {
+                                            append(part)
+                                        }
                                     }
                                 }
                             }
-                        }
                         Text(
                             text = styledText,
                             fontSize = 16.sp,
@@ -352,12 +357,12 @@ fun InBodyScreenContent(onBack: () -> Unit) {
                 Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Spacer(Modifier.width(24.dp))
-                        Text("Choose The Paper", fontWeight = FontWeight.Bold, fontSize = 18.sp, fontFamily = AppFont, color = V0TextDark)
+                        Text(appstrings.inbodyChoosePaper, fontWeight = FontWeight.Bold, fontSize = 18.sp, fontFamily = AppFont, color = V0TextDark)
                         IconButton(onClick = { showAiDialog.value = false }, modifier = Modifier.size(48.dp)) { Icon(Icons.Default.Close, null, tint = V0TextDark) }
                     }
                     Spacer(Modifier.height(8.dp))
 
-                    Text("Select an image to analyze with AI, or upload a new one", color = TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)
+                    Text(appstrings.inbodySelectImageDesc, color = TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(16.dp))
 
                     OutlinedButton(
@@ -365,13 +370,13 @@ fun InBodyScreenContent(onBack: () -> Unit) {
                         modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(12.dp)
                     ) {
                         Icon(Icons.Outlined.Upload, null, tint = TextPrimary); Spacer(Modifier.width(8.dp))
-                        Text("Upload New Image", color = TextPrimary, fontWeight = FontWeight.Bold)
+                        Text(appstrings.inbodyUploadNewImage, color = TextPrimary, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.height(16.dp))
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         HorizontalDivider(modifier = Modifier.weight(1f), color = ThemeColors.Border)
-                        Text(" OR SELECT IMAGE ", color = TextPrimary, fontSize = 12.sp)
+                        Text(appstrings.inbodyOrSelectImage, color = TextPrimary, fontSize = 12.sp)
                         HorizontalDivider(modifier = Modifier.weight(1f), color = ThemeColors.Border)
                     }
                     Spacer(Modifier.height(16.dp))
@@ -384,7 +389,7 @@ fun InBodyScreenContent(onBack: () -> Unit) {
                                 model = record.filePath, contentDescription = null, contentScale = ContentScale.Crop,
                                 modifier = Modifier.aspectRatio(0.7f).clip(RoundedCornerShape(8.dp)).clickable {
                                     if (!isOnline(context)) {
-                                        failMessage.value = "No Internet Connection. Please check your Wi-Fi"
+                                        failMessage.value = "CHEF_NO_INTERNET"
                                         return@clickable
                                     }
                                     // Save the path and open the language selector!
@@ -447,9 +452,15 @@ fun InBodyScreenContent(onBack: () -> Unit) {
         }
     }
 
-    if (showSuccess.value) SuccessDialog(message = "Report Saved") { showSuccess.value = false }
+    if (showSuccess.value) SuccessDialog(message = appstrings.inbodyReportSaved) { showSuccess.value = false }
     if (failMessage.value != null) {
-        FailDialog(message = failMessage.value!!) { failMessage.value = null }
+        val displayMsg = when (failMessage.value) {
+            "CHEF_NO_INTERNET" -> appstrings.chefNoInternet
+            "NOT_INBODY" -> appstrings.inbodyNotValidPaper
+            "ANALYSIS_FAILED" -> appstrings.inbodyAnalysisFailed
+            else -> failMessage.value!!
+        }
+        FailDialog(message = displayMsg) { failMessage.value = null }
     }
     if (showLangDialog.value) {
         AiLanguageSelectionDialog(
@@ -465,11 +476,11 @@ fun InBodyScreenContent(onBack: () -> Unit) {
                 viewModel.analyzeExisting(context, path, lang) { result ->
                     isAnalyzing = false
                     if (result == "NOT_INBODY") {
-                        failMessage.value = "This does not appear to be an InBody Paper."
+                        failMessage.value = "NOT_INBODY"
                     } else if (result != null) {
                         reportText.value = result
                     } else {
-                        failMessage.value = "Analysis failed. Please try again."
+                        failMessage.value = "ANALYSIS_FAILED"
                     }
                 }
                 pendingInBodyPath.value = null

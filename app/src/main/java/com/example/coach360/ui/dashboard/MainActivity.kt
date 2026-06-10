@@ -29,7 +29,7 @@ import com.example.coach360.language.AppTextLayout
 import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.theme.ThemeColors.TextPrimary
-import com.example.coach360.ui.about.AboutActivity
+import com.example.coach360.ui.gyms.GymsActivity
 import com.example.coach360.ui.chef.ChefActivity
 import com.example.coach360.ui.body.BodyActivity
 import com.example.coach360.ui.chat.ChatScreen
@@ -182,7 +182,7 @@ class MainActivity : BaseActivity() {
                             )
                         },
                         onAboutClick = {
-                            val intent = Intent(context, AboutActivity::class.java)
+                            val intent = Intent(context, GymsActivity::class.java)
                             context.startActivity(intent)
                             (context as? android.app.Activity)?.overridePendingTransition(
                                 R.anim.fade_in,
@@ -214,7 +214,7 @@ class MainActivity : BaseActivity() {
                                     )
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Text(
-                                        text = "Exit App",
+                                        text = appstrings.mainLeaveTitle,
                                         fontFamily = AppFont,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 22.sp,
@@ -223,7 +223,7 @@ class MainActivity : BaseActivity() {
                                 }
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text(
-                                    text = "Are you sure you want to leave Coach 360?",
+                                    text = appstrings.mainLeaveSub,
                                     fontSize = 14.sp,
                                     fontFamily = AppFont,
                                     fontWeight = FontWeight.Medium,
@@ -239,7 +239,7 @@ class MainActivity : BaseActivity() {
                                     TextButton(
                                         onClick = { showExitDialog.value = false }
                                     ) {
-                                        Text("Cancel", color = TextPrimary, fontFamily = AppFont, fontWeight = FontWeight.Bold)
+                                        Text(appstrings.Cancel, color = TextPrimary, fontFamily = AppFont, fontWeight = FontWeight.Bold)
                                     }
                                     Spacer(modifier = Modifier.width(8.dp))
                                     TextButton(
@@ -248,7 +248,7 @@ class MainActivity : BaseActivity() {
                                             (context as? android.app.Activity)?.finishAffinity()
                                         }
                                     ) {
-                                        Text("Exit", color = Color.Red, fontFamily = AppFont, fontWeight = FontWeight.Bold)
+                                        Text(appstrings.Exit, color = Color.Red, fontFamily = AppFont, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }

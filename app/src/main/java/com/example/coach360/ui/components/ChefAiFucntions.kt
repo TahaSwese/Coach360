@@ -87,6 +87,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.example.coach360.data.chef.ChefArchiveEntity
+import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.theme.ThemeColors.TextPrimary
 import com.example.coach360.theme.ThemeColors.TextSecondary
@@ -130,6 +131,8 @@ fun MainChefScreen(
     val showSuccessDialog = remember { mutableStateOf(false) }
     val failMessage = remember { mutableStateOf<String?>(null) }
     val showLangDialog = remember { mutableStateOf(false) }
+    val alreadySavedMessage = appstrings.chefAlreadySaved
+    val failMessageText = appstrings.chefNoInternet
 
     // --- LAUNCHERS ---
     val cameraLauncher = rememberLauncherForActivityResult(
@@ -170,19 +173,19 @@ fun MainChefScreen(
         Text(
             text = buildAnnotatedString {
                 withStyle(style = SpanStyle(color = TextPrimary)) {
-                    append("Take a picture of your ")
+                    append(appstrings.chefTitlePart1)
                 }
                 withStyle(style = SpanStyle(color = Color(0xFFFFA500))) {
-                    append("FOOD\n")
+                    append(appstrings.chefTitlePart2)
                 }
                 withStyle(style = SpanStyle(color = TextPrimary)) {
-                    append(" And Get AI  ")
+                    append(appstrings.chefTitlePart3)
                 }
                 withStyle(style = SpanStyle(color = Color(0xFF00AA00))) {
-                    append("RECIPES")
+                    append(appstrings.chefTitlePart4)
                 }
                 withStyle(style = SpanStyle(color = TextPrimary)) {
-                    append("!")
+                    append(appstrings.chefTitlePart5)
                 }
             },
             fontFamily = AppFont,
@@ -221,7 +224,7 @@ fun MainChefScreen(
                 }
                 Column(modifier = Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Default.CameraAlt, null, tint = primaryBlue.copy(alpha = 0.8f), modifier = Modifier.size(48.dp))
-                    Text("No Image Selected", color = TextPrimary, fontFamily = AppFont)
+                    Text(appstrings.chefNoImage, color = TextPrimary, fontFamily = AppFont)
                 }
             }
         }
@@ -230,7 +233,7 @@ fun MainChefScreen(
 
         // ACTION BUTTONS
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            ActionTile(title = "Camera", icon = Icons.Default.CameraAlt, color = primaryBlue, onClick = {
+            ActionTile(title = appstrings.chefCamera, icon = Icons.Default.CameraAlt, color = primaryBlue, onClick = {
                 if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
                     val photoFile = createCountImageFile(context)
                     val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", photoFile)
@@ -241,7 +244,7 @@ fun MainChefScreen(
                 }
             }, modifier = Modifier.weight(1f))
 
-            ActionTile(title = "Gallery", icon = Icons.Default.PhotoLibrary, color = Color(0xFFFB8C00), onClick = { galleryLauncher.launch("image/*") }, modifier = Modifier.weight(1f))
+            ActionTile(title = appstrings.chefGallery, icon = Icons.Default.PhotoLibrary, color = Color(0xFFFB8C00), onClick = { galleryLauncher.launch("image/*") }, modifier = Modifier.weight(1f))
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -251,10 +254,10 @@ fun MainChefScreen(
         Button(
             onClick = {
                 if (!isOnline(context)) {
-                    failMessage.value = "No Internet Connection. Please check your Wi-Fi"
+                    failMessage.value = failMessageText
                     return@Button
                 }
-                showLangDialog.value = true // <--- Opens the popup instead
+                showLangDialog.value = true
             },
             enabled = selectedBitmap != null && !isLoading,
             shape = RoundedCornerShape(16.dp),
@@ -266,11 +269,11 @@ fun MainChefScreen(
             if (isLoading) {
                 CircularProgressIndicator(color = V0TextDark, modifier = Modifier.size(24.dp))
                 Spacer(modifier = Modifier.width(12.dp))
-                Text("Processing...", fontFamily = AppFont, color = V0TextDark)
+                Text(appstrings.Processing, fontFamily = AppFont, color = V0TextDark)
             } else {
                 Icon(Icons.Default.AutoAwesome, null, tint = Color(0xFFFFD700))
                 Spacer(modifier = Modifier.width(10.dp))
-                Text("Analyze Food", fontFamily = AppFont, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text(appstrings.chefAnalyze, fontFamily = AppFont, fontWeight = FontWeight.Bold, color = TextPrimary)
             }
         }
 
@@ -289,114 +292,126 @@ fun MainChefScreen(
                 val isSaved = remember(resultText, archivedList) {
                     archivedList.any { it.content == resultText }
                 }
-
-                Column {
-                    Card(
-                        shape = RoundedCornerShape(24.dp),
-                        elevation = CardDefaults.cardElevation(8.dp),
-                        colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column {
-                            // Header with SAVE Button
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(74.dp)
-                                    .background(
-                                        Brush.horizontalGradient(colors = listOf(Color(0xFFFF9800), Color(0xFFFFC107)))),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Row(
+                    Column {
+                        Card(
+                            shape = RoundedCornerShape(24.dp),
+                            elevation = CardDefaults.cardElevation(8.dp),
+                            colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column {
+                                // Header with SAVE Button
+                                Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 16.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                        .height(74.dp)
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                colors = listOf(
+                                                    Color(
+                                                        0xFFFF9800
+                                                    ), Color(0xFFFFC107)
+                                                )
+                                            )
+                                        ),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    // 1. TEXT (Using weight(1f) stops it from crushing the buttons!)
-                                    Text(
-                                        text = "AI Analysis",
-                                        fontFamily = AppFont,
-                                        fontSize = 19.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = ThemeColors.Surface,
-                                        maxLines = 1,
-                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
-                                    )
-
-                                    Spacer(modifier = Modifier.width(8.dp))
-
-                                    // 2. SAVE BUTTON
-                                    IconButton(
-                                        onClick = {
-                                            if (!isSaved) {
-                                                viewModel.saveToArchive(resultText)
-                                                showSuccessDialog.value = true
-                                            } else {
-                                                Toast.makeText(context, "Already Saved!", Toast.LENGTH_SHORT).show()
-                                            }
-                                        },
-                                        modifier = Modifier.size(40.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = if (isSaved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                                            contentDescription = "Save",
-                                            tint = if (isSaved) Color.Green else Color.Blue.copy(alpha = 0.6f),
-                                            modifier = Modifier.size(32.dp)
-                                        )
-                                    }
-
-                                    Spacer(modifier = Modifier.width(12.dp))
-
-                                    // 3. DELETE (X) BUTTON
-                                    Box(
+                                    Row(
                                         modifier = Modifier
-                                            .size(32.dp)
-                                            .clip(CircleShape)
-                                            .background(Color(0xFFE53935))
-                                            .clickable { viewModel.clearResponse() },
-                                        contentAlignment = Alignment.Center
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp),
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Close,
-                                            contentDescription = "Clear",
-                                            tint = ThemeColors.Surface,
-                                            modifier = Modifier.size(16.dp)
+                                        // 1. TEXT (Using weight(1f) stops it from crushing the buttons!)
+                                        Text(
+                                            text = appstrings.chefAnalyzeText,
+                                            fontFamily = AppFont,
+                                            fontSize = 19.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = ThemeColors.Surface,
+                                            maxLines = 1,
+                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
                                         )
+
+                                        Spacer(modifier = Modifier.width(8.dp))
+
+                                        // 2. SAVE BUTTON
+                                        IconButton(
+                                            onClick = {
+                                                if (!isSaved) {
+                                                    viewModel.saveToArchive(resultText)
+                                                    showSuccessDialog.value = true
+                                                } else {
+                                                    Toast.makeText(
+                                                        context,
+                                                        alreadySavedMessage,
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+                                                }
+                                            },
+                                            modifier = Modifier.size(40.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = if (isSaved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                                                contentDescription = "Save",
+                                                tint = if (isSaved) Color.Green else Color.Blue.copy(
+                                                    alpha = 0.6f
+                                                ),
+                                                modifier = Modifier.size(32.dp)
+                                            )
+                                        }
+
+                                        Spacer(modifier = Modifier.width(12.dp))
+
+                                        // 3. DELETE (X) BUTTON
+                                        Box(
+                                            modifier = Modifier
+                                                .size(32.dp)
+                                                .clip(CircleShape)
+                                                .background(Color(0xFFE53935))
+                                                .clickable { viewModel.clearResponse() },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Close,
+                                                contentDescription = "Clear",
+                                                tint = ThemeColors.Surface,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
                                     }
                                 }
-                            }
 
-                            SelectionContainer {
-                                val cleanText = formatText(resultText)
-                                val isArabic = cleanText.trim().firstOrNull()?.let { char ->
-                                    val dir = Character.getDirectionality(char)
-                                    dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT || dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC
-                                } ?: false
+                                SelectionContainer {
+                                    val cleanText = formatText(resultText)
+                                    val isArabic = cleanText.trim().firstOrNull()?.let { char ->
+                                        val dir = Character.getDirectionality(char)
+                                        dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT || dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC
+                                    } ?: false
 
-                                Text(
-                                    text = cleanText,
-                                    fontFamily = if (isArabic) Tajawal else Poppins,
-                                    fontWeight = if (isArabic) FontWeight.Bold else FontWeight.Bold,
-                                    fontSize = 14.sp,
-                                    color = TextPrimary,
-                                    lineHeight = 26.sp,
-                                    textAlign = if (isArabic) TextAlign.Right else TextAlign.Left,
-                                    style = LocalTextStyle.current.copy(
-                                        textDirection = if (isArabic) TextDirection.Rtl
-                                        else TextDirection.Content
-                                    ),
-                                    modifier = Modifier
-                                        .padding(20.dp)
-                                        .fillMaxWidth()
-                                )
+                                    Text(
+                                        text = cleanText,
+                                        fontFamily = if (isArabic) Tajawal else Poppins,
+                                        fontWeight = if (isArabic) FontWeight.Bold else FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                        color = TextPrimary,
+                                        lineHeight = 26.sp,
+                                        textAlign = if (isArabic) TextAlign.Right else TextAlign.Left,
+                                        style = LocalTextStyle.current.copy(
+                                            textDirection = if (isArabic) TextDirection.Rtl
+                                            else TextDirection.Content
+                                        ),
+                                        modifier = Modifier
+                                            .padding(20.dp)
+                                            .fillMaxWidth()
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
-        }
 
         if (uiState is ChefUiState.Error) {
             Text(uiState.message, color = Color.Red, modifier = Modifier.padding(16.dp))
@@ -406,7 +421,7 @@ fun MainChefScreen(
     }
     if (showSuccessDialog.value) {
         SuccessDialog(
-            message = "Recipe Saved",
+            message = appstrings.chefIsSaved,
             onDismiss = { showSuccessDialog.value = false }
         )
     }
@@ -432,7 +447,7 @@ fun SavedRecipesScreen(viewModel: ChefAIViewModel) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.Default.BookmarkBorder, null, tint = TextSecondary, modifier = Modifier.size(60.dp))
                 Spacer(modifier = Modifier.height(16.dp))
-                Text("No Saved Recipes", fontFamily = AppFont, color = TextSecondary)
+                Text(appstrings.chefNoSavedRecipe, fontFamily = AppFont, color = V0TextDark)
             }
         }
     } else {
@@ -550,10 +565,10 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
                 }
             } else {
                 Text(
-                    text = "انقر هنا لإظهار المزيد",
+                    text = appstrings.clickToShowMore,
                     fontSize = 14.sp,
                     color = Color(0xFF1976D2),
-                    fontFamily = Tajawal,
+                    fontFamily = AppFont,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
@@ -565,8 +580,8 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
             if (showDeleteDialog) {
                 AlertDialog(
                     onDismissRequest = { showDeleteDialog = false },
-                    title = { Text(text = "Delete Recipe", fontFamily = AppFont, fontWeight = FontWeight.Bold, color = TextPrimary) },
-                    text = { Text("Are you sure you want to delete this recipe?", fontFamily = AppFont, fontWeight = FontWeight.Bold, color = TextSecondary) },
+                    title = { Text(text = appstrings.deleteRecipeTitle, fontFamily = AppFont, fontWeight = FontWeight.Bold, color = TextPrimary) },
+                    text = { Text(text = appstrings.deleteRecipeMsg, fontFamily = AppFont, fontWeight = FontWeight.Bold, color = TextSecondary) },
                     confirmButton = {
                         TextButton(
                             onClick = {
@@ -574,12 +589,12 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
                                 showDeleteDialog = false
                             }
                         ) {
-                            Text("Delete", color = Color.Red, fontFamily = AppFont, fontWeight = FontWeight.Bold)
+                            Text(text = appstrings.Delete, color = Color.Red, fontFamily = AppFont, fontWeight = FontWeight.Bold)
                         }
                     },
                     dismissButton = {
                         TextButton(onClick = { showDeleteDialog = false }) {
-                            Text("Cancle", fontFamily = AppFont, color = TextSecondary)
+                            Text(text = appstrings.Cancel, fontFamily = AppFont, color = TextSecondary)
                         }
                     },
                     containerColor = ThemeColors.Surface,

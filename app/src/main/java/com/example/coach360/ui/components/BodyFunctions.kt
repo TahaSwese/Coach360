@@ -72,6 +72,7 @@ import coil.decode.VideoFrameDecoder
 import coil.request.ImageRequest
 import coil.request.videoFrameMillis
 import com.example.coach360.data.body.Exercise
+import com.example.coach360.language.appstrings
 import com.example.coach360.data.body.WorkoutSession
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.body.MuscleDetailActivity
@@ -190,7 +191,7 @@ fun ExerciseCard(
                 // C. FALLBACK: No Video
                 else {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("No Preview", color = ThemeColors.TextSecondary, fontSize = 12.sp)
+                        Text(appstrings.bodyNoPreview, color = ThemeColors.TextSecondary, fontSize = 12.sp)
                     }
                 }
                 // D. FAVORITE BUTTON (Top Right)
@@ -297,7 +298,7 @@ fun PaginationBar(
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Prev", fontFamily = AppFont, fontWeight = FontWeight.Bold)
+                        Text(appstrings.bodyPrev, fontFamily = AppFont, fontWeight = FontWeight.Bold)
                     }
                 } else {
                     Spacer(modifier = Modifier.width(80.dp))
@@ -337,7 +338,7 @@ fun PaginationBar(
                     modifier = Modifier.height(48.dp),
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
                 ) {
-                    Text("Next", fontFamily = AppFont, fontWeight = FontWeight.Bold)
+                    Text(appstrings.bodyNext, fontFamily = AppFont, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.width(4.dp))
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -454,7 +455,7 @@ fun WorkoutTableUi(
                         contentAlignment = Alignment.Center
                     ) {
                         // FIX: Text inside the Blue header MUST always be White!
-                        Text("Exercises\n(التمارين)", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, textAlign = TextAlign.Center)
+                        Text(appstrings.bodyTableExercises, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, textAlign = TextAlign.Center)
                     }
                     Box(
                         modifier = Modifier
@@ -464,7 +465,7 @@ fun WorkoutTableUi(
                         contentAlignment = Alignment.Center
                     ) {
                         // FIX: Text inside the Blue header MUST always be White!
-                        Text("Days\n(الأيام)", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, textAlign = TextAlign.Center)
+                        Text(appstrings.bodyTableDays, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, textAlign = TextAlign.Center)
                     }
                     Box(
                         modifier = Modifier
@@ -474,7 +475,7 @@ fun WorkoutTableUi(
                         contentAlignment = Alignment.Center
                     ) {
                         // FIX: Text inside the Blue header MUST always be White!
-                        Text("Target\n(العضلة)", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, textAlign = TextAlign.Center)
+                        Text(appstrings.bodyTableTarget, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, textAlign = TextAlign.Center)
                     }
                 }
 
@@ -609,7 +610,7 @@ private fun SessionRowGroup(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Sets",
+                        text = appstrings.bodyTableSets,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         fontStyle = FontStyle.Italic,

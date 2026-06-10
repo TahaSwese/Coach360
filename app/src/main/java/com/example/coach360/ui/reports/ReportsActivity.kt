@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.*
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
@@ -22,14 +21,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.coach360.R
 import com.example.coach360.data.food.FoodLogEntry
 import com.example.coach360.data.weightlog.DailyLogEntity
 import com.example.coach360.database.AppDatabase
-import com.example.coach360.ui.about.AboutActivity
+import com.example.coach360.ui.gyms.GymsActivity
 import com.example.coach360.ui.chef.ChefActivity
 import com.example.coach360.ui.chat.ChatScreen
 import com.example.coach360.ui.components.AppTopBar
@@ -59,6 +60,7 @@ import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.components.AppFont
 import com.example.coach360.ui.components.V0Background
+import com.example.coach360.ui.components.V0TextDark
 import com.example.coach360.utils.app.CalorieEngine
 
 
@@ -138,7 +140,7 @@ class ReportsActivity : BaseActivity() {
                 }
 
                 fun navToAbout() {
-                    val intent = Intent(context, AboutActivity::class.java)
+                    val intent = Intent(context, GymsActivity::class.java)
                     intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                     context.startActivity(intent)
                     (context as? BaseActivity)?.overridePendingTransition(
@@ -404,8 +406,8 @@ class ReportsActivity : BaseActivity() {
                                         validDates.getOrElse(currentDateIndex) { LocalDate.now() }
 
                                     val dateStr = when (macroSelectedDate) {
-                                        LocalDate.now() -> "Today"
-                                        LocalDate.now().minusDays(1) -> "Yesterday"
+                                        LocalDate.now() -> appstrings.macroToday
+                                        LocalDate.now().minusDays(1) -> appstrings.macroYesterday
                                         else -> macroSelectedDate.format(
                                             DateTimeFormatter.ofPattern(
                                                 "MMM dd, yyyy",
@@ -418,56 +420,51 @@ class ReportsActivity : BaseActivity() {
                                         color = ThemeColors.Surface,
                                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                                     ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth()
-                                                .padding(vertical = 12.dp, horizontal = 8.dp),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            IconButton(
-                                                onClick = { currentDateIndex++ },
-                                                enabled = currentDateIndex < validDates.size - 1
+                                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth()
+                                                    .padding(vertical = 12.dp, horizontal = 8.dp),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                Icon(
-                                                    Icons.Default.KeyboardArrowLeft,
-                                                    contentDescription = "Previous Day",
-                                                    tint = if (currentDateIndex < validDates.size - 1) ThemeColors.TextSecondary else Color.LightGray
-                                                )
-                                            }
-
-                                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                                    Text(
-                                                        "Day View",
-                                                        color = ThemeColors.TextSecondary,
-                                                        fontSize = 12.sp,
-                                                        fontFamily = AppFont
-                                                    )
-                                                    Spacer(modifier = Modifier.width(4.dp))
+                                                IconButton(
+                                                    onClick = { currentDateIndex++ },
+                                                    enabled = currentDateIndex < validDates.size - 1
+                                                ) {
                                                     Icon(
-                                                        Icons.Default.KeyboardArrowDown,
-                                                        contentDescription = null,
-                                                        tint = ThemeColors.TextSecondary,
-                                                        modifier = Modifier.size(14.dp)
+                                                        Icons.Default.KeyboardArrowLeft,
+                                                        contentDescription = "Previous Day",
+                                                        tint = if (currentDateIndex < validDates.size - 1) ThemeColors.TextSecondary else Color.LightGray
                                                     )
                                                 }
-                                                Text(
-                                                    dateStr,
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 16.sp,
-                                                    fontFamily = AppFont,
-                                                    color = ThemeColors.TextPrimary
-                                                )
-                                            }
-                                            IconButton(
-                                                onClick = { currentDateIndex-- },
-                                                enabled = currentDateIndex > 0
-                                            ) {
-                                                Icon(
-                                                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                                    contentDescription = "Next Day",
-                                                    tint = if (currentDateIndex > 0) ThemeColors.TextSecondary else Color.LightGray
-                                                )
+
+                                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                                        Text(
+                                                            text = appstrings.macroDayView,
+                                                            color = ThemeColors.TextSecondary,
+                                                            fontSize = 12.sp,
+                                                            fontFamily = AppFont
+                                                        )
+                                                    }
+                                                    Text(
+                                                        text = dateStr,
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 16.sp,
+                                                        fontFamily = AppFont,
+                                                        color = ThemeColors.TextPrimary
+                                                    )
+                                                }
+                                                IconButton(
+                                                    onClick = { currentDateIndex-- },
+                                                    enabled = currentDateIndex > 0
+                                                ) {
+                                                    Icon(
+                                                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                                        contentDescription = "Next Day",
+                                                        tint = if (currentDateIndex > 0) V0TextDark else Color.LightGray
+                                                    )
+                                                }
                                             }
                                         }
                                     }
@@ -476,11 +473,10 @@ class ReportsActivity : BaseActivity() {
                                     if (logForDate != null && (logForDate.carbs > 0 || logForDate.protein > 0 || logForDate.fats > 0)) {
                                         MacrosPieChartTab(logForDate)
                                     } else {
-                                        EmptyState("No data available for $dateStr")
+                                        EmptyState(appstrings.macroNoData(dateStr))
                                     }
                                 }
                             }
-
                             Spacer(modifier = Modifier.height(10.dp))
                         }
                     }

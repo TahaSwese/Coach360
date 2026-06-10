@@ -22,6 +22,7 @@ class ChefAiService(private val apiKey: String) {
     CRITICAL INSTRUCTION:
     - You MUST answer entirely in the $language language. Use correct terminology, use spaces between each Recipe if possible.
     - If the Picture is not Food,Based on the user $language language, Answer that no food detected.
+    - Try to answer quickly.
                     
     CRITICAL FORMATTING:
     - The VERY FIRST LINE of your response MUST be the food name formatted EXACTLY like this example:

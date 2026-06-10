@@ -57,6 +57,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.coach360.data.body.WorkoutSession
+import com.example.coach360.language.LanguageManager.isArabic
+import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.utils.api.WorkoutAiService
 import com.example.coach360.utils.app.FailDialog
@@ -141,7 +143,7 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                     }
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        text = "AI Workout Planner",
+                        text = appstrings.plannerTitle,
                         fontSize = 26.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = AppFont,
@@ -174,7 +176,7 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    "Training Days per Week",
+                                    appstrings.plannerTrainingDays,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = AppFont,
@@ -211,7 +213,7 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                                                 color = if (isSelected) brandBlue else ThemeColors.TextPrimary
                                             )
                                             Text(
-                                                text = "days",
+                                                text = appstrings.plannerDaysSuffix,
                                                 fontSize = 12.sp,
                                                 color = if (isSelected) brandBlue else ThemeColors.TextSecondary
                                             )
@@ -234,7 +236,7 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    "Exercises per Day",
+                                    appstrings.plannerExercisesPerDay,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = AppFont,
@@ -273,7 +275,7 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                                                 color = if (isSelected) brandBlue else ThemeColors.TextPrimary
                                             )
                                             Text(
-                                                text = "exercises",
+                                                text = appstrings.plannerExercisesSuffix,
                                                 fontSize = 11.sp,
                                                 color = if (isSelected) brandBlue else ThemeColors.TextSecondary
                                             )
@@ -296,7 +298,7 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    "Routine Split",
+                                    appstrings.plannerRoutineSplit,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = AppFont,
@@ -324,14 +326,14 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                                     ) {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                             Text(
-                                                text = split.first,
+                                                text = appstrings.getSplitName(split.first),
                                                 fontSize = 16.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = if (isSelected) brandBlue else ThemeColors.TextPrimary // Highlight Title
                                             )
                                             Spacer(Modifier.height(4.dp))
                                             Text(
-                                                text = split.second,
+                                                text = appstrings.getSplitDescription(split.first),
                                                 fontSize = 13.sp,
                                                 color = ThemeColors.TextSecondary, // Smart Gray
                                                 textAlign = TextAlign.Center
@@ -349,8 +351,7 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                             Button(
                                 onClick = {
                                     if (!isOnline(context)) {
-                                        failMessage.value =
-                                            "No Internet Connection. Please check your Wi-Fi"
+                                        failMessage.value = "CHEF_NO_INTERNET"
                                         return@Button
                                     }
                                     showLangDialog.value = true
@@ -366,7 +367,7 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                                         modifier = Modifier.size(24.dp)
                                     )
                                     Spacer(modifier = Modifier.width(12.dp))
-                                    Text("Processing...", fontFamily = AppFont, color = V0TextDark)
+                                    Text(appstrings.Processing, fontFamily = AppFont, color = V0TextDark)
                                 } else {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
@@ -381,7 +382,7 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                                         )
                                         Spacer(Modifier.width(8.dp))
                                         Text(
-                                            "Generate Workout",
+                                            appstrings.plannerGenerateWorkout,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 16.sp
                                         )
@@ -424,7 +425,7 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                             modifier = Modifier.weight(1f).height(50.dp),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text("Reset Plan", color = ThemeColors.TextSecondary)
+                            Text(appstrings.plannerResetPlan, color = ThemeColors.TextSecondary)
                         }
 
                         Button(
@@ -434,7 +435,8 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                                     if (success) {
                                         showSuccessDialog.value = true
                                     } else {
-                                        Toast.makeText(context, "Export failed. Please try again.", Toast.LENGTH_SHORT).show()
+                                        val msg = if (isArabic) "فشل التصدير. يرجى المحاولة مرة أخرى." else "Export failed. Please try again."
+                                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                                     }
                                 }
                             },
@@ -442,7 +444,7 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2)),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text("Save Table", fontWeight = FontWeight.Bold)
+                            Text(appstrings.plannerSaveTable, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -452,12 +454,17 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
     // Show the Success Dialog when triggered
     if (showSuccessDialog.value) {
         SuccessDialog(
-            message = "Image Saved",
+            message = appstrings.plannerImageSaved,
             onDismiss = { showSuccessDialog.value = false }
         )
     }
     if (failMessage.value != null) {
-        FailDialog(message = failMessage.value!!) { failMessage.value = null }
+        val displayMsg = when (failMessage.value) {
+            "CHEF_NO_INTERNET" -> appstrings.chefNoInternet
+            "GENERATE_FAILED" -> appstrings.plannerGeneratePlanFailed
+            else -> failMessage.value!!
+        }
+        FailDialog(message = displayMsg) { failMessage.value = null }
     }
     if (showLangDialog.value) {
         AiLanguageSelectionDialog(
@@ -472,7 +479,7 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                     if (response != null) {
                         generatedPlan = response.plan
                     } else {
-                        failMessage.value = "Failed to generate plan. Please try again."
+                        failMessage.value = "GENERATE_FAILED"
                     }
                 }
             }

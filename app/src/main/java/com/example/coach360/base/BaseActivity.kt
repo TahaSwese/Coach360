@@ -35,6 +35,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.example.coach360.language.AppTextLayout
+import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.auth.AuthActivity
 import com.example.coach360.ui.components.Tajawal
@@ -114,7 +115,7 @@ open class BaseActivity : ComponentActivity() {
                                             )
                                             Spacer(modifier = Modifier.width(12.dp))
                                             Text(
-                                                "انتهت صلاحية الجلسة",
+                                                appstrings.sessionExpiredTitle,
                                                 fontFamily = Tajawal,
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 22.sp,
@@ -123,7 +124,7 @@ open class BaseActivity : ComponentActivity() {
                                         }
                                         Spacer(modifier = Modifier.height(12.dp))
                                         Text(
-                                            "تم رصد عملية تسجيل دخول اخرى",
+                                            appstrings.sessionExpiredMsg,
                                             fontSize = 14.sp,
                                             fontFamily = Tajawal,
                                             color = V0TextGray
@@ -156,7 +157,7 @@ open class BaseActivity : ComponentActivity() {
                                             modifier = Modifier.align(Alignment.Start)
                                         ) {
                                             Text(
-                                                "موافق",
+                                                appstrings.sessionExpiredOk,
                                                 color = V0Emerald,
                                                 fontFamily = Tajawal,
                                                 fontWeight = FontWeight.Bold

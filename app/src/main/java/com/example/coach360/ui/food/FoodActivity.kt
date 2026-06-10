@@ -23,6 +23,7 @@ import com.example.coach360.theme.ThemeColors
 import com.example.coach360.theme.ThemeColors.TextPrimary
 import com.example.coach360.theme.ThemeColors.TextSecondary
 import com.example.coach360.ui.components.AppFont
+import com.example.coach360.language.appstrings
 import kotlinx.coroutines.flow.first
 import com.example.coach360.ui.components.FoodSearchScreenLayout
 
@@ -57,7 +58,7 @@ class FoodActivity : BaseActivity() {
                 }
             }
             FoodSearchScreenLayout(
-                screenTitle = "Add Food",
+                screenTitle = appstrings.foodAddFood,
                 foodList = searchResults,
                 isLoading = isLoading,
                 onSearchTriggered = { query -> viewModel.searchFoods(query) },
@@ -82,10 +83,10 @@ class FoodActivity : BaseActivity() {
                     onDismissRequest = {
                         showWelcomePopup = false
                     }, // Allows dismissing by clicking outside
-                    title = { Text("Food Database",fontFamily = AppFont, fontWeight = FontWeight.Bold, color = TextPrimary) },
+                    title = { Text(appstrings.mainFoodTitle,fontFamily = AppFont, fontWeight = FontWeight.Bold, color = TextPrimary) },
                     text = {
                         Text(
-                            "You can click on the 🍗 Icon to make your own custom food.",
+                            appstrings.foodWelcomeText,
                             fontFamily = AppFont,
                             fontWeight = FontWeight.Bold,
                             color = TextSecondary
@@ -93,7 +94,7 @@ class FoodActivity : BaseActivity() {
                     },
                     confirmButton = {
                         TextButton(onClick = { showWelcomePopup = false }) {
-                            Text("Ok",fontFamily = AppFont, fontWeight = FontWeight.Bold, color = Color(0xFF4CAF50))
+                            Text(appstrings.chatOk,fontFamily = AppFont, fontWeight = FontWeight.Bold, color = Color(0xFF4CAF50))
                         }
                     },
                     containerColor = ThemeColors.Surface,

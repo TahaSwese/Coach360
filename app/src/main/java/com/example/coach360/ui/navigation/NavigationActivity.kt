@@ -32,6 +32,7 @@ import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.components.AppFont
 import com.example.coach360.ui.components.NavigationCard
 import com.example.coach360.ui.components.NavigationTopBar
+import com.example.coach360.language.appstrings
 
 class NavigationActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -104,7 +105,7 @@ fun NavigationScreen(onBack: () -> Unit) {
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text       = "Location is Disabled",
+                    text       = appstrings.navLocationDisabled,
                     fontSize   = 20.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = AppFont,
@@ -112,7 +113,7 @@ fun NavigationScreen(onBack: () -> Unit) {
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text      = "We need your location to find the best places near you. Please turn on your GPS to continue.",
+                    text      = appstrings.navLocationDisabledDesc,
                     fontSize  = 14.sp,
                     fontFamily = AppFont,
                     color     = ThemeColors.TextSecondary,
@@ -125,7 +126,7 @@ fun NavigationScreen(onBack: () -> Unit) {
                     shape    = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth().height(56.dp)
                 ) {
-                    Text("Enable Location", fontSize = 16.sp, fontFamily = AppFont, fontWeight = FontWeight.Bold)
+                    Text(appstrings.navEnableLocation, fontSize = 16.sp, fontFamily = AppFont, fontWeight = FontWeight.Bold)
                 }
             }
         } else {
@@ -138,7 +139,7 @@ fun NavigationScreen(onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(20.dp) // Automatically adds space between stacked cards!
             ) {
                 Text(
-                    "Explore Your Area",
+                    appstrings.navExploreArea,
                     fontFamily = AppFont,
                     fontSize   = 18.sp,
                     color      = ThemeColors.TextPrimary,
@@ -155,32 +156,32 @@ fun NavigationScreen(onBack: () -> Unit) {
 
                 // 2. THE CARDS
                 NavigationCard(
-                    title      = "Gyms & Fitness",
-                    subtitle   = "Gyms & CrossFit",
+                    title      = appstrings.navGymsTitle,
+                    subtitle   = appstrings.navGymsSubtitle,
                     iconRes    = R.drawable.ic_gym,
                     accentColor = gymColor,
                     onClick    = { openPlacesList("Gyms & Fitness", R.drawable.ic_gym, gymColor) }
                 )
 
                 NavigationCard(
-                    title      = "Healthy Food",
-                    subtitle   = "Healthy food restaurants",
+                    title      = appstrings.navFoodTitle,
+                    subtitle   = appstrings.navFoodSubtitle,
                     iconRes    = R.drawable.ic_salad_nav,
                     accentColor = foodColor,
                     onClick    = { openPlacesList("Healthy Food", R.drawable.ic_salad_nav, foodColor) }
                 )
 
                 NavigationCard(
-                    title      = "Supplements",
-                    subtitle   = "Protein & nutrition shops",
+                    title      = appstrings.navSuppsTitle,
+                    subtitle   = appstrings.navSuppsSubtitle,
                     iconRes    = R.drawable.ic_supplements,
                     accentColor = suppsColor,
                     onClick    = { openPlacesList("Supplements", R.drawable.ic_supplements, suppsColor) }
                 )
 
                 NavigationCard(
-                    title      = "Dietitians",
-                    subtitle   = "Nutritionists & clinics",
+                    title      = appstrings.navDietitiansTitle,
+                    subtitle   = appstrings.navDietitiansSubtitle,
                     iconRes    = R.drawable.ic_dietitians,
                     accentColor = dietColor,
                     onClick    = { openPlacesList("Dietitians", R.drawable.ic_dietitians, dietColor) }

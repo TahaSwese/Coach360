@@ -219,7 +219,7 @@ fun MainBottomBar(
                     )
                 }
 
-                // ABOUT
+                // GYMS (Formerly ABOUT)
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -233,7 +233,7 @@ fun MainBottomBar(
                     BottomNavIcon(
                         R.drawable.ic_reservation,
                         appstrings.navGyms,
-                        currentScreen == BottomNavScreen.ABOUT
+                        currentScreen == BottomNavScreen.GYMS
                     )
                 }
             }

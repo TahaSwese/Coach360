@@ -14,7 +14,7 @@ module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   if (req.method !== 'POST') return res.status(405).send('Use POST method');
 
-  const { fcmToken, callerName, callerImage, roomName, callerId, type, isVideoCall } = req.body;
+  const { fcmToken, callerName, callerImage, roomName, callerId, type, isVideoCall, messageText } = req.body;
 
   if (!fcmToken) return res.status(400).json({ error: 'Missing fcmToken' });
 
@@ -30,7 +30,8 @@ module.exports = async function handler(req, res) {
         callerImage: callerImage || "",
         roomName: roomName || "",
         callerId: callerId || "",
-        isVideoCall: isVideoStr
+        isVideoCall: isVideoStr,
+        messageText: messageText || ""
       },
       android: { priority: 'high' }
     };

@@ -78,6 +78,8 @@ import com.example.coach360.data.gallery.ProgressPhotoEntity
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.gallery.GalleryViewModel
 import com.example.coach360.utils.media.ZoomableImage
+import com.example.coach360.language.appstrings
+import com.example.coach360.language.LanguageManager
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
@@ -138,7 +140,7 @@ fun GalleryScreen(onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            AppTopBar(title = "Progress Photos", onBack = onBack)
+            AppTopBar(title = appstrings.galleryTitle, onBack = onBack)
         },
         floatingActionButton = {
             FloatingActionButton(
@@ -169,7 +171,7 @@ fun GalleryScreen(onBack: () -> Unit) {
             // --- PHOTO GRID ---
             if (photos.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No photos yet.", fontFamily = AppFont, color = ThemeColors.TextSecondary)
+                    Text(appstrings.galleryNoPhotos, fontFamily = AppFont, color = ThemeColors.TextSecondary)
                 }
             } else {
                 Row(
@@ -182,7 +184,7 @@ fun GalleryScreen(onBack: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "History",
+                        appstrings.galleryHistory,
                         fontFamily = AppFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
@@ -190,7 +192,7 @@ fun GalleryScreen(onBack: () -> Unit) {
                     )
                     Spacer(Modifier.weight(1f))
                     Text(
-                        if (selection.isEmpty()) "Select 2 to compare" else "${selection.size} selected",
+                        if (selection.isEmpty()) appstrings.galleryCompareInstruction else appstrings.gallerySelectedCount(selection.size),
                         fontFamily = AppFont,
                         fontSize = 12.sp,
                         color = BluePrimary
@@ -222,6 +224,19 @@ fun GalleryScreen(onBack: () -> Unit) {
         val before = sorted.firstOrNull()
         val after = sorted.lastOrNull().takeIf { selection.size > 1 }
 
+        val beforeDateText = remember(before, LanguageManager.isArabic) {
+            before?.let {
+                val locale = if (LanguageManager.isArabic) Locale.forLanguageTag("ar") else Locale.US
+                SimpleDateFormat("dd MMM yyyy", locale).format(Date(it.timestamp))
+            } ?: ""
+        }
+        val afterDateText = remember(after, LanguageManager.isArabic) {
+            after?.let {
+                val locale = if (LanguageManager.isArabic) Locale.forLanguageTag("ar") else Locale.US
+                SimpleDateFormat("dd MMM yyyy", locale).format(Date(it.timestamp))
+            } ?: ""
+        }
+
         Dialog(
             onDismissRequest = { showFullScreenCompare.value = false },
             properties = DialogProperties(usePlatformDefaultWidth = false) // Makes it truly full screen
@@ -239,7 +254,7 @@ fun GalleryScreen(onBack: () -> Unit) {
                     Box(modifier = Modifier.weight(1f).fillMaxHeight().padding(2.dp)) {
                         ZoomableImage(data = before?.filePath)
                         Text(
-                            "BEFORE\n${before?.dateAdded}",
+                            "${appstrings.galleryBefore}\n$beforeDateText",
                             color = ThemeColors.Surface,
                             fontFamily = AppFont,
                             fontSize = 12.sp,
@@ -255,7 +270,7 @@ fun GalleryScreen(onBack: () -> Unit) {
                     Box(modifier = Modifier.weight(1f).fillMaxHeight().padding(2.dp)) {
                         ZoomableImage(data = after?.filePath)
                         Text(
-                            "AFTER\n${after?.dateAdded}",
+                            "${appstrings.galleryAfter}\n$afterDateText",
                             color = ThemeColors.Surface,
                             fontFamily = AppFont,
                             fontSize = 12.sp,
@@ -293,7 +308,7 @@ fun GalleryScreen(onBack: () -> Unit) {
                     horizontalAlignment = Alignment.Start
                 ) {
                     Text(
-                        text = "Add Photo",
+                        text = appstrings.galleryAddPhoto,
                         fontFamily = AppFont,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
@@ -301,7 +316,7 @@ fun GalleryScreen(onBack: () -> Unit) {
                     )
                     Spacer(Modifier.height(24.dp))
 
-                    SourceOption("Take a picture", Icons.Default.CameraAlt, BluePrimary) {
+                    SourceOption(appstrings.galleryTakePic, Icons.Default.CameraAlt, BluePrimary) {
                         showSourceDialog.value = false
                         if (ContextCompat.checkSelfPermission(
                                 context,
@@ -313,7 +328,7 @@ fun GalleryScreen(onBack: () -> Unit) {
 
                     Spacer(Modifier.height(12.dp))
 
-                    SourceOption("Gallery", Icons.Default.PhotoLibrary, Color(0xFFFB8C00)) {
+                    SourceOption(appstrings.galleryFromGallery, Icons.Default.PhotoLibrary, Color(0xFFFB8C00)) {
                         showSourceDialog.value = false
                         galleryLauncher.launch("image/*")
                     }
@@ -325,7 +340,7 @@ fun GalleryScreen(onBack: () -> Unit) {
                         modifier = Modifier.align(Alignment.End)
                     ) {
                         Text(
-                            "Cancel",
+                            appstrings.Cancel,
                             fontFamily = AppFont,
                             color = ThemeColors.TextSecondary,
                             fontWeight = FontWeight.Medium
@@ -361,7 +376,7 @@ fun ComparisonView(selection: List<ProgressPhotoEntity>, onFullScreen: () -> Uni
                     .padding(12.dp)
                     .height(300.dp)
             ) {
-                ComparisonSlot(photo = beforePhoto, label = "Before", modifier = Modifier.weight(1f))
+                ComparisonSlot(photo = beforePhoto, label = appstrings.galleryLabelBefore, modifier = Modifier.weight(1f))
                 Column(
                     modifier = Modifier.width(16.dp).fillMaxHeight(),
                     verticalArrangement = Arrangement.Center,
@@ -369,7 +384,7 @@ fun ComparisonView(selection: List<ProgressPhotoEntity>, onFullScreen: () -> Uni
                 ) {
                     Box(Modifier.width(1.dp).fillMaxHeight(0.8f).background(Color.LightGray))
                 }
-                ComparisonSlot(photo = afterPhoto, label = "After", modifier = Modifier.weight(1f))
+                ComparisonSlot(photo = afterPhoto, label = appstrings.galleryLabelAfter, modifier = Modifier.weight(1f))
             }
 
             // "FULL SCREEN" Button Overlay
@@ -489,12 +504,18 @@ fun ComparisonSlot(photo: ProgressPhotoEntity?, label: String, modifier: Modifie
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
-                Text("Select...", color = ThemeColors.TextSecondary, fontFamily = AppFont, fontSize = 12.sp)
+                Text(appstrings.gallerySelect, color = ThemeColors.TextSecondary, fontFamily = AppFont, fontSize = 12.sp)
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
         Text(label, fontWeight = FontWeight.Bold, fontFamily = AppFont, fontSize = 14.sp, color = V0TextDark)
-        Text(photo?.dateAdded ?: "--", color = ThemeColors.TextSecondary, fontSize = 11.sp, fontFamily = AppFont)
+        val dateText = remember(photo, LanguageManager.isArabic) {
+            photo?.let {
+                val locale = if (LanguageManager.isArabic) Locale.forLanguageTag("ar") else Locale.US
+                SimpleDateFormat("dd MMM yyyy", locale).format(Date(it.timestamp))
+            } ?: "--"
+        }
+        Text(dateText, color = ThemeColors.TextSecondary, fontSize = 11.sp, fontFamily = AppFont)
     }
 }
 
@@ -523,7 +544,11 @@ fun PhotoGridItem(photo: ProgressPhotoEntity, isSelected: Boolean, onSelect: () 
                         modifier = Modifier.fillMaxSize())
                 }
                 Row(modifier = Modifier.fillMaxWidth().padding(8.dp, 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(photo.dateAdded, fontSize = 12.sp, fontFamily = AppFont, color = V0TextDark, fontWeight = FontWeight.Medium)
+                    val dateText = remember(photo.timestamp, LanguageManager.isArabic) {
+                        val locale = if (LanguageManager.isArabic) Locale.forLanguageTag("ar") else Locale.US
+                        SimpleDateFormat("dd MMM yyyy", locale).format(Date(photo.timestamp))
+                    }
+                    Text(dateText, fontSize = 12.sp, fontFamily = AppFont, color = V0TextDark, fontWeight = FontWeight.Medium)
                     Icon(Icons.Default.Delete, "Delete", tint = Color.Red, modifier = Modifier.size(18.dp).clickable { showDeleteDialog.value = true })
                 }
             }
@@ -533,8 +558,8 @@ fun PhotoGridItem(photo: ProgressPhotoEntity, isSelected: Boolean, onSelect: () 
     if (showDeleteDialog.value) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog.value = false },
-            title = { Text("Delete Photo", fontFamily = AppFont, fontWeight = FontWeight.Bold, color = V0TextDark) },
-            text = { Text("Are you sure you want to delete this photo? This action cannot be undone.", fontFamily = AppFont, color = V0TextGray) },
+            title = { Text(appstrings.galleryDeleteTitle, fontFamily = AppFont, fontWeight = FontWeight.Bold, color = V0TextDark) },
+            text = { Text(appstrings.galleryDeleteMsg, fontFamily = AppFont, color = V0TextGray) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -543,12 +568,12 @@ fun PhotoGridItem(photo: ProgressPhotoEntity, isSelected: Boolean, onSelect: () 
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F))
                 ) {
-                    Text("Delete", fontFamily = AppFont)
+                    Text(appstrings.Delete, fontFamily = AppFont)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog.value = false }) {
-                    Text("Cancel", fontFamily = AppFont, color = V0TextDark)
+                    Text(appstrings.Cancel, fontFamily = AppFont, color = V0TextDark)
                 }
             },
             containerColor = ThemeColors.Surface,

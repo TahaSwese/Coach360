@@ -20,6 +20,26 @@ class CallMessagingService : FirebaseMessagingService() {
         val type = message.data["type"] ?: "incoming_call"
         val callerNameFallback = message.data["callerName"] ?: "Someone"
 
+        // 1. Handle Chat Messages
+        if (type == "chat_message") {
+            val chatId = message.data["roomName"] ?: ""
+            if (com.example.coach360.ui.chat.ChatScreen.activeChatId == chatId) {
+                return
+            }
+            val senderName = message.data["callerName"] ?: "Someone"
+            val senderImage = message.data["callerImage"] ?: ""
+            val senderId = message.data["callerId"] ?: ""
+            val messageText = message.data["messageText"] ?: ""
+            CallNotificationManager.showChatMessageNotification(
+                context = this,
+                senderName = senderName,
+                senderImage = senderImage,
+                senderId = senderId,
+                messageText = messageText
+            )
+            return
+        }
+
         // Handle cancel instantly
         if (type == "cancel_call") {
             CallNotificationManager.cancelCallNotification(this)
@@ -49,8 +69,10 @@ class CallMessagingService : FirebaseMessagingService() {
                         )
                     }
                 } else if (type == "missed_call") {
+                    val callerId = message.data["callerId"] ?: ""
+                    val callerImage = message.data["callerImage"] ?: ""
                     CallNotificationManager.cancelCallNotification(this@CallMessagingService)
-                    CallNotificationManager.showMissedCallNotification(this@CallMessagingService, callerNameFallback)
+                    CallNotificationManager.showMissedCallNotification(this@CallMessagingService, callerNameFallback, callerId, callerImage)
                     sendBroadcast(android.content.Intent("ACTION_KILL_CALL_ACTIVITY"))
                 }
             } catch (e: Exception) {

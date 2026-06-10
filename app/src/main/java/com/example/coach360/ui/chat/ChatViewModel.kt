@@ -26,7 +26,8 @@ class ChatViewModel : ViewModel() {
     private var rtdbStatusListener: com.google.firebase.database.ValueEventListener? = null
     private val firestore = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
-    private val currentUid = auth.currentUser?.uid ?: ""
+    private val currentUid: String
+        get() = auth.currentUser?.uid ?: ""
     private val _inbox = MutableStateFlow<List<ChatRoom>>(emptyList())
     val inbox = _inbox.asStateFlow()
     private val _messages = MutableStateFlow<List<ChatMessage>>(emptyList())
@@ -51,7 +52,8 @@ class ChatViewModel : ViewModel() {
 
     private var currentChatId = ""
     init {
-        if (currentUid.isNotEmpty()) {
+        val uid = auth.currentUser?.uid ?: ""
+        if (uid.isNotEmpty()) {
             listenToInbox()
         }
     }
@@ -155,7 +157,7 @@ class ChatViewModel : ViewModel() {
                 }).dispatch()
         }
 
-    fun sendMessage(chatId: String, text: String, otherUid: String, otherUserName: String, myUserName: String) {
+    fun sendMessage(chatId: String, text: String, otherUid: String, otherUserName: String, myUserName: String, myUserImage: String) {
         if (text.isBlank() || currentUid.isEmpty()) return
         // Send a standard text message (no media)
         saveMessageToFirestore(
@@ -165,7 +167,8 @@ class ChatViewModel : ViewModel() {
             mediaTypes = emptyList(), // Pass an empty list for text messages
             otherUid = otherUid,
             otherUserName = otherUserName,
-            myUserName = myUserName
+            myUserName = myUserName,
+            myUserImage = myUserImage
         )
     }
 
@@ -175,7 +178,8 @@ class ChatViewModel : ViewModel() {
         mediaType: String,
         otherUid: String,
         otherUserName: String,
-        myUserName: String
+        myUserName: String,
+        myUserImage: String
     ) {
         // 1. Validation
         if (currentUid.isEmpty() || filePaths.isEmpty()) return
@@ -239,7 +243,8 @@ class ChatViewModel : ViewModel() {
                     mediaTypes = List(uploadedUrls.size) { mediaType },
                     otherUid = otherUid,
                     otherUserName = otherUserName,
-                    myUserName = myUserName
+                    myUserName = myUserName,
+                    myUserImage = myUserImage
                 )
             }
 
@@ -288,7 +293,8 @@ class ChatViewModel : ViewModel() {
         mediaTypes: List<String>,
         otherUid: String,
         otherUserName: String,
-        myUserName: String
+        myUserName: String,
+        myUserImage: String
     ) {
         if (text.isBlank() && mediaUrls.isEmpty()) return
 
@@ -338,6 +344,55 @@ class ChatViewModel : ViewModel() {
 
         batch.commit().addOnSuccessListener {
             roomRef.update("unreadCounts.$otherUid", FieldValue.increment(1))
+            if (chatId == currentChatId && messagesListener == null) {
+                startMessagesListener(chatId)
+            }
+            sendChatMessageNotification(
+                targetUid = otherUid,
+                senderName = myUserName,
+                senderImage = myUserImage,
+                chatId = chatId,
+                messageText = lastMsgText
+            )
+        }
+    }
+
+    private fun sendChatMessageNotification(
+        targetUid: String,
+        senderName: String,
+        senderImage: String,
+        chatId: String,
+        messageText: String
+    ) {
+        val rtdb = com.google.firebase.database.FirebaseDatabase.getInstance()
+        rtdb.getReference("users/$targetUid/fcmToken").get().addOnSuccessListener { snapshot ->
+            val token = snapshot.getValue(String::class.java)
+            if (!token.isNullOrEmpty()) {
+                viewModelScope.launch(Dispatchers.IO) {
+                    try {
+                        val url = java.net.URL("https://coach360-livekit-api.vercel.app/api/notify")
+                        val connection = url.openConnection() as java.net.HttpURLConnection
+                        connection.requestMethod = "POST"
+                        connection.setRequestProperty("Content-Type", "application/json")
+                        connection.doOutput = true
+                        
+                        val json = org.json.JSONObject().apply {
+                            put("fcmToken", token)
+                            put("type", "chat_message")
+                            put("callerName", senderName)
+                            put("callerImage", senderImage)
+                            put("roomName", chatId)
+                            put("callerId", currentUid)
+                            put("messageText", messageText)
+                        }
+                        
+                        connection.outputStream.write(json.toString().toByteArray())
+                        connection.responseCode
+                    } catch (e: Exception) {
+                        android.util.Log.e("ChatDebug", "Failed to send FCM message notification", e)
+                    }
+                }
+            }
         }
     }
 
@@ -351,15 +406,8 @@ class ChatViewModel : ViewModel() {
         listenToMessages(currentChatId)
     }
 
-    fun listenToMessages(chatId: String) {
-        // If we opened a new chat, reset the limit back to 50
-        if (chatId != currentChatId) {
-            _currentMessageLimit.value = 50L
-            currentChatId = chatId
-        }
-
+    fun startMessagesListener(chatId: String) {
         messagesListener?.remove()
-
         messagesListener = firestore.collection("Chats").document(chatId)
             .collection("Messages")
             // Get the NEWEST messages first to apply the limit
@@ -380,6 +428,29 @@ class ChatViewModel : ViewModel() {
                         markMessagesAsRead(chatId, otherUid)
                     }
                 }
+            }
+    }
+
+    fun listenToMessages(chatId: String) {
+        // If we opened a new chat, reset the limit back to 50
+        if (chatId != currentChatId) {
+            _currentMessageLimit.value = 50L
+            currentChatId = chatId
+        }
+
+        messagesListener?.remove()
+        messagesListener = null
+
+        firestore.collection("Chats").document(chatId).get()
+            .addOnSuccessListener { document ->
+                if (document.exists()) {
+                    startMessagesListener(chatId)
+                } else {
+                    _messages.value = emptyList()
+                }
+            }
+            .addOnFailureListener {
+                _messages.value = emptyList()
             }
     }
 
@@ -488,6 +559,35 @@ class ChatViewModel : ViewModel() {
 
                 // 3. Delete the parent chat room itself
                 chatRef.delete().await()
+
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    fun clearChat(chatId: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val db = FirebaseFirestore.getInstance()
+                val chatRef = db.collection("Chats").document(chatId)
+
+                // 1. Fetch all messages in the chat
+                val messagesSnapshot = chatRef.collection("Messages").get().await()
+
+                // 2. Safe chunked deletion for large chats (Firestore limit is 500 per batch)
+                messagesSnapshot.documents.chunked(400).forEach { chunk ->
+                    val batch = db.batch()
+                    chunk.forEach { doc -> batch.delete(doc.reference) }
+                    batch.commit().await()
+                }
+
+                // 3. Reset the parent chat room's lastMessage fields
+                chatRef.update(mapOf(
+                    "lastMessage" to "",
+                    "lastMessageTime" to System.currentTimeMillis(),
+                    "unreadCounts" to emptyMap<String, Int>()
+                )).await()
 
             } catch (e: Exception) {
                 e.printStackTrace()

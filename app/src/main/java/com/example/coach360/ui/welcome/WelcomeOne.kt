@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.example.coach360.R
 import com.example.coach360.language.AppTextLayout
+import com.example.coach360.language.appstrings
+import com.example.coach360.language.LanguageManager
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.auth.AuthActivity
 import com.example.coach360.ui.components.*
@@ -72,7 +74,7 @@ class WelcomeOne : BaseActivity() {
             )
 
             Text(
-                text = "Welcome To\nCoach 360",
+                text = appstrings.welcomeOneTitle,
                 fontFamily = AppFont,
                 fontWeight = FontWeight.Bold,
                 fontSize = 35.sp,
@@ -88,16 +90,16 @@ class WelcomeOne : BaseActivity() {
             Text(
                 text = buildAnnotatedString {
                     withStyle(style = SpanStyle(color = ThemeColors.TextPrimary)) {
-                        append("Track Your ")
+                        append(appstrings.welcomeOneTrackYour)
                     }
                     withStyle(style = SpanStyle(color = Color(0xFFFFA500))) {
-                        append("Nutrition")
+                        append(appstrings.welcomeOneNutrition)
                     }
                     withStyle(style = SpanStyle(color = ThemeColors.TextPrimary)) {
-                        append(" Transform Your ")
+                        append(appstrings.welcomeOneTransformYour)
                     }
                     withStyle(style = SpanStyle(color = Color(0xFF00AA00))) {
-                        append("Health")
+                        append(appstrings.welcomeOneHealth)
                     }
                     withStyle(style = SpanStyle(color = ThemeColors.TextPrimary)) {
                         append(".")
@@ -117,7 +119,7 @@ class WelcomeOne : BaseActivity() {
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Stay healthy by tracking your calories.",
+                text = appstrings.welcomeOneStayHealthy,
                 fontFamily = AppFont,
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
@@ -133,7 +135,7 @@ class WelcomeOne : BaseActivity() {
 
             // 5. Proceed Button
             PrimaryButton(
-                text = "Let's Get Started",
+                text = appstrings.welcomeOneGetStarted,
                 onClick = {
                     lifecycleScope.launch { UserStore(this@WelcomeOne).setHasSeenWelcome(true) }
                     val intent = Intent(this@WelcomeOne, AuthActivity::class.java)
@@ -148,7 +150,7 @@ class WelcomeOne : BaseActivity() {
 
             // 6. Leave Button
             SecondaryButton(
-                text = "Leave",
+                text = appstrings.welcomeOneLeave,
                 onClick = { showLeaveConfirmationDialog() }
             )
             Spacer(modifier = Modifier.height(16.dp))
@@ -156,10 +158,11 @@ class WelcomeOne : BaseActivity() {
     }
 
     private fun showLeaveConfirmationDialog() {
+        val isAr = LanguageManager.isArabic
         AlertDialog.Builder(this)
-            .setMessage("Are you sure you want to leave?")
-            .setPositiveButton("Yes") { _, _ -> finishAffinity() }
-            .setNegativeButton("No", null)
+            .setMessage(if (isAr) "هل أنت متأكد أنك تريد المغادرة؟" else "Are you sure you want to leave?")
+            .setPositiveButton(if (isAr) "نعم" else "Yes") { _, _ -> finishAffinity() }
+            .setNegativeButton(if (isAr) "لا" else "No", null)
             .show()
     }
 }

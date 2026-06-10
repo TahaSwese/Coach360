@@ -123,7 +123,7 @@ val V0TextGray @Composable get() = ThemeColors.TextSecondary
 val BluePrimary = Color(0xFF4A9EE9)
 val RedPrimary = Color(0xFFAD1457)
 
-enum class BottomNavScreen { HOME, REPORTS, CHEF, COACHES, ABOUT }
+enum class BottomNavScreen { HOME, REPORTS, CHEF, COACHES, GYMS }
 
 // ==========================
 //         HELPERS
@@ -524,8 +524,21 @@ fun SelectionDialog(
                             Box(modifier = Modifier
                                 .height(50.dp)
                                 .fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                val displayItem = when(item) {
+                                    "Male" -> appstrings.welcomeMale
+                                    "Female" -> appstrings.welcomeFemale
+                                    "Lose Weight" -> appstrings.welcomeLoseWeight
+                                    "Bulk Up" -> appstrings.welcomeBulkUp
+                                    "Maintain Weight" -> appstrings.welcomeMaintainWeight
+                                    "Sedentary" -> appstrings.welcomeActivitySedentary
+                                    "Light" -> appstrings.welcomeActivityLight
+                                    "Moderate" -> appstrings.welcomeActivityModerate
+                                    "Very Active" -> appstrings.welcomeActivityVeryActive
+                                    "Extra Active" -> appstrings.welcomeActivityExtraActive
+                                    else -> item
+                                }
                                 Text(
-                                    text = item,
+                                    text = displayItem,
                                     // Font size is slightly smaller than numbers so long text fits perfectly!
                                     fontSize = if (isSelected) 22.sp else 16.sp,
                                     fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Normal,
@@ -546,7 +559,7 @@ fun SelectionDialog(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = BluePrimary)
                 ) {
-                    Text("Confirm", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(appstrings.confirmBtn, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 }
             }
         }
@@ -645,7 +658,7 @@ fun NumberPickerDialog(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = BluePrimary)
                 ) {
-                    Text("Confirm", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(appstrings.confirmBtn, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 }
             }
         }
@@ -665,7 +678,7 @@ fun FeetInchesPickerDialog(
     Dialog(onDismissRequest = onDismiss) {
         Surface(shape = RoundedCornerShape(20.dp), color = ThemeColors.Surface) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-                Text(text = "Height (Imperial)", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = V0TextDark, fontFamily = AppFont)
+                Text(text = appstrings.heightImperial, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = V0TextDark, fontFamily = AppFont)
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Row(
@@ -752,7 +765,7 @@ fun FeetInchesPickerDialog(
                             }
                         }
                     }
-                    Text("ft", fontWeight = FontWeight.Bold, color = V0TextDark, modifier = Modifier.padding(end = 16.dp))
+                    Text(appstrings.unitFt, fontWeight = FontWeight.Bold, color = V0TextDark, modifier = Modifier.padding(end = 16.dp))
 
                     // --- Inches Picker ---
                     Box(modifier = Modifier
@@ -830,11 +843,11 @@ fun FeetInchesPickerDialog(
                             }
                         }
                     }
-                    Text("in", fontWeight = FontWeight.Bold, color = V0TextDark)
+                    Text(appstrings.unitIn, fontWeight = FontWeight.Bold, color = V0TextDark)
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
-                PrimaryButton(text = "Confirm", onClick = { onConfirm(selectedFeet, selectedInches) })
+                PrimaryButton(text = appstrings.confirmBtn, onClick = { onConfirm(selectedFeet, selectedInches) })
             }
         }
     }

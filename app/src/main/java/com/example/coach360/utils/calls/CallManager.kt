@@ -198,9 +198,9 @@ object CallManager {
         val myUid = FirebaseAuth.getInstance().currentUser?.uid
 
         if (call != null && call.callerId == myUid && call.status != "answered") {
-            sendCancelNotification(call.targetId, isMissedCall = true, callerName = call.callerName)
+            sendCancelNotification(call.targetId, isMissedCall = true, callerName = call.callerName, callerImage = call.callerImage)
         } else if (call != null && call.callerId == myUid) {
-            sendCancelNotification(call.targetId, isMissedCall = false, callerName = call.callerName)
+            sendCancelNotification(call.targetId, isMissedCall = false, callerName = call.callerName, callerImage = call.callerImage)
         }
 
         // Caller calculates duration and saves the log
@@ -253,9 +253,10 @@ object CallManager {
         }
     }
 
-    private fun sendCancelNotification(targetUid: String, isMissedCall: Boolean, callerName: String) {
+    private fun sendCancelNotification(targetUid: String, isMissedCall: Boolean, callerName: String, callerImage: String = "") {
         val rtdb = FirebaseDatabase.getInstance()
         val typeStr = if (isMissedCall) "missed_call" else "cancel_call"
+        val myUid = FirebaseAuth.getInstance().currentUser?.uid ?: ""
         rtdb.getReference("users/$targetUid/fcmToken").get().addOnSuccessListener { snapshot ->
             val token = snapshot.getValue(String::class.java)
             if (!token.isNullOrEmpty()) {
@@ -266,8 +267,16 @@ object CallManager {
                         connection.requestMethod = "POST"
                         connection.setRequestProperty("Content-Type", "application/json")
                         connection.doOutput = true
-                        val json = """{"fcmToken":"$token", "type":"$typeStr", "callerName":"$callerName"}"""
-                        connection.outputStream.write(json.toByteArray())
+                        
+                        val json = JSONObject().apply {
+                            put("fcmToken", token)
+                            put("type", typeStr)
+                            put("callerName", callerName)
+                            put("callerImage", callerImage)
+                            put("callerId", myUid)
+                        }
+                        
+                        connection.outputStream.write(json.toString().toByteArray())
                         connection.responseCode
                     } catch (_: Exception) {}
                 }

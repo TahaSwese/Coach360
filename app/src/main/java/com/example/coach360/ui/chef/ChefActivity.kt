@@ -20,9 +20,10 @@ import com.example.coach360.ui.components.MainBottomBar
 import com.example.coach360.ui.dashboard.MainActivity
 import com.example.coach360.ui.reports.ReportsActivity
 import com.example.coach360.R
-import com.example.coach360.ui.about.AboutActivity
+import com.example.coach360.ui.gyms.GymsActivity
 import com.example.coach360.base.BaseActivity
 import com.example.coach360.language.AppTextLayout
+import com.example.coach360.language.appstrings
 import com.example.coach360.ui.components.AppTopBar
 import com.example.coach360.ui.components.MainChefScreen
 import com.example.coach360.ui.components.SavedRecipesScreen
@@ -73,7 +74,7 @@ fun ChefScreenContent(onBack: () -> Unit) {
     }
     fun navToChef() { /* Already Here */ }
     fun navToAbout() {
-        val intent = Intent(context, AboutActivity::class.java)
+        val intent = Intent(context, GymsActivity::class.java)
         intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP
         context.startActivity(intent)
         (context as? BaseActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
@@ -86,12 +87,12 @@ fun ChefScreenContent(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             AppTopBar(
-                title = if (showArchive) "Saved Recipes" else "Smart Chef AI",
+                title = if (showArchive) appstrings.chefSavedRecipes else appstrings.chefSmartAI,
                 onBack = { if (showArchive) showArchive = false else navToHome() },
                 actions = {
                     if (!showArchive) {
                         IconButton(onClick = { showArchive = true }) {
-                            Icon(Icons.Default.Bookmarks, contentDescription = "Saved", tint = V0Emerald)
+                            Icon(Icons.Default.Bookmarks, contentDescription = "Saved", tint = V0Emerald) //<- keep this the same
                         }
                     }
                 }

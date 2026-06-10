@@ -37,6 +37,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.material.icons.filled.CheckCircle
+import com.example.coach360.language.AppTextLayout
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.theme.ThemeColors.TextPrimary
 import com.example.coach360.ui.components.AppFont
@@ -45,6 +46,8 @@ import com.example.coach360.ui.components.NotificationOptionCard
 import com.example.coach360.ui.components.V0TextDark
 import com.example.coach360.ui.components.V0TextGray
 import kotlinx.coroutines.delay
+import com.example.coach360.language.appstrings
+import com.example.coach360.language.LanguageManager
 
 class NotificationsActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -52,6 +55,7 @@ class NotificationsActivity : BaseActivity() {
         val userStore = UserStore(this)
         @Suppress("DEPRECATION")
         setContent {
+            AppTextLayout {
                 NotificationsScreen(
                     userStore = userStore,
                     onBack = {
@@ -59,6 +63,7 @@ class NotificationsActivity : BaseActivity() {
                         overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                     }
                 )
+            }
         }
     }
 }
@@ -82,11 +87,13 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
         weightFreq = if (data.weightReminderFreq > 0) data.weightReminderFreq else 3
     }
 
-    // --- PERMISSIONS ---
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { isGranted ->
-        if (!isGranted) Toast.makeText(context, "Permissions required for notifications", Toast.LENGTH_SHORT).show()
+        if (!isGranted) {
+            val permMsg = if (LanguageManager.isArabic) "الإذن مطلوب لتلقي الإشعارات" else "Permissions required for notifications"
+            Toast.makeText(context, permMsg, Toast.LENGTH_SHORT).show()
+        }
     }
 
     fun checkPerms() {
@@ -126,7 +133,7 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            AppTopBar(title = "Notifications", onBack = onBack)
+            AppTopBar(title = appstrings.notification, onBack = onBack)
         },
         containerColor = ThemeColors.Background
     ) { padding ->
@@ -136,13 +143,13 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
                 .padding(20.dp)
         ) {
 
-            Text("General", fontSize = 14.sp, color = ThemeColors.TextSecondary, fontFamily = AppFont, fontWeight = FontWeight.Bold)
+            Text(appstrings.notifGeneral, fontSize = 14.sp, color = ThemeColors.TextSecondary, fontFamily = AppFont, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(10.dp))
 
             // 1. FOOD CARD
             NotificationOptionCard(
-                title = "Food Reminders",
-                subtitle = if (foodNotifEnabled) "Active" else "Disabled",
+                title = appstrings.getFoodReminderChannelName(LanguageManager.isArabic),
+                subtitle = if (foodNotifEnabled) appstrings.notifActive else appstrings.notifDisabled,
                 icon = Icons.Default.Notifications,
                 color = Color(0xFFFFA726),
                 isOn = foodNotifEnabled,
@@ -150,13 +157,13 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
             )
 
             Spacer(modifier = Modifier.height(24.dp))
-            Text("Tracking", fontSize = 14.sp, color = ThemeColors.TextSecondary, fontFamily = AppFont, fontWeight = FontWeight.Bold)
+            Text(appstrings.notifTracking, fontSize = 14.sp, color = ThemeColors.TextSecondary, fontFamily = AppFont, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(10.dp))
 
             // 2. WEIGHT CARD
             NotificationOptionCard(
-                title = "Weight Check-in",
-                subtitle = if (weightNotifEnabled) "Active (Every $weightFreq day)" else "Disabled",
+                title = appstrings.notifWeightCheckIn,
+                subtitle = if (weightNotifEnabled) appstrings.notifWeightActiveSub(weightFreq) else appstrings.notifDisabled,
                 icon = Icons.Default.MonitorWeight,
                 color = Color(0xFF42A5F5),
                 isOn = weightNotifEnabled,
@@ -170,7 +177,7 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
             // ============================================
             HorizontalDivider()
             Spacer(modifier = Modifier.height(20.dp))
-            Text("Testing Zone", fontSize = 12.sp, color = Color.Red, fontFamily = AppFont, fontWeight = FontWeight.Bold)
+            Text(appstrings.notifTestingZone, fontSize = 12.sp, color = Color.Red, fontFamily = AppFont, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(10.dp))
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -178,26 +185,28 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
                     onClick = {
                         checkPerms()
                         NotificationScheduler.triggerTestNotification(context, "FOOD")
-                        Toast.makeText(context, "Sent Food Notification", Toast.LENGTH_SHORT).show()
+                        val msg = if (LanguageManager.isArabic) "تم إرسال إشعار الطعام" else "Sent Food Notification"
+                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)),
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Text("Test Food Msg", fontSize = 12.sp)
+                    Text(appstrings.notifTestFoodMsg, fontSize = 12.sp)
                 }
 
                 Button(
                     onClick = {
                         checkPerms()
                         NotificationScheduler.triggerTestNotification(context, "WEIGHT")
-                        Toast.makeText(context, "Sent Weight Notification", Toast.LENGTH_SHORT).show()
+                        val msg = if (LanguageManager.isArabic) "تم إرسال إشعار الوزن" else "Sent Weight Notification"
+                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2)),
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Text("Test Weight Msg", fontSize = 12.sp)
+                    Text(appstrings.notifTestWeightMsg, fontSize = 12.sp)
                 }
             }
         }
@@ -210,10 +219,10 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
         Dialog(onDismissRequest = { showFoodDialog.value = false }) {
             Surface(shape = RoundedCornerShape(16.dp), color = ThemeColors.Surface) {
                 Column(Modifier.padding(24.dp)) {
-                    Text("App Notifications", fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, color = V0TextDark)
+                    Text(appstrings.notifAppNotifications, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, color = V0TextDark)
                     Spacer(Modifier.height(20.dp))
                     Text(
-                        "Making the app remind you to resume your food intake.",
+                        appstrings.notifFoodReminderDesc,
                         fontSize = 14.sp,
                         fontFamily = AppFont,
                         color = ThemeColors.TextSecondary
@@ -221,7 +230,7 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
                     Spacer(Modifier.height(20.dp))
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Enable", modifier = Modifier.weight(1f), fontFamily = AppFont, color = V0TextDark)
+                        Text(appstrings.notifEnable, modifier = Modifier.weight(1f), fontFamily = AppFont, color = V0TextDark)
                         Switch(
                             checked = foodNotifEnabled,
                             onCheckedChange = { isChecked ->
@@ -233,7 +242,7 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
                     }
                     Spacer(Modifier.height(10.dp))
                     TextButton(onClick = { showFoodDialog.value = false }, modifier = Modifier.align(Alignment.End)) {
-                        Text("Close", color = TextPrimary)
+                        Text(appstrings.notifClose, color = TextPrimary)
                     }
                 }
             }
@@ -251,9 +260,9 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
         Dialog(onDismissRequest = { showWeightDialog.value = false }) {
             Surface(shape = RoundedCornerShape(16.dp), color = ThemeColors.Surface) {
                 Column(Modifier.padding(24.dp)) {
-                    Text("Weight Reminders", fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, color = V0TextDark)
+                    Text(appstrings.getWeightReminderChannelName(LanguageManager.isArabic), fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, color = V0TextDark)
                     Spacer(Modifier.height(20.dp))
-                    Text("Remind you to weight yourself, Choose after how many days you want to be reminded", fontSize = 14.sp, fontFamily = AppFont, color = ThemeColors.TextSecondary)
+                    Text(appstrings.notifWeightRemindersDesc, fontSize = 14.sp, fontFamily = AppFont, color = ThemeColors.TextSecondary)
                     Spacer(Modifier.height(16.dp))
 
                     // INPUT FIELD
@@ -261,7 +270,7 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
                         value = tempDays,
                         onValueChange = { if (it.all { c -> c.isDigit() }) tempDays = it },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Days", color = V0TextGray) },
+                        label = { Text(appstrings.notifDaysLabel, color = V0TextGray) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = TextPrimary,
@@ -288,7 +297,7 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2)),
                         shape = RoundedCornerShape(8.dp)
                     ) {
-                        Text("Save & Update")
+                        Text(appstrings.notifSaveAndUpdate)
                     }
                     // ANIMATED SUCCESS MESSAGE
                     AnimatedVisibility(
@@ -313,7 +322,7 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
                             Icon(Icons.Default.CheckCircle, null, tint = Color(0xFF4CAF50), modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Updated to $savedDaysValue days",
+                                text = appstrings.notifUpdatedToDays(savedDaysValue),
                                 color = Color(0xFF2E7D32),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
@@ -327,7 +336,7 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
                     Spacer(Modifier.height(20.dp))
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Enable", modifier = Modifier.weight(1f), fontFamily = AppFont, fontWeight = FontWeight.Bold, color = V0TextDark)
+                        Text(appstrings.notifEnable, modifier = Modifier.weight(1f), fontFamily = AppFont, fontWeight = FontWeight.Bold, color = V0TextDark)
                         Switch(
                             checked = weightNotifEnabled,
                             onCheckedChange = { isChecked ->
@@ -339,7 +348,7 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
                     }
                     Spacer(Modifier.height(10.dp))
                     TextButton(onClick = { showWeightDialog.value = false }, modifier = Modifier.align(Alignment.End)) {
-                        Text("Close", color = TextPrimary)
+                        Text(appstrings.notifClose, color = TextPrimary)
                     }
                 }
             }

@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.coach360.base.BaseActivity
 import com.example.coach360.database.AppDatabase
 import com.example.coach360.language.AppTextLayout
+import com.example.coach360.language.appstrings
 import com.example.coach360.ui.components.FoodSearchScreenLayout
 import com.example.coach360.utils.app.UserStore
 
@@ -42,7 +43,7 @@ class FavoriteFoodsActivity : BaseActivity() {
                     }
                 }
                 FoodSearchScreenLayout(
-                    screenTitle = "Favorites",
+                    screenTitle = appstrings.foodFavoritesTitle,
                     foodList = displayedList,
                     isLoading = false,
                     onSearchTriggered = { query -> localSearchQuery = query },
@@ -57,7 +58,8 @@ class FavoriteFoodsActivity : BaseActivity() {
                     // Explicitly adding the empty default parameters so the compiler doesn't get confused!
                     onSaveFood = { _ -> },
                     onDeleteFood = { _ -> },
-                    onRestoreDefaults = { }
+                    onRestoreDefaults = { },
+                    isFavorites = true
                 )
             }
         }

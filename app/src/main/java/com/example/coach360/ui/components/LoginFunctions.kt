@@ -76,11 +76,14 @@ import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockReset
 import androidx.compose.material3.*
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.LayoutDirection
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
@@ -88,6 +91,7 @@ import androidx.core.content.edit
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.theme.ThemeColors.Border
 import com.example.coach360.theme.ThemeColors.TextDarkGray
+import com.example.coach360.language.appstrings
 import com.example.coach360.utils.app.FailDialog
 
 enum class AuthMode { LOGIN, SIGNUP, FORGOT_PASSWORD }
@@ -154,7 +158,7 @@ fun SecondaryButton(
 fun SelectorField(
     modifier: Modifier = Modifier,
     text: String,
-    label: String = "Select...",
+    label: String = appstrings.loginSelectPlaceholder,
     onClick: () -> Unit,
     textAlign: TextAlign = TextAlign.Start
 ) {
@@ -269,22 +273,22 @@ fun RoleSetupScreen(onSetupComplete: (String, String) -> Unit) {
     ) {
         Spacer(modifier = Modifier.height(32.dp))
 
-        Text("Complete Your Profile", fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = Color(0xFF00BFA5))
+        Text(appstrings.roleSetupTitle, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = Color(0xFF00BFA5))
         Spacer(modifier = Modifier.height(8.dp))
-        Text("How will you be using the app?", fontFamily = AppFont, color = ThemeColors.TextSecondary, fontSize = 14.sp)
+        Text(appstrings.roleSetupSubtitle, fontFamily = AppFont, color = ThemeColors.TextSecondary, fontSize = 14.sp)
 
         Spacer(modifier = Modifier.height(32.dp))
 
         // Role Selection
         SelectionCard(
-            title = "Standard User",
+            title = appstrings.roleSetupStandardUser,
             icon = painterResource(id = R.drawable.ic_user),
             isSelected = role == "user",
             onSelect = { role = "user" }
         )
         Spacer(modifier = Modifier.height(16.dp))
         SelectionCard(
-            title = "Private Coach",
+            title = appstrings.roleSetupPrivateCoach,
             icon = painterResource(id = R.drawable.ic_coach),
             isSelected = role == "coach",
             onSelect = { role = "coach" }
@@ -298,7 +302,7 @@ fun RoleSetupScreen(onSetupComplete: (String, String) -> Unit) {
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
-            label = { Text("Choose a Username", fontFamily = AppFont) },
+            label = { Text(appstrings.roleSetupChooseUsername, fontFamily = AppFont) },
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
@@ -324,7 +328,7 @@ fun RoleSetupScreen(onSetupComplete: (String, String) -> Unit) {
                 Spacer(modifier = Modifier.height(16.dp))
                 OutlinedTextField(value = specialty
                     , onValueChange = { specialty = it },
-                    label = { Text("Specialty", fontFamily = AppFont) },
+                    label = { Text(appstrings.roleSetupSpecialty, fontFamily = AppFont) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -342,7 +346,7 @@ fun RoleSetupScreen(onSetupComplete: (String, String) -> Unit) {
                 Spacer(modifier = Modifier.height(16.dp))
                 OutlinedTextField(value = phone,
                     onValueChange = { phone = it },
-                    label = { Text("Phone Number", fontFamily = AppFont) },
+                    label = { Text(appstrings.roleSetupPhone, fontFamily = AppFont) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -360,9 +364,9 @@ fun RoleSetupScreen(onSetupComplete: (String, String) -> Unit) {
                 Spacer(modifier = Modifier.height(16.dp))
                 Box(modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
-                        value = if (experience.isNotEmpty()) "$experience Years" else "",
+                        value = if (experience.isNotEmpty()) appstrings.roleSetupYears(experience) else "",
                         onValueChange = { },
-                        label = { Text("Years of Experience", fontFamily = AppFont) },
+                        label = { Text(appstrings.roleSetupExperience, fontFamily = AppFont) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         readOnly = true, // Stops the keyboard from opening
@@ -389,7 +393,7 @@ fun RoleSetupScreen(onSetupComplete: (String, String) -> Unit) {
                 OutlinedTextField(
                     value = bio,
                     onValueChange = { bio = it },
-                    label = { Text("Bio / About you (Optional)",
+                    label = { Text(appstrings.roleSetupBio,
                         fontFamily = AppFont) },
                     modifier = Modifier.fillMaxWidth().height(100.dp),
                     shape = RoundedCornerShape(12.dp), maxLines = 4,
@@ -436,7 +440,7 @@ fun RoleSetupScreen(onSetupComplete: (String, String) -> Unit) {
                 )
             ) {
                 Text(
-                    if (role == "user") "Continue" else "Save & Continue",
+                    if (role == "user") appstrings.roleSetupContinue else appstrings.roleSetupSaveContinue,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = AppFont,
@@ -448,12 +452,12 @@ fun RoleSetupScreen(onSetupComplete: (String, String) -> Unit) {
     }
     if (showExperienceDialog.value) {
         NumberPickerDialog(
-            title = "Years of Experience",
+            title = appstrings.roleSetupExperiencePickerTitle,
             isDecimal = false,
             minValue = 1.0,
             maxValue = 50.0,
             currentValue = experience.toDoubleOrNull() ?: 5.0,
-            suffix = "yrs",
+            suffix = appstrings.roleSetupYrsSuffix,
             onDismiss = { showExperienceDialog.value = false },
             onConfirm = {
                 experience = it.toInt().toString()
@@ -468,6 +472,16 @@ fun AuthScreen(
     onNavigateToProfileSetup: () -> Unit,
     onNavigateToMain: () -> Unit
 ) {
+    val googleCancelledVal = appstrings.loginGoogleCancelled
+    val resetSentVal = appstrings.loginResetSent
+    val errAlreadyExistsVal = appstrings.loginErrAlreadyExists
+    val errWeakPasswordVal = appstrings.loginErrWeakPassword
+    val errInvalidEmailVal = appstrings.loginErrInvalidEmail
+    val errUserNotFoundVal = appstrings.loginErrUserNotFound
+    val errNetworkVal = appstrings.loginErrNetwork
+    val errIncorrectCredentialsVal = appstrings.loginErrIncorrectCredentials
+    val errGenericVal = appstrings.loginErrGeneric
+
     val viewModel: AuthViewModel = viewModel()
     val authState by viewModel.authState.collectAsState()
     val context = LocalContext.current
@@ -499,7 +513,7 @@ fun AuthScreen(
             val account = task.getResult(ApiException::class.java)
             account?.idToken?.let { viewModel.signWithGoogle(it) }
         } catch (_: Exception) {
-            Toast.makeText(context, "Google Sign-In Cancelled", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, googleCancelledVal, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -510,7 +524,10 @@ fun AuthScreen(
             .requestEmail()
             .build()
         val googleSignInClient = GoogleSignIn.getClient(context, gso)
-        googleSignInLauncher.launch(googleSignInClient.signInIntent)
+        // Sign out first to clear cached accounts and force showing the chooser dialog
+        googleSignInClient.signOut().addOnCompleteListener {
+            googleSignInLauncher.launch(googleSignInClient.signInIntent)
+        }
     }
 
     // --- AUTH STATE LISTENER ---
@@ -519,7 +536,7 @@ fun AuthScreen(
             is AuthState.Authenticated -> onNavigateToMain()
             is AuthState.NeedsProfileSetup -> onNavigateToProfileSetup()
             is AuthState.PasswordResetSent -> {
-                Toast.makeText(context, "Reset link sent to your email!", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, resetSentVal, Toast.LENGTH_LONG).show()
                 mode = AuthMode.LOGIN
                 viewModel.resetState()
             }
@@ -528,14 +545,14 @@ fun AuthScreen(
                 val rawError = (authState as AuthState.Error).message.lowercase()
                 failMessage.value = when {
                     // 1. Most specific errors
-                    rawError.contains("already in use") || rawError.contains("collision") -> "This account already exists"
-                    rawError.contains("weak") || rawError.contains("6 characters") -> "Password must be at least 6 characters long."
-                    rawError.contains("format") || rawError.contains("badly") -> "Please enter a valid email address."
-                    rawError.contains("user not found") || rawError.contains("no user") -> "No account found with this email."
-                    rawError.contains("network") || rawError.contains("connection") -> "No internet connection."
+                    rawError.contains("already in use") || rawError.contains("collision") -> errAlreadyExistsVal
+                    rawError.contains("weak") || rawError.contains("6 characters") -> errWeakPasswordVal
+                    rawError.contains("format") || rawError.contains("badly") -> errInvalidEmailVal
+                    rawError.contains("user not found") || rawError.contains("no user") -> errUserNotFoundVal
+                    rawError.contains("network") || rawError.contains("connection") -> errNetworkVal
                     // 2. Generic login failures
-                    rawError.contains("password") || rawError.contains("credential") || rawError.contains("invalid") -> "Incorrect email or password."
-                    else -> "Authentication failed. Please try again."
+                    rawError.contains("password") || rawError.contains("credential") || rawError.contains("invalid") -> errIncorrectCredentialsVal
+                    else -> errGenericVal
                 }
                 viewModel.resetState()
             }
@@ -590,7 +607,7 @@ fun AuthScreen(
                 Row(modifier = Modifier.fillMaxWidth().clickable { mode = AuthMode.LOGIN }.padding(bottom = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = ThemeColors.TextSecondary, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Back to Sign In", color = ThemeColors.TextPrimary, fontSize = 14.sp, fontFamily = AppFont)
+                    Text(appstrings.loginBackToSignIn, color = ThemeColors.TextPrimary, fontSize = 14.sp, fontFamily = AppFont)
                 }
                 Icon(Icons.Outlined.LockReset, null, tint = primaryGreen, modifier = Modifier.size(64.dp).background(primaryGreen.copy(alpha = 0.1f), CircleShape).padding(16.dp))
                 Spacer(Modifier.height(16.dp))
@@ -598,9 +615,9 @@ fun AuthScreen(
 
             Text(
                 text = when (mode) {
-                    AuthMode.LOGIN -> "Welcome"
-                    AuthMode.SIGNUP -> "Create Account"
-                    AuthMode.FORGOT_PASSWORD -> "Forgot Password?"
+                    AuthMode.LOGIN -> appstrings.loginWelcomeTitle
+                    AuthMode.SIGNUP -> appstrings.loginCreateAccountTitle
+                    AuthMode.FORGOT_PASSWORD -> appstrings.loginForgotPasswordTitle
                 },
                 fontSize = 24.sp, fontWeight = FontWeight.Bold, color = ThemeColors.TextPrimary, fontFamily = AppFont
             )
@@ -610,8 +627,8 @@ fun AuthScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = when (mode) {
-                        AuthMode.SIGNUP -> "Start your fitness journey today"
-                        AuthMode.FORGOT_PASSWORD -> "Enter your email address and we'll send you a link to reset your password."
+                        AuthMode.SIGNUP -> appstrings.loginSignupSubtitle
+                        AuthMode.FORGOT_PASSWORD -> appstrings.loginForgotSubtitle
                         else -> ""
                     },
                     fontSize = 14.sp, color = ThemeColors.TextSecondary, textAlign = TextAlign.Center, fontFamily = AppFont
@@ -635,14 +652,14 @@ fun AuthScreen(
                             modifier = Modifier.size(24.dp)
                         )
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text("Continue with Google", color = ThemeColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
+                        Text(appstrings.loginContinueGoogle, color = ThemeColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
                     }
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     HorizontalDivider(modifier = Modifier.weight(1f), color = TextDarkGray)
-                    Text(" OR ", color = ThemeColors.TextSecondary, modifier = Modifier.padding(horizontal = 16.dp), fontSize = 14.sp)
+                    Text(appstrings.loginOrDivider, color = ThemeColors.TextSecondary, modifier = Modifier.padding(horizontal = 16.dp), fontSize = 14.sp)
                     HorizontalDivider(modifier = Modifier.weight(1f), color = TextDarkGray)
                 }
                 Spacer(modifier = Modifier.height(24.dp))
@@ -650,19 +667,20 @@ fun AuthScreen(
 
             // --- 4. INPUT FIELDS ---
             ModernAuthField(
-                label = "Email Address",
+                label = appstrings.loginEmailLabel,
                 value = email,
                 onValueChange = { email = it; emailError = false },
                 icon = Icons.Outlined.Email,
                 bgColor = V0Surface,
                 keyboardType = KeyboardType.Email,
-                isError = emailError
+                isError = emailError,
+                forceLtr = true
             )
             Spacer(modifier = Modifier.height(16.dp))
 
             if (mode != AuthMode.FORGOT_PASSWORD) {
                 ModernAuthField(
-                    label = "Password",
+                    label = appstrings.loginPasswordLabel,
                     value = password,
                     onValueChange = { password = it; passwordError = false },
                     icon = Icons.Outlined.Lock,
@@ -671,7 +689,8 @@ fun AuthScreen(
                     isPassword = true,
                     passwordVisible = passwordVisible,
                     onVisibilityToggle = { passwordVisible = !passwordVisible },
-                    isError = passwordError
+                    isError = passwordError,
+                    forceLtr = true
                 )
                 Spacer(modifier = Modifier.height(16.dp))
             }
@@ -686,9 +705,9 @@ fun AuthScreen(
                             onCheckedChange = { rememberMe = it },
                             colors = CheckboxDefaults.colors(checkedColor = primaryGreen)
                         )
-                        Text("Remember Me", color = ThemeColors.TextSecondary, fontSize = 13.sp, fontFamily = AppFont)
+                        Text(appstrings.loginRememberMe, color = ThemeColors.TextSecondary, fontSize = 13.sp, fontFamily = AppFont)
                     }
-                    Text("Forgot Password?", color = primaryGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, modifier = Modifier.clickable { mode = AuthMode.FORGOT_PASSWORD; emailError = false; passwordError = false })
+                    Text(appstrings.loginForgotPasswordLink, color = primaryGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, modifier = Modifier.clickable { mode = AuthMode.FORGOT_PASSWORD; emailError = false; passwordError = false })
                 }
                 Spacer(modifier = Modifier.height(16.dp))
             }
@@ -727,9 +746,9 @@ fun AuthScreen(
                 ) {
                     Text(
                         text = when (mode) {
-                            AuthMode.LOGIN -> "Sign In"
-                            AuthMode.SIGNUP -> "Create Account"
-                            AuthMode.FORGOT_PASSWORD -> "Send Reset Link"
+                            AuthMode.LOGIN -> appstrings.loginSignInBtn
+                            AuthMode.SIGNUP -> appstrings.loginCreateAccountBtn
+                            AuthMode.FORGOT_PASSWORD -> appstrings.loginSendResetBtn
                         },
                         fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, color = Color.White
                     )
@@ -741,11 +760,11 @@ fun AuthScreen(
             // --- 7. BOTTOM TOGGLE ---
             Row(modifier = Modifier.fillMaxWidth().padding(bottom = 32.dp), horizontalArrangement = Arrangement.Center) {
                 Text(
-                    text = if (mode == AuthMode.SIGNUP) "Already have an account? " else if (mode == AuthMode.LOGIN) "Don't have an account? " else "Remember your password? ",
+                    text = if (mode == AuthMode.SIGNUP) appstrings.loginAlreadyHaveAccount else if (mode == AuthMode.LOGIN) appstrings.loginDontHaveAccount else appstrings.loginRememberPassword,
                     color = ThemeColors.TextSecondary, fontSize = 14.sp, fontFamily = AppFont
                 )
                 Text(
-                    text = if (mode == AuthMode.SIGNUP || mode == AuthMode.FORGOT_PASSWORD) "Sign In" else "Sign Up",
+                    text = if (mode == AuthMode.SIGNUP || mode == AuthMode.FORGOT_PASSWORD) appstrings.loginSignInToggle else appstrings.loginSignUpToggle,
                     color = primaryGreen, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont,
                     modifier = Modifier.clickable {
                         mode = if (mode == AuthMode.SIGNUP || mode == AuthMode.FORGOT_PASSWORD) AuthMode.LOGIN else AuthMode.SIGNUP
@@ -773,48 +792,52 @@ fun ModernAuthField(
     isPassword: Boolean = false,
     passwordVisible: Boolean = false,
     onVisibilityToggle: () -> Unit = {},
-    isError: Boolean = false
+    isError: Boolean = false,
+    forceLtr: Boolean = false
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(56.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (isError) Color(0xFFFFF0F0) else bgColor) // Turns light red on error
-            .border(
-                width = if (isError) 1.5.dp else 0.dp,
-                color = if (isError) Color(0xFFEF5350) else Color.Transparent, // Red border glow
-                shape = RoundedCornerShape(12.dp)
-            )
-            .padding(horizontal = 16.dp),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, tint = if (isError) Color(0xFFEF5350) else ThemeColors.TextSecondary, modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Box(modifier = Modifier.weight(1f)) {
-                if (value.isEmpty()) {
-                    Text(label, color = if (isError) Color(0xFFEF5350).copy(alpha = 0.7f) else ThemeColors.TextSecondary, fontSize = 15.sp, fontFamily = AppFont)
-                }
-                BasicTextField(
-                    value = value,
-                    onValueChange = onValueChange,
-                    textStyle = TextStyle(color = ThemeColors.TextPrimary, fontSize = 15.sp, fontFamily = AppFont),
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-                    visualTransformation = if (isPassword && !passwordVisible) PasswordVisualTransformation() else VisualTransformation.None,
-                    modifier = Modifier.fillMaxWidth()
+    val layoutDirection = if (forceLtr) LayoutDirection.Ltr else LocalLayoutDirection.current
+    CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(if (isError) Color(0xFFFFF0F0) else bgColor) // Turns light red on error
+                .border(
+                    width = if (isError) 1.5.dp else 0.dp,
+                    color = if (isError) Color(0xFFEF5350) else Color.Transparent, // Red border glow
+                    shape = RoundedCornerShape(12.dp)
                 )
-            }
+                .padding(horizontal = 16.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, contentDescription = null, tint = if (isError) Color(0xFFEF5350) else ThemeColors.TextSecondary, modifier = Modifier.size(20.dp))
+                Spacer(modifier = Modifier.width(12.dp))
 
-            if (isPassword) {
-                IconButton(onClick = onVisibilityToggle, modifier = Modifier.size(24.dp)) {
-                    Icon(
-                        imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                        contentDescription = "Toggle Password",
-                        tint = if (isError) Color(0xFFEF5350) else ThemeColors.TextSecondary
+                Box(modifier = Modifier.weight(1f)) {
+                    if (value.isEmpty()) {
+                        Text(label, color = if (isError) Color(0xFFEF5350).copy(alpha = 0.7f) else ThemeColors.TextSecondary, fontSize = 15.sp, fontFamily = AppFont)
+                    }
+                    BasicTextField(
+                        value = value,
+                        onValueChange = onValueChange,
+                        textStyle = TextStyle(color = ThemeColors.TextPrimary, fontSize = 15.sp, fontFamily = AppFont),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+                        visualTransformation = if (isPassword && !passwordVisible) PasswordVisualTransformation() else VisualTransformation.None,
+                        modifier = Modifier.fillMaxWidth()
                     )
+                }
+
+                if (isPassword) {
+                    IconButton(onClick = onVisibilityToggle, modifier = Modifier.size(24.dp)) {
+                        Icon(
+                            imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                            contentDescription = appstrings.loginTogglePasswordDesc,
+                            tint = if (isError) Color(0xFFEF5350) else ThemeColors.TextSecondary
+                        )
+                    }
                 }
             }
         }

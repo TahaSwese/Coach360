@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.example.coach360.R
 import com.example.coach360.language.AppTextLayout
+import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.components.*
 import com.example.coach360.utils.app.UserStore
@@ -99,7 +100,7 @@ class WelcomeFour : BaseActivity() {
                 Spacer(modifier = Modifier.height(25.dp))
 
                 Text(
-                    text = "Step 3 of 4",
+                    text = appstrings.welcomeStep3Of4,
                     color = ThemeColors.TextSecondary,
                     fontSize = 12.sp,
                     fontFamily = AppFont,
@@ -121,7 +122,7 @@ class WelcomeFour : BaseActivity() {
                 // --- Question Text ---
                 StaggeredEnterAnimation(visible = startAnim, index = 1) {
                     Text(
-                        text = "What is your Goal?",
+                        text = appstrings.welcomeFourTitle,
                         fontFamily = AppFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 24.sp,
@@ -136,7 +137,7 @@ class WelcomeFour : BaseActivity() {
                 // Index 2: Lose Weight
                 StaggeredEnterAnimation(visible = startAnim, index = 2) {
                     SelectionCard(
-                        title = "Lose Weight",
+                        title = appstrings.welcomeLoseWeight,
                         icon = painterResource(id = R.drawable.ic_lose),
                         isSelected = selectedGoal == "Lose Weight",
                         onSelect = { selectedGoal = "Lose Weight" }
@@ -148,7 +149,7 @@ class WelcomeFour : BaseActivity() {
                 // Index 3: Bulk Up
                 StaggeredEnterAnimation(visible = startAnim, index = 3) {
                     SelectionCard(
-                        title = "Bulk Up",
+                        title = appstrings.welcomeBulkUp,
                         icon = painterResource(id = R.drawable.ic_gain),
                         isSelected = selectedGoal == "Bulk Up",
                         onSelect = { selectedGoal = "Bulk Up" }
@@ -160,7 +161,7 @@ class WelcomeFour : BaseActivity() {
                 // Index 4: General Health
                 StaggeredEnterAnimation(visible = startAnim, index = 4) {
                     SelectionCard(
-                        title = "Maintain Weight",
+                        title = appstrings.welcomeMaintainWeight,
                         icon = painterResource(id = R.drawable.ic_maintain),
                         isSelected = selectedGoal == "Maintain Weight",
                         onSelect = { selectedGoal = "Maintain Weight" }
@@ -175,7 +176,7 @@ class WelcomeFour : BaseActivity() {
                 StaggeredEnterAnimation(visible = startAnim, index = 5) {
                     Column {
                         PrimaryButton(
-                            text = "Next",
+                            text = appstrings.welcomeNext,
                             isEnabled = selectedGoal.isNotEmpty(),
                             onClick = { onNext(selectedGoal) }
                         )
@@ -183,7 +184,7 @@ class WelcomeFour : BaseActivity() {
                         Spacer(modifier = Modifier.height(16.dp))
 
                         SecondaryButton(
-                            text = "Back",
+                            text = appstrings.welcomeBack,
                             onClick = onBack
                         )
                     }

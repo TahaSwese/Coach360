@@ -434,6 +434,7 @@ fun SummaryStatsCalories(logs: List<DailyLogEntity>) {
 @Composable
 fun SummaryStatsWeight(logs: List<DailyLogEntity>, goalWeight: Double) {
     val weightLogs = logs.filter { it.weight > 0.1 }.sortedBy { it.date }
+    val isAr = LanguageManager.isArabic
 
     // 1. Compare the very FIRST weight to the CURRENT weight (Total Progress)
     val startW = weightLogs.firstOrNull()?.weight ?: 0.0
@@ -442,10 +443,11 @@ fun SummaryStatsWeight(logs: List<DailyLogEntity>, goalWeight: Double) {
     val diff = if (weightLogs.isNotEmpty()) endW - startW else 0.0
 
     // 2. Smart Formatting
+    val unit = appstrings.unitKg
     val diffStr = when {
-        diff > 0 -> "+${String.format("%.1f", diff)} kg"
-        diff < 0 -> "${String.format("%.1f", diff)} kg"
-        else -> "0.0 kg"
+        diff > 0 -> "+${String.format("%.1f", diff)} $unit"
+        diff < 0 -> "${String.format("%.1f", diff)} $unit"
+        else -> "0.0 $unit"
     }
 
     // 3. Smart Colors (Adapts to Bulking vs Cutting)
@@ -462,12 +464,15 @@ fun SummaryStatsWeight(logs: List<DailyLogEntity>, goalWeight: Double) {
     Surface(shape = RoundedCornerShape(16.dp), color = V0Surface, shadowElevation = 2.dp) {
         Row(modifier = Modifier.padding(20.dp).fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Weight Change", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextPrimary, fontFamily = AppFont)
+                Text(appstrings.reportWeightChange, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextPrimary, fontFamily = AppFont)
                 Spacer(modifier = Modifier.height(5.dp))
-                if (weightLogs.size < 2) {
-                    Text("0.0 kg", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = TextSecondary)
-                } else {
-                    Text(diffStr, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = diffColor)
+
+                CompositionLocalProvider(LocalLayoutDirection provides if (isAr) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+                    if (weightLogs.size < 2) {
+                        Text("0.0 $unit", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = TextSecondary)
+                    } else {
+                        Text(diffStr, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = diffColor)
+                    }
                 }
             }
         }
@@ -477,7 +482,7 @@ fun SummaryStatsWeight(logs: List<DailyLogEntity>, goalWeight: Double) {
 @SuppressLint("DefaultLocale")
 @Composable
 fun GoalProgressTracker(logs: List<DailyLogEntity>, goalWeight: Double, currentWeight: Double) {
-    if (goalWeight < 0.1) return // Don't show if they haven't set a goal
+    if (goalWeight < 0.1) return
 
     val validLogs = logs.filter { it.weight > 0.1 }.sortedBy { it.date }
     val startWeight = validLogs.firstOrNull()?.weight ?: currentWeight
@@ -499,19 +504,19 @@ fun GoalProgressTracker(logs: List<DailyLogEntity>, goalWeight: Double, currentW
 
     // 4. Dynamic Smart Text
     val statusTitle = when {
-        isSurpassed && distanceRemaining >= 0.5 -> "Goal Surpassed! 🏆"
-        isReached -> "Goal Reached! 🎉"
-        distanceRemaining <= 2.0 -> "Almost There 🔥"
-        progressPct >= 0.5f -> "On Track 🚀"
-        else -> "Keep Pushing 💪"
+        isSurpassed && distanceRemaining >= 0.5 -> appstrings.goalSurpassed
+        isReached -> appstrings.goalReached
+        distanceRemaining <= 2.0 -> appstrings.goalAlmost
+        progressPct >= 0.5f -> appstrings.goalOnTrack
+        else -> appstrings.goalKeepPushing
     }
 
     val subtitle = when {
-        isSurpassed && distanceRemaining >= 0.5 -> "You are ${String.format("%.1f", distanceRemaining)} kg past your target!"
-        isReached -> "You hit your target weight!"
+        isSurpassed && distanceRemaining >= 0.5 -> appstrings.goalPastTarget(String.format("%.1f", distanceRemaining))
+        isReached -> appstrings.goalHitTarget
         else -> {
-            val verb = if (isGaining) "gain" else "lose"
-            "${String.format("%.1f", distanceRemaining)} kg left to $verb"
+            val formattedWeight = String.format("%.1f", distanceRemaining)
+            if (isGaining) appstrings.goalLeftToGain(formattedWeight) else appstrings.goalLeftToLose(formattedWeight)
         }
     }
 
@@ -548,8 +553,8 @@ fun GoalProgressTracker(logs: List<DailyLogEntity>, goalWeight: Double, currentW
 
             // Progress Bar Header
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Start: ${String.format("%.1f", startWeight)} kg", fontSize = 12.sp, color = TextPrimary, fontFamily = AppFont)
-                Text("Target: $goalWeight kg", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (isReached) Color(0xFF4CAF50) else Color(0xFF1976D2), fontFamily = AppFont)
+                Text("${appstrings.goalStart}: ${String.format("%.1f", startWeight)} ${appstrings.unitKg}", fontSize = 14.sp, color = TextPrimary, fontFamily = AppFont)
+                Text("${appstrings.goalTarget}: $goalWeight ${appstrings.unitKg}", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (isReached) Color(0xFF4CAF50) else Color(0xFF1976D2), fontFamily = AppFont)
             }
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -572,7 +577,7 @@ fun MacrosPieChartTab(log: DailyLogEntity) {
 
     // Safety check
     if (total <= 0) {
-        EmptyState("Log meals to start calculating macros")
+        EmptyState(appstrings.macroLogMeals)
         return
     }
 
@@ -645,23 +650,23 @@ fun MacrosPieChartTab(log: DailyLogEntity) {
             // Header Row
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Spacer(modifier = Modifier.weight(1.1f))
-                Text("Total", fontSize = 12.sp, color = TextSecondary, modifier = Modifier.weight(0.3f), textAlign = TextAlign.End)
-                Text("Goal", fontSize = 12.sp, color = TextSecondary, modifier = Modifier.weight(0.3f), textAlign = TextAlign.End)
+                Text(appstrings.macroTotal, fontSize = 12.sp, color = V0TextDark, modifier = Modifier.weight(0.3f), textAlign = TextAlign.End)
+                Text(appstrings.macroGoal, fontSize = 12.sp, color = V0TextDark, modifier = Modifier.weight(0.3f), textAlign = TextAlign.End)
             }
 
             Spacer(modifier = Modifier.height(10.dp))
             HorizontalDivider(color = Color(0xFFF1F5F9))
 
             // Carbs Row
-            MacroListRow("Carbohydrates", carbs, carbsPct.toInt(), "45%", carbsColor)
+            MacroListRow(appstrings.macroCarbs, carbs, carbsPct.toInt(), "45%", carbsColor)
             HorizontalDivider(color = Color(0xFFF1F5F9))
 
             // Fat Row
-            MacroListRow("Fat", fat, fatPct.toInt(), "25%", fatColor)
+            MacroListRow(appstrings.macroFat, fat, fatPct.toInt(), "25%", fatColor)
             HorizontalDivider(color = Color(0xFFF1F5F9))
 
             // Protein Row
-            MacroListRow("Protein", protein, proteinPct.toInt(), "30%", proteinColor)
+            MacroListRow(appstrings.macroProtein, protein, proteinPct.toInt(), "30%", proteinColor)
             HorizontalDivider(color = Color(0xFFF1F5F9))
         }
     }
@@ -806,13 +811,15 @@ fun FoodHistoryList(foods: List<FoodLogEntry>) {
                                                     fontSize = 12.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     lineHeight = 12.sp,
-                                                    color = TextPrimary
+                                                    color = TextPrimary,
+                                                    fontFamily = Poppins
                                                 )
                                                 Text(
                                                     text = unitLabel,
                                                     fontSize = 9.sp,
                                                     color = TextPrimary,
-                                                    lineHeight = 9.sp
+                                                    lineHeight = 9.sp,
+                                                    fontFamily = Poppins
                                                 )
                                             }
                                         }
@@ -832,14 +839,16 @@ fun FoodHistoryList(foods: List<FoodLogEntry>) {
                                             Text(
                                                 "P:${item.protein.toInt()} C:${item.carbs.toInt()} F:${item.fat.toInt()}",
                                                 color = TextSecondary,
-                                                fontSize = 12.sp
+                                                fontSize = 12.sp,
+                                                fontFamily = Poppins
                                             )
                                         }
                                         Text(
                                             text = "${item.calories} ${appstrings.reportFoodCard}",
                                             fontWeight = FontWeight.Bold,
                                             color = Color(0xFF4CAF50),
-                                            fontSize = 13.sp
+                                            fontSize = 13.sp,
+                                            fontFamily = Poppins
                                         )
                                     }
                                 }

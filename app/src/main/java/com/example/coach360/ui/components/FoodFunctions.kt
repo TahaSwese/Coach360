@@ -72,6 +72,7 @@ import com.example.coach360.theme.ThemeColors
 import com.example.coach360.theme.ThemeColors.TextPrimary
 import com.example.coach360.theme.ThemeColors.TextSecondary
 import com.example.coach360.utils.app.SuccessDialog
+import com.example.coach360.language.appstrings
 
 // ==========================
 // SECTION: Food Screen
@@ -91,7 +92,8 @@ fun FoodSearchScreenLayout(
     onConfirmAdd: (FoodEntity, Double, Boolean) -> Unit,
     onSaveFood: (FoodEntity) -> Unit = {},
     onDeleteFood: (FoodEntity) -> Unit = {},
-    onRestoreDefaults: () -> Unit = {}
+    onRestoreDefaults: () -> Unit = {},
+    isFavorites: Boolean = false
 ) {
     val context = LocalContext.current
     var searchQuery by remember { mutableStateOf("") }
@@ -129,7 +131,7 @@ fun FoodSearchScreenLayout(
                     }
                 },
                 actions = {
-                    if (screenTitle != "Favorites") {
+                    if (!isFavorites) {
                         // 1. Restore Default DB Icon
                         Box(
                             modifier = Modifier
@@ -206,7 +208,7 @@ fun FoodSearchScreenLayout(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(ThemeColors.Surface, RoundedCornerShape(12.dp)),
-                placeholder = { Text("Search for food...", fontFamily = AppFont, color = TextSecondary) },
+                placeholder = { Text(appstrings.foodSearchPlaceholder, fontFamily = AppFont, color = TextSecondary) },
                 leadingIcon = { Icon(Icons.Default.Search, null, tint = TextPrimary) },
                 trailingIcon = if(searchQuery.isNotEmpty()) {{
                     IconButton(onClick = { searchQuery = ""; onSearchTriggered("") }) { Icon(Icons.Default.Close, null, tint = TextSecondary) }
@@ -222,7 +224,7 @@ fun FoodSearchScreenLayout(
             if (isLoading) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Color(0xFF1976D2)) }
             } else if (foodList.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No foods found.", color = TextSecondary) }
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(appstrings.foodNoFoodsFound, color = TextSecondary) }
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(items = foodList, key = { it.id }) { food ->
@@ -234,7 +236,7 @@ fun FoodSearchScreenLayout(
                                 onAddClick(food)
                             },
                             onFavClick = { onFavoriteClick(food) },
-                            showAction = screenTitle != "Favorites"
+                            showAction = !isFavorites
                         )
                     }
                 }
@@ -252,8 +254,9 @@ fun FoodSearchScreenLayout(
                 onConfirmAdd(selectedFood!!, amount, isUnit)
                 showSmartDialog.value = false
 
-                val unitLabel = if (isUnit) (selectedFood?.unitType ?: "Piece") else "g"
-                val toastMsg = "Consumed $amount $unitLabel of ${selectedFood?.name}"
+                val rawUnit = selectedFood?.unitType ?: "Piece"
+                val unitLabel = if (isUnit) appstrings.foodUnitLabel(rawUnit) else "g"
+                val toastMsg = appstrings.foodConsumedToast(amount.toString(), unitLabel, selectedFood?.name ?: "")
 
                 Toast.makeText(context, toastMsg, Toast.LENGTH_SHORT).show()
             },
@@ -284,10 +287,10 @@ fun FoodSearchScreenLayout(
         AlertDialog(
             onDismissRequest = { showRestoreConfirmDialog.value = false },
             title = {
-                Text(text = "Restore Database", fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text(text = appstrings.foodRestoreDbTitle, fontWeight = FontWeight.Bold, color = TextPrimary)
             },
             text = {
-                Text("Are you sure you want to restore to the default database? This will clean everything.", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextSecondary)
+                Text(appstrings.foodRestoreDbMsg, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextSecondary)
             },
             confirmButton = {
                 TextButton(
@@ -297,12 +300,12 @@ fun FoodSearchScreenLayout(
                         showRestoreSuccessDialog.value = true
                     }
                 ) {
-                    Text("Yes", color = Color(0xFFD32F2F))
+                    Text(appstrings.Yes, color = Color(0xFFD32F2F))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showRestoreConfirmDialog.value = false }) {
-                    Text("No", color = TextPrimary)
+                    Text(appstrings.No, color = TextPrimary)
                 }
             },
             containerColor = ThemeColors.Surface,
@@ -311,7 +314,7 @@ fun FoodSearchScreenLayout(
     }
     if (showRestoreSuccessDialog.value) {
         SuccessDialog(
-            message = "Database Restored",
+            message = appstrings.foodDbRestoredMsg,
             onDismiss = { showRestoreSuccessDialog.value = false }
         )
     }
@@ -341,21 +344,21 @@ fun FoodRow(
                 Text(text = food.name, fontWeight = FontWeight.Bold, fontFamily = AppFont, color = TextPrimary, fontSize = 18.sp)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "${food.calories.toInt()} kcal",
+                        text = "${food.calories.toInt()} ${appstrings.foodKcalUnit}",
                         color = Color(0xFFE65100),
                         fontFamily = AppFont,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "per 100g",
+                        text = appstrings.foodPer100g,
                         color = TextSecondary,
                         fontFamily = AppFont,
                         fontSize = 12.sp
                     )
                 }
                 Text(
-                    text = "P:${food.protein.toInt()} C:${food.carbs.toInt()} F:${food.fat.toInt()}",
+                    text = appstrings.foodMacrosFormatter(food.protein.toInt(), food.carbs.toInt(), food.fat.toInt()),
                     color = ThemeColors.TextDarkGray,
                     fontFamily = AppFont,
                     fontSize = 12.sp
@@ -438,8 +441,8 @@ fun SmartFoodDialog(
                             .background(if (ThemeColors.isDark) Color(0xFF000000) else Color(0xFFF1F5F9))
                             .padding(4.dp)
                     ) {
-                        TabItem("Grams", !isUnitMode) { isUnitMode = false }
-                        TabItem(unitLabel, isUnitMode) { isUnitMode = true }
+                        TabItem(appstrings.foodGramsTab, !isUnitMode) { isUnitMode = false }
+                        TabItem(appstrings.foodUnitLabel(unitLabel), isUnitMode) { isUnitMode = true }
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                 }
@@ -447,9 +450,9 @@ fun SmartFoodDialog(
                 // --- INPUT FIELD ---
                 // Dynamic label: "How many pieces?" or "Weight (grams)"
                 val textFieldLabel = if (isUnitMode) {
-                    "How many ${unitLabel.lowercase()}s?"
+                    appstrings.foodHowManyPieces(unitLabel)
                 } else {
-                    "Weight (grams)"
+                    appstrings.foodWeightGrams
                 }
 
                 OutlinedTextField(
@@ -489,7 +492,7 @@ fun SmartFoodDialog(
 
                 // --- RESULT TEXT ---
                 Text(
-                    text = "Total: ${calculatedKcal.toInt()} kcal",
+                    text = appstrings.foodTotalKcal(calculatedKcal.toInt()),
                     color = Color(0xFF4CAF50),
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
@@ -512,7 +515,7 @@ fun SmartFoodDialog(
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Cancel", color = Color.Red)
+                        Text(appstrings.Cancel, color = Color.Red)
                     }
 
                     Button(
@@ -520,14 +523,14 @@ fun SmartFoodDialog(
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2))
                     ) {
-                        Text("ADD")
+                        Text(appstrings.foodAddBtn)
                     }
                 }
 
                 // --- EDIT LINK ---
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "Edit or Delete this item",
+                    text = appstrings.foodEditDeleteLink,
                     color = TextSecondary,
                     fontSize = 13.sp,
                     textDecoration = TextDecoration.Underline,
@@ -571,17 +574,17 @@ fun UpsertFoodDialog(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = if (isEditMode) "Edit Food" else "Create New Food",
+                    text = if (isEditMode) appstrings.foodEditFoodTitle else appstrings.foodCreateFoodTitle,
                     fontWeight = FontWeight.Bold, fontSize = 20.sp, color = TextPrimary
                 )
-                Text(text = "Values per 100g", color = TextSecondary, fontSize = 12.sp)
+                Text(text = appstrings.foodValuesPer100g, color = TextSecondary, fontSize = 12.sp)
 
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // Name Input
                 OutlinedTextField(
                     value = name, onValueChange = { name = it },
-                    label = { Text("Food Name", color = TextSecondary) },
+                    label = { Text(appstrings.foodNameLabel, color = TextSecondary) },
                     modifier = Modifier.fillMaxWidth(), singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = TextPrimary,
@@ -598,7 +601,7 @@ fun UpsertFoodDialog(
                     OutlinedTextField(
                         value = calories,
                         onValueChange = { if (it.all { c -> c.isDigit() }) calories = it },
-                        label = { Text("Kcal", color = TextSecondary) },
+                        label = { Text(appstrings.mainKcal, color = TextSecondary) },
                         modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -610,7 +613,7 @@ fun UpsertFoodDialog(
                     )
                     OutlinedTextField(
                         value = protein, onValueChange = { protein = it }, // allow dots
-                        label = { Text("Prot(g)", color = TextSecondary) }, modifier = Modifier.weight(1f),
+                        label = { Text(appstrings.foodProtG, color = TextSecondary) }, modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = TextPrimary,
@@ -624,7 +627,7 @@ fun UpsertFoodDialog(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = carbs, onValueChange = { carbs = it },
-                        label = { Text("Carb(g)", color = TextSecondary) }, modifier = Modifier.weight(1f),
+                        label = { Text(appstrings.foodCarbG, color = TextSecondary) }, modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = TextPrimary,
@@ -635,7 +638,7 @@ fun UpsertFoodDialog(
                     )
                     OutlinedTextField(
                         value = fat, onValueChange = { fat = it },
-                        label = { Text("Fat(g)", color = TextSecondary) }, modifier = Modifier.weight(1f),
+                        label = { Text(appstrings.foodFatG, color = TextSecondary) }, modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = TextPrimary,
@@ -651,8 +654,8 @@ fun UpsertFoodDialog(
                 // Optional Unit Weight
                 OutlinedTextField(
                     value = unitWeight, onValueChange = { unitWeight = it },
-                    label = { Text("Weight of 1 Piece (Optional)", color = TextSecondary) },
-                    placeholder = { Text("e.g. 200 for per piece", color = TextSecondary) },
+                    label = { Text(appstrings.foodUnitWeightLabel, color = TextSecondary) },
+                    placeholder = { Text(appstrings.foodUnitWeightPlaceholder, color = TextSecondary) },
                     modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -672,11 +675,11 @@ fun UpsertFoodDialog(
                             onClick = { onDelete(existingFood) },
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Red),
                             modifier = Modifier.weight(1f)
-                        ) { Text("Delete") }
+                        ) { Text(appstrings.Delete) }
                     } else {
                         OutlinedButton(
                             onClick = onDismiss, modifier = Modifier.weight(1f)
-                        ) { Text("Cancel", color = Color.Red) }
+                        ) { Text(appstrings.Cancel, color = Color.Red) }
                     }
 
                     // Save Button
@@ -700,7 +703,7 @@ fun UpsertFoodDialog(
                         },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2))
-                    ) { Text(if (isEditMode) "Update" else "Create") }
+                    ) { Text(if (isEditMode) appstrings.foodUpdateBtn else appstrings.foodCreateBtn) }
                 }
             }
         }

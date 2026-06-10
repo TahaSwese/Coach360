@@ -17,6 +17,7 @@ import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.components.AppFont
 import com.example.coach360.ui.components.AppTopBar
 import com.example.coach360.ui.components.ExerciseCard
+import com.example.coach360.language.appstrings
 
 class FavoritesActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,7 +39,7 @@ fun FavoritesScreen(onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            AppTopBar(title = "Favorite Workouts", onBack = onBack)
+            AppTopBar(title = appstrings.bodyFavoriteWorkoutsTitle, onBack = onBack)
         },
         containerColor = ThemeColors.Background
     ) { padding ->
@@ -47,7 +48,7 @@ fun FavoritesScreen(onBack: () -> Unit) {
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentAlignment = Alignment.Center
             ) {
-                Text("No favorite workouts yet!", color = ThemeColors.TextPrimary, fontFamily = AppFont)
+                Text(appstrings.bodyNoFavorites, color = ThemeColors.TextPrimary, fontFamily = AppFont)
             }
         } else {
             LazyColumn(

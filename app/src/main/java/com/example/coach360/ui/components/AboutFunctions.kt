@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -52,7 +51,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -61,12 +59,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import com.example.coach360.R
-import com.example.coach360.base.BaseActivity
 import com.example.coach360.theme.ThemeColors
-import com.example.coach360.ui.chat.ChatScreen
-import com.example.coach360.ui.chef.ChefActivity
-import com.example.coach360.ui.dashboard.MainActivity
-import com.example.coach360.ui.reports.ReportsActivity
+import com.example.coach360.language.appstrings
+import com.example.coach360.language.appstrings.aboutText
 
 // ==========================
 // SECTION: About Screen
@@ -77,77 +72,12 @@ import com.example.coach360.ui.reports.ReportsActivity
 fun AboutScreenContent(onBack: () -> Unit) {
     BackHandler { onBack() }
     val context = LocalContext.current
-    val aboutText = stringResource(id = R.string.aboutText)
-
-    // Navigation Helper
-    fun safeNav(action: () -> Unit) {
-        try {
-            action()
-        } catch (_: Exception) {
-        }
-    }
 
     Scaffold(
         topBar = {
-            AppTopBar(title = "About", onBack = onBack)
+            AppTopBar(title = appstrings.about, onBack = onBack)
         },
         contentWindowInsets = WindowInsets.safeDrawing,
-        bottomBar = {
-            Box(modifier = Modifier.navigationBarsPadding()) {
-                MainBottomBar(
-                    currentScreen = BottomNavScreen.ABOUT,
-                    onHomeClick = {
-                        safeNav {
-                            val intent = Intent(context, MainActivity::class.java)
-                            intent.flags =
-                                Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                            context.startActivity(intent)
-                            (context as? BaseActivity)?.overridePendingTransition(
-                                R.anim.fade_in,
-                                R.anim.fade_out
-                            )
-                        }
-                    },
-                    onReportsClick = {
-                        safeNav {
-                            val intent = Intent(context, ReportsActivity::class.java)
-                            intent.flags =
-                                Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                            context.startActivity(intent)
-                            (context as? BaseActivity)?.overridePendingTransition(
-                                R.anim.fade_in,
-                                R.anim.fade_out
-                            )
-                        }
-                    },
-                    onChefClick = {
-                        safeNav {
-                            val intent = Intent(context, ChefActivity::class.java)
-                            intent.flags =
-                                Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                            context.startActivity(intent)
-                            (context as? BaseActivity)?.overridePendingTransition(
-                                R.anim.fade_in,
-                                R.anim.fade_out
-                            )
-                        }
-                    },
-                    onCoachesClick = {
-                        safeNav {
-                            val intent = Intent(context, ChatScreen::class.java)
-                            intent.flags =
-                                Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                            context.startActivity(intent)
-                            (context as? BaseActivity)?.overridePendingTransition(
-                                R.anim.fade_in,
-                                R.anim.fade_out
-                            )
-                        }
-                    },
-                    onAboutClick = { }
-                )
-            }
-        },
         containerColor = V0Background
     ) { paddingValues ->
         Column(
@@ -191,9 +121,9 @@ fun AboutScreenContent(onBack: () -> Unit) {
             // 3. DEVELOPER
             EntranceAnimation(delay = 200) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Developed & Designed by", fontFamily = AppFont, fontWeight = FontWeight.Bold, color = Color(0xFF1976D2), fontSize = 14.sp)
+                    Text(appstrings.aboutDevelopedBy, fontFamily = AppFont, fontWeight = FontWeight.Bold, color = Color(0xFF1976D2), fontSize = 14.sp)
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text("Taha Swese", fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = ThemeColors.TextPrimary)
+                    Text(appstrings.Me, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = ThemeColors.TextPrimary)
                 }
             }
 
@@ -214,7 +144,7 @@ fun AboutScreenContent(onBack: () -> Unit) {
                         .padding(24.dp)
                         .wrapContentHeight()
                         , horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("About The App", fontFamily = AppFont, fontWeight = FontWeight.Bold, color = Color(0xFF1976D2), fontSize = 16.sp)
+                        Text(appstrings.aboutSub, fontFamily = AppFont, fontWeight = FontWeight.Bold, color = Color(0xFF1976D2), fontSize = 16.sp)
                         Spacer(modifier = Modifier.height(12.dp))
 
                         val isArabicContent = isArabic(aboutText)
@@ -238,7 +168,7 @@ fun AboutScreenContent(onBack: () -> Unit) {
             // 5. SOCIAL ICONS
             EntranceAnimation(delay = 400) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Follow The Developer", fontFamily = AppFont, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ThemeColors.TextPrimary)
+                    Text(appstrings.aboutFollowDev, fontFamily = AppFont, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ThemeColors.TextPrimary)
                     Spacer(modifier = Modifier.height(16.dp))
                     Row(
                         horizontalArrangement = Arrangement.Center,

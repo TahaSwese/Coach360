@@ -70,6 +70,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onProfileClick: () -> Unit,
     onNotificationClick: () -> Unit,
+    onAboutClick: () -> Unit,
     onSignOutClick: (onFailure: () -> Unit) -> Unit // Update parameter to accept callback
 ) {
     val context = LocalContext.current
@@ -139,7 +140,7 @@ fun SettingsScreen(
             SettingsItem(appstrings.about,
                 appstrings.aboutSub,
                 Icons.Default.Info,
-                onClick = { /*Place Your About here*/})
+                onClick = onAboutClick)
             Spacer(modifier = Modifier.height(32.dp))
 
             // SIGN OUT BUTTON
@@ -162,8 +163,8 @@ fun SettingsScreen(
     if (showSignOutDialog.value) {
         AlertDialog(
             onDismissRequest = { if (!isSigningOut) showSignOutDialog.value = false },
-            title = { Text("Sign Out", fontFamily = AppFont, fontWeight = FontWeight.Bold, color = V0TextDark) },
-            text = { Text("Are you sure you want to sign out?", fontFamily = AppFont, color = V0TextGray) },
+            title = { Text(appstrings.signOutTitle, fontFamily = AppFont, fontWeight = FontWeight.Bold, color = V0TextDark) },
+            text = { Text(appstrings.signOutSub, fontFamily = AppFont, color = V0TextGray) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -187,13 +188,13 @@ fun SettingsScreen(
                     if (isSigningOut) {
                         CircularProgressIndicator(color = V0TextDark, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                     } else {
-                        Text("Yes", fontFamily = AppFont, color = V0TextDark)
+                        Text(appstrings.Yes, fontFamily = AppFont, color = V0TextDark)
                     }
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showSignOutDialog.value = false }, enabled = !isSigningOut) {
-                    Text("Cancel", fontFamily = AppFont, color = V0TextDark)
+                    Text(appstrings.Cancel, fontFamily = AppFont, color = V0TextDark)
                 }
             },
             containerColor = ThemeColors.Surface,
@@ -229,7 +230,7 @@ fun SettingsScreen(
     // NO INTERNET DIALOG
     if (showNoInternetDialog.value) {
         FailDialog(
-            message = "Connect to the internet first",
+            message = appstrings.loginErrNetwork,
             onDismiss = { showNoInternetDialog.value = false }
         )
     }

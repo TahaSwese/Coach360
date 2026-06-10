@@ -17,6 +17,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.coach360.data.body.BodyRepository
 import com.example.coach360.data.body.Exercise
 import com.example.coach360.theme.ThemeColors
+import com.example.coach360.language.appstrings
 import com.example.coach360.ui.components.AppFont
 import com.example.coach360.ui.components.ExerciseCard
 import com.example.coach360.ui.components.PaginationBar
@@ -33,7 +34,7 @@ class MuscleDetailActivity : BaseActivity() {
         setContent {
                 val viewModel: BodyViewModel = viewModel()
                 MuscleDetailScreen(
-                    muscleName = muscleData?.name ?: "Unknown Muscle",
+                    muscleName = if (muscleId.isNotEmpty()) appstrings.getMuscleDisplayName(muscleId) else appstrings.bodyUnknownMuscle,
                     exercises = muscleData?.exercises ?: emptyList(),
                     viewModel = viewModel,
                     onBack = { finish() }

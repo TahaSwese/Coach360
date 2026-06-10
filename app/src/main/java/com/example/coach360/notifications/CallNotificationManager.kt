@@ -15,14 +15,24 @@ import androidx.core.app.Person
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.graphics.drawable.IconCompat.createWithBitmap
 import com.example.coach360.R
+import com.example.coach360.language.LanguageManager
 import com.example.coach360.ui.chat.CallActivity
+import com.example.coach360.ui.chat.ChatScreen
 import com.example.coach360.utils.calls.CallActionReceiver
 import java.net.URL
 
 object CallNotificationManager {
     const val CHANNEL_ID = "incoming_calls_channel"
     const val MISSED_CHANNEL_ID = "missed_calls_channel"
+    const val CHAT_CHANNEL_ID = "chat_messages_channel"
     const val NOTIFICATION_ID = 1001
+
+    fun getOptimizedImageUrl(url: String): String {
+        if (url.contains("cloudinary.com") && url.contains("/image/upload/")) {
+            return url.replace("/image/upload/", "/image/upload/w_120,h_120,c_fill,q_auto:low/")
+        }
+        return url
+    }
 
     @SuppressLint("FullScreenIntentPolicy")
     fun showIncomingCallNotification(
@@ -71,7 +81,8 @@ object CallNotificationManager {
         var iconCompat: IconCompat? = null
         if (callerImage.isNotEmpty()) {
             try {
-                val url = URL(callerImage)
+                val optimizedUrl = getOptimizedImageUrl(callerImage)
+                val url = URL(optimizedUrl)
                 val connection = url.openConnection()
                 connection.doInput = true
                 connection.connect()
@@ -107,21 +118,111 @@ object CallNotificationManager {
         notificationManager.notify(NOTIFICATION_ID, notification)
     }
 
-    fun showMissedCallNotification(context: Context, callerName: String) {
+    fun showMissedCallNotification(context: Context, callerName: String, callerId: String = "", callerImage: String = "") {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channel = NotificationChannel(MISSED_CHANNEL_ID, "Missed Calls", NotificationManager.IMPORTANCE_DEFAULT).apply {
             description = "Notifications for missed calls"
         }
         manager.createNotificationChannel(channel)
 
+        val intent = Intent(context, ChatScreen::class.java).apply {
+            putExtra("OTHER_USER_UID", callerId)
+            putExtra("OTHER_USER_NAME", callerName)
+            putExtra("OTHER_USER_IMAGE", callerImage)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val reqCode = System.currentTimeMillis().toInt()
+        val pendingIntent = PendingIntent.getActivity(context, reqCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+        val isAr = LanguageManager.isArabic
         val builder = NotificationCompat.Builder(context, MISSED_CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher_foreground)
-            .setContentTitle("Missed Call")
-            .setContentText("You missed a call from $callerName")
+            .setContentTitle(if (isAr) "مكالمة فائتة" else "Missed Call")
+            .setContentText(if (isAr) "لديك مكالمة فائتة من $callerName" else "You missed a call from $callerName")
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setContentIntent(pendingIntent)
             .setAutoCancel(true)
 
-        manager.notify(System.currentTimeMillis().toInt(), builder.build())
+        val notificationId = if (callerId.isNotEmpty()) callerId.hashCode() else System.currentTimeMillis().toInt()
+
+        // 1. Show notification instantly
+        manager.notify(notificationId, builder.build())
+
+        // 2. Fetch and set avatar asynchronously in background thread
+        if (callerImage.isNotEmpty()) {
+            val optimizedUrl = getOptimizedImageUrl(callerImage)
+            Thread {
+                try {
+                    val url = URL(optimizedUrl)
+                    val connection = url.openConnection()
+                    connection.doInput = true
+                    connection.connect()
+                    val largeIcon = decodeStream(connection.inputStream)
+                    if (largeIcon != null) {
+                        builder.setLargeIcon(largeIcon)
+                        manager.notify(notificationId, builder.build())
+                    }
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }.start()
+        }
+    }
+
+    fun showChatMessageNotification(
+        context: Context,
+        senderName: String,
+        senderImage: String,
+        senderId: String,
+        messageText: String
+    ) {
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val channel = NotificationChannel(CHAT_CHANNEL_ID, "Chat Messages", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "Notifications for new chat messages"
+        }
+        manager.createNotificationChannel(channel)
+
+        val intent = Intent(context, ChatScreen::class.java).apply {
+            putExtra("OTHER_USER_UID", senderId)
+            putExtra("OTHER_USER_NAME", senderName)
+            putExtra("OTHER_USER_IMAGE", senderImage)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val reqCode = System.currentTimeMillis().toInt()
+        val pendingIntent = PendingIntent.getActivity(context, reqCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+        val notificationBuilder = NotificationCompat.Builder(context, CHAT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_chat)
+            .setContentTitle(senderName)
+            .setContentText(messageText)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+
+        val notificationId = senderId.hashCode()
+
+        // 1. Show notification instantly
+        manager.notify(notificationId, notificationBuilder.build())
+
+        // 2. Fetch and set avatar asynchronously in background thread
+        if (senderImage.isNotEmpty()) {
+            val optimizedUrl = getOptimizedImageUrl(senderImage)
+            Thread {
+                try {
+                    val url = URL(optimizedUrl)
+                    val connection = url.openConnection()
+                    connection.doInput = true
+                    connection.connect()
+                    val largeIcon = decodeStream(connection.inputStream)
+                    if (largeIcon != null) {
+                        notificationBuilder.setLargeIcon(largeIcon)
+                        manager.notify(notificationId, notificationBuilder.build())
+                    }
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }.start()
+        }
     }
 
     fun cancelCallNotification(context: Context) {

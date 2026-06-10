@@ -116,12 +116,16 @@
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
         <activity
+            android:name=".ui.gyms.GymsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Coach360" />
+        <activity
             android:name=".ui.settings.NotificationsActivity"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
         <activity
             android:name=".ui.auth.AuthActivity"
-            android:exported="true"
+            android:exported="false"
             android:theme="@style/Theme.Coach360" />
         <activity
             android:name=".ui.auth.RoleSetupActivity"

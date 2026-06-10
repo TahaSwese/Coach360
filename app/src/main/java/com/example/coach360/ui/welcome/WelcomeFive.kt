@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.example.coach360.R
 import com.example.coach360.language.AppTextLayout
+import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.theme.ThemeColors.Border
 import com.example.coach360.ui.components.*
@@ -103,6 +104,7 @@ class WelcomeFive : BaseActivity() {
 
 // Data class to keep UI code clean
 data class ActivityOptionData(
+    val id: String,
     val title: String,
     val description: String,
     val iconEmoji: String
@@ -126,11 +128,11 @@ fun WelcomeFiveScreen(
 
     // 3. Define Options with Visuals
     val options = listOf(
-        ActivityOptionData("Sedentary", "Little or no exercise", "🛋️"),
-        ActivityOptionData("Light", "Exercise 1-3 times/week", "🚶"),
-        ActivityOptionData("Moderate", "Exercise 4-5 times/week", "🏃"),
-        ActivityOptionData("Very Active", "Exercise 6-7 times/week", "🔥"),
-        ActivityOptionData("Extra Active", "Very intense daily", "🚀")
+        ActivityOptionData("Sedentary", appstrings.welcomeActivitySedentary, appstrings.welcomeActivitySedentaryDesc, "🛋️"),
+        ActivityOptionData("Light", appstrings.welcomeActivityLight, appstrings.welcomeActivityLightDesc, "🚶"),
+        ActivityOptionData("Moderate", appstrings.welcomeActivityModerate, appstrings.welcomeActivityModerateDesc, "🏃"),
+        ActivityOptionData("Very Active", appstrings.welcomeActivityVeryActive, appstrings.welcomeActivityVeryActiveDesc, "🔥"),
+        ActivityOptionData("Extra Active", appstrings.welcomeActivityExtraActive, appstrings.welcomeActivityExtraActiveDesc, "🚀")
     )
 
     // 4. Main Layout
@@ -154,7 +156,7 @@ fun WelcomeFiveScreen(
 
                     // Progress Indicator
                     Text(
-                        text = "Step 4 of 4",
+                        text = appstrings.welcomeStep4Of4,
                         color = ThemeColors.TextSecondary,
                         fontSize = 12.sp,
                         fontFamily = AppFont,
@@ -162,7 +164,7 @@ fun WelcomeFiveScreen(
                     )
                     Spacer(modifier = Modifier.height(24.dp))
                     Text(
-                        text = "How active are you?",
+                        text = appstrings.welcomeFiveTitle,
                         fontFamily = AppFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 24.sp,
@@ -173,7 +175,7 @@ fun WelcomeFiveScreen(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = "This helps us calculate your daily energy needs accurately.",
+                        text = appstrings.welcomeFiveSub,
                         fontFamily = AppFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
@@ -191,8 +193,8 @@ fun WelcomeFiveScreen(
                 StaggeredEnterAnimation(visible = startAnim, index = 1 + index) {
                     ModernActivityCard(
                         data = option,
-                        isSelected = selectedActivity == option.title,
-                        onClick = { selectedActivity = option.title }
+                        isSelected = selectedActivity == option.id,
+                        onClick = { selectedActivity = option.id }
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                 }
@@ -204,12 +206,12 @@ fun WelcomeFiveScreen(
             StaggeredEnterAnimation(visible = startAnim, index = 6) {
                 Column {
                     PrimaryButton(
-                        text = "Finish Setup",
+                        text = appstrings.welcomeFinishSetup,
                         onClick = { onNext(selectedActivity) }
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     SecondaryButton(
-                        text = "Back",
+                        text = appstrings.welcomeBack,
                         onClick = onBack
                     )
                     Spacer(modifier = Modifier.height(40.dp))

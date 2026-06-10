@@ -9,6 +9,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.coach360.R
 import com.example.coach360.language.AppTextLayout
 import com.example.coach360.ui.auth.AuthActivity
+import com.example.coach360.ui.about.AboutActivity
 import com.example.coach360.ui.components.SettingsScreen
 import com.example.coach360.ui.components.isInternetAvailable
 import com.example.coach360.utils.app.UserData
@@ -38,6 +39,10 @@ class SettingsActivity : BaseActivity() {
                     },
                     onNotificationClick = {
                         startActivity(Intent(this, NotificationsActivity::class.java))
+                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+                    },
+                    onAboutClick = {
+                        startActivity(Intent(this, AboutActivity::class.java))
                         overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                     },
                     onSignOutClick = { onFailure ->
@@ -131,13 +136,12 @@ class SettingsActivity : BaseActivity() {
                             }
                         }
                         if (uid != null) {
-                            // Tell RTDB we are offline when we log out
-                            com.google.firebase.database.FirebaseDatabase.getInstance()
-                                .getReference("status/$uid")
-                                .setValue(false)
-                                .addOnCompleteListener {
-                                    signOutAction()
-                                }
+                            // Tell RTDB we are offline when we log out and clear the FCM token
+                            val rtdb = com.google.firebase.database.FirebaseDatabase.getInstance()
+                            rtdb.getReference("status/$uid").setValue(false)
+                            rtdb.getReference("users/$uid/fcmToken").removeValue().addOnCompleteListener {
+                                signOutAction()
+                            }
                         } else {
                             signOutAction()
                         }

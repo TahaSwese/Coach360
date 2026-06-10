@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import com.example.coach360.R
 import com.example.coach360.base.BaseActivity
 import com.example.coach360.language.AppTextLayout
+import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.components.AppTopBar
 import com.example.coach360.ui.components.Tajawal
@@ -211,7 +212,7 @@ fun BodyScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             AppTopBar(
-                title = "3D Body",
+                title = appstrings.bodyTitle,
                 onBack = onBack,
                 actions = {
                     Row(
@@ -513,20 +514,22 @@ fun BodyScreen(onBack: () -> Unit) {
                     )
                 }
 
-                val dropdownItems = listOf(
-                    "chest"      to "الصدر (Chest)",
-                    "bie_tri_l"  to "الباي والتراي (Biceps & Triceps)",
-                    "forearm_l"  to "الساعد (Forearms)",
-                    "shoulder_l" to "الكتف (Shoulders)",
-                    "traps"      to "الترابيس والرقبة (Traps-Neck)",
-                    "core"       to "البطن والخواصر (Core)",
-                    "frontlegs"  to "الفخذ الأمامي (Front Legs)",
-                    "upperback"  to "الظهر العلوي (Upper Back)",
-                    "lowerback"  to "الظهر السفلي (Lower Back)",
-                    "glutes"     to "الجلوتس (Glutes)",
-                    "hamstrings" to "الفخذ الخلفي (Hamstrings)",
-                    "calves"     to "عضلة السمانة (Calves)"
-                )
+                val dropdownItems = remember {
+                    listOf(
+                        "chest",
+                        "bie_tri_l",
+                        "forearm_l",
+                        "shoulder_l",
+                        "traps",
+                        "core",
+                        "frontlegs",
+                        "upperback",
+                        "lowerback",
+                        "glutes",
+                        "hamstrings",
+                        "calves"
+                    )
+                }
 
                 // 2. Wrap in MaterialTheme to safely force deeply rounded corners on the Dropdown
                 MaterialTheme(
@@ -541,7 +544,8 @@ fun BodyScreen(onBack: () -> Unit) {
                             .background(ThemeColors.Surface)
                     ) {
                         // --- Menu Items ---
-                        dropdownItems.forEachIndexed { index, (nodeName, displayName) ->
+                        dropdownItems.forEachIndexed { index, nodeName ->
+                            val displayName = appstrings.getMuscleDisplayName(nodeName)
                             DropdownMenuItem(
                                 text = {
                                     Text(
@@ -592,7 +596,7 @@ fun BodyScreen(onBack: () -> Unit) {
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = BluePrimary)
                     ) {
-                        Text("Reset Model", fontFamily = Tajawal, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(appstrings.bodyResetModel, fontFamily = Tajawal, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                 }
             }
@@ -610,7 +614,7 @@ fun BodyScreen(onBack: () -> Unit) {
 
                 val mapping = muscleRegionMapping[selectedNodeName]
                 if (mapping != null) {
-                    lastDisplayName = mapping.first
+                    lastDisplayName = appstrings.getMuscleDisplayName(selectedNodeName ?: "")
                     lastTargetMuscleId = mapping.second
                 }
 
@@ -653,7 +657,7 @@ fun BodyScreen(onBack: () -> Unit) {
                             modifier = Modifier.fillMaxWidth().height(50.dp)
                         ) {
                             Text(
-                                text       = "Show Exercise",
+                                text       = appstrings.bodyShowExercise,
                                 fontSize   = 16.sp,
                                 fontFamily = Tajawal,
                                 fontWeight = FontWeight.Bold,

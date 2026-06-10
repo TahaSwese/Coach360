@@ -26,10 +26,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
+import com.example.coach360.language.appstrings
 import com.example.coach360.notifications.CallNotificationManager
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.components.AppFont
@@ -237,9 +239,15 @@ fun CallRenderScreen(
                     }
 
                     val statusText = when(callState) {
-                        "CALL_ENDED" -> endCallReason
-                        "CALLING" -> "Calling..."
-                        else -> if (!wasCallLoaded) "Connecting..." else if (isActualVideoCall) "Incoming video call" else "Incoming voice call"
+                        "CALL_ENDED" -> when (endCallReason) {
+                            "Call Ended" -> appstrings.callRenderCallEnded
+                            "Call Declined" -> appstrings.callRenderCallDeclined
+                            "No Response" -> appstrings.callRenderNoResponse
+                            "Missed Call" -> appstrings.callRenderMissedCall
+                            else -> endCallReason
+                        }
+                        "CALLING" -> appstrings.callRenderCalling
+                        else -> if (!wasCallLoaded) appstrings.callRenderConnecting else if (isActualVideoCall) appstrings.callRenderIncomingVideo else appstrings.callRenderIncomingVoice
                     }
                     Text(statusText, color = if(callState == "CALL_ENDED") Color.Red else Color.LightGray, fontSize = 16.sp, fontFamily = AppFont)
                 }
@@ -300,7 +308,7 @@ fun CallRenderScreen(
                             }
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = if (callState == "CALLING") "Cancel" else "Decline",
+                                text = if (callState == "CALLING") appstrings.callRenderCancel else appstrings.callRenderDecline,
                                 color = ThemeColors.Surface,
                                 fontSize = 14.sp
                             )
@@ -329,7 +337,7 @@ fun CallRenderScreen(
                                 )
                             }
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text(text = "Answer", color = ThemeColors.Surface, fontSize = 14.sp)
+                            Text(text = appstrings.callRenderAnswer, color = ThemeColors.Surface, fontSize = 14.sp)
                         }
                     }
                 }
@@ -341,7 +349,9 @@ fun CallRenderScreen(
         // FAILSAFE: If we clicked "Answer" from the OS Notification, wait 0.5s for Firebase
         // to tell us if it's a Voice or Video call so LiveKit doesn't accidentally turn the camera on!
         if (!wasCallLoaded) {
-            Box(modifier = Modifier.fillMaxSize().background(Color(0xFF0D1418)), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFF0D1418)), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = ThemeColors.Surface)
             }
         } else {
@@ -489,7 +499,7 @@ fun ActiveCallUI(
                 if (isConnected && cachedStartTime > 0L) {
                     ActiveCallTimer(cachedStartTime)
                 } else {
-                    Text("Connecting...", color = Color.LightGray, fontSize = 16.sp)
+                    Text(appstrings.callRenderConnecting, color = Color.LightGray, fontSize = 16.sp)
                 }
 
                 Spacer(modifier = Modifier.height(40.dp))
@@ -589,7 +599,7 @@ fun ActiveCallUI(
                         containerColor = Color(0xFF2C3137),
                         shape = CircleShape
                     ) {
-                        Icon(Icons.Default.FlipCameraIos, null, tint = ThemeColors.Surface)
+                        Icon(Icons.Default.FlipCameraIos, null, tint = Color.White)
                     }
 
 
@@ -604,7 +614,7 @@ fun ActiveCallUI(
                         Icon(
                             imageVector = if (isCamOn) Icons.Default.Videocam else Icons.Default.VideocamOff,
                             contentDescription = "Toggle Camera",
-                            tint = if (isCamOn) ThemeColors.Surface else ThemeColors.TextPrimary
+                            tint = if (isCamOn) ThemeColors.Surface else Color.White
                         )
                     }
 
@@ -622,7 +632,7 @@ fun ActiveCallUI(
                         Icon(
                             imageVector = if (isSpeakerOn) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeDown,
                             contentDescription = "Toggle Speaker",
-                            tint = if (isSpeakerOn) ThemeColors.TextPrimary else ThemeColors.Surface
+                            tint = if (isSpeakerOn) ThemeColors.TextPrimary else Color.White
                         )
                     }
 
@@ -637,7 +647,7 @@ fun ActiveCallUI(
                         Icon(
                             imageVector = if (isMicOn) Icons.Default.Mic else Icons.Default.MicOff,
                             contentDescription = "Toggle Mic",
-                            tint = if (isMicOn) ThemeColors.Surface else ThemeColors.TextPrimary
+                            tint = if (isMicOn) ThemeColors.Surface else Color.White
                         )
                     }
 
@@ -646,7 +656,7 @@ fun ActiveCallUI(
                         containerColor = Color(0xFFFF3B30),
                         shape = CircleShape
                     ) {
-                        Icon(Icons.Default.CallEnd, null, tint = ThemeColors.Surface)
+                        Icon(Icons.Default.CallEnd, null, tint = Color.White)
                     }
                 }
             }
@@ -691,4 +701,48 @@ fun ActiveCallTimer(startTime: Long) {
         fontFamily = AppFont,
         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
     )
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF0D1418)
+@Composable
+fun BottomControlsPreview() {
+    Surface(
+        color = Color(0xFF1E2329).copy(alpha = 0.95f),
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(120.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Mock Buttons for Preview
+            val iconList = listOf(Icons.Default.FlipCameraIos, Icons.Default.Videocam, Icons.AutoMirrored.Filled.VolumeUp, Icons.Default.Mic)
+
+            iconList.forEach { icon ->
+                FloatingActionButton(
+                    onClick = {},
+                    containerColor = Color(0xFF2C3137),
+                    shape = CircleShape,
+                    modifier = Modifier.size(50.dp)
+                ) {
+                    Icon(icon, null, tint = Color.White)
+                }
+            }
+
+            // End Call Button
+            FloatingActionButton(
+                onClick = {},
+                containerColor = Color(0xFFFF3B30),
+                shape = CircleShape,
+                modifier = Modifier.size(50.dp)
+            ) {
+                Icon(Icons.Default.CallEnd, null, tint = Color.White)
+            }
+        }
+    }
 }

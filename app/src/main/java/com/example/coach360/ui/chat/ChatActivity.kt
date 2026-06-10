@@ -37,7 +37,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.coach360.R
 import com.example.coach360.data.models.UserModel
-import com.example.coach360.ui.about.AboutActivity
+import com.example.coach360.ui.gyms.GymsActivity
 import com.example.coach360.ui.chef.ChefActivity
 import com.example.coach360.ui.components.*
 import com.example.coach360.ui.dashboard.MainActivity
@@ -70,11 +70,14 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import com.example.coach360.language.AppTextLayout
+import com.example.coach360.language.LanguageManager
+import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.theme.ThemeColors.Background
 import com.example.coach360.utils.calls.CallManager
@@ -82,9 +85,18 @@ import java.time.Instant.ofEpochMilli
 import java.time.ZoneId.systemDefault
 
 class ChatScreen : BaseActivity() {
+    companion object {
+        var activeChatId: String? = null
+    }
+
+    private val otherUidState = mutableStateOf<String?>(null)
+    private val otherUserNameState = mutableStateOf<String?>(null)
+    private val otherUserImageState = mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        handleIntent(intent)
         val userStore = UserStore(this)
 
         setContent {
@@ -106,10 +118,22 @@ class ChatScreen : BaseActivity() {
                 if (isLoading) {
                     Box(modifier = Modifier.fillMaxSize().background(Background))
                 } else {
+                    val otherUid by otherUidState
+                    val otherUserName by otherUserNameState
+                    val otherUserImage by otherUserImageState
+
                     MainChatScreen(
                         currentUserName = currentUserName,
                         currentUserImage = currentUserImage,
                         isCoach = isCoach,
+                        initialOtherUid = otherUid,
+                        initialOtherUserName = otherUserName,
+                        initialOtherUserImage = otherUserImage,
+                        onResetInitialIntent = {
+                            otherUidState.value = null
+                            otherUserNameState.value = null
+                            otherUserImageState.value = null
+                        },
                         onBackClick = {
                             val intent = Intent(this@ChatScreen, MainActivity::class.java)
                             intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -119,11 +143,25 @@ class ChatScreen : BaseActivity() {
                         },
                         onNavigateHome = { nav(MainActivity::class.java) },
                         onNavigateReports = { nav(ReportsActivity::class.java) },
-                        onNavigateAbout = { nav(AboutActivity::class.java) },
+                        onNavigateAbout = { nav(GymsActivity::class.java) },
                         onNavigateChef = { nav(ChefActivity::class.java) }
                     )
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        if (intent != null) {
+            otherUidState.value = intent.getStringExtra("OTHER_USER_UID")
+            otherUserNameState.value = intent.getStringExtra("OTHER_USER_NAME")
+            otherUserImageState.value = intent.getStringExtra("OTHER_USER_IMAGE")
         }
     }
     private fun <T> nav(clazz: Class<T>) {
@@ -143,6 +181,10 @@ fun MainChatScreen(
     currentUserName: String,
     currentUserImage: String,
     isCoach: Boolean,
+    initialOtherUid: String?,
+    initialOtherUserName: String?,
+    initialOtherUserImage: String?,
+    onResetInitialIntent: () -> Unit,
     onBackClick: () -> Unit,
     onNavigateHome: () -> Unit,
     onNavigateReports: () -> Unit,
@@ -181,6 +223,17 @@ fun MainChatScreen(
     val activeChatOtherUserName = remember { mutableStateOf("") }
     val activeChatOtherUserUid = remember { mutableStateOf("") }
     val activeChatOtherUserImage = remember { mutableStateOf("") }
+
+    // Check if we were deep-linked or routed directly to a specific user
+    LaunchedEffect(initialOtherUid) {
+        if (!initialOtherUid.isNullOrEmpty()) {
+            activeChatOtherUserUid.value = initialOtherUid
+            activeChatOtherUserName.value = initialOtherUserName ?: ""
+            activeChatOtherUserImage.value = initialOtherUserImage ?: ""
+            activeChatRoomId = chatViewModel.generateChatId(initialOtherUid)
+            onResetInitialIntent()
+        }
+    }
 
     // Fetch data for EVERYONE
     LaunchedEffect(isCoach) {
@@ -225,7 +278,7 @@ fun MainChatScreen(
             containerColor = V0Background,
             topBar = {
                 TopAppBar(
-                    title = { Text("Messages", fontFamily = AppFont, fontWeight = FontWeight.Bold, color = ThemeColors.TextPrimary) },
+                    title = { Text(appstrings.chatMessagesTitle, fontFamily = AppFont, fontWeight = FontWeight.Bold, color = ThemeColors.TextPrimary) },
                     navigationIcon = {
                         IconButton(onClick = onBackClick) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = ThemeColors.TextPrimary)
@@ -303,7 +356,7 @@ fun MainChatScreen(
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = "My Chats",
+                                    text = appstrings.chatMyChats,
                                     fontFamily = AppFont,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
@@ -335,7 +388,7 @@ fun MainChatScreen(
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = "Find Coaches",
+                                    text = appstrings.chatFindCoaches,
                                     fontFamily = AppFont,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
@@ -353,7 +406,7 @@ fun MainChatScreen(
                     onValueChange = { searchQuery = it },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                     shape = RoundedCornerShape(12.dp),
-                    placeholder = { Text(if (showFindCoaches) "Search Coaches" else "Search Users", fontFamily = AppFont, color = ThemeColors.TextSecondary, fontSize = 14.sp) },
+                    placeholder = { Text(if (showFindCoaches) appstrings.chatSearchCoaches else appstrings.chatSearchUsers, fontFamily = AppFont, color = ThemeColors.TextSecondary, fontSize = 14.sp) },
                     leadingIcon = { Icon(Icons.Default.Search, "Search", tint = ThemeColors.TextSecondary) },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = ThemeColors.Surface, unfocusedContainerColor = ThemeColors.Surface,
@@ -371,7 +424,7 @@ fun MainChatScreen(
                         if (filteredCoaches.isEmpty() && !showEmptyGracePeriod) {
                             item {
                                 Box(modifier = Modifier.fillMaxWidth().padding(top = 40.dp), contentAlignment = Alignment.Center) {
-                                    Text("No coaches found", color = ThemeColors.TextSecondary, fontSize = 15.sp, fontFamily = AppFont)
+                                    Text(appstrings.chatNoCoaches, color = ThemeColors.TextSecondary, fontSize = 15.sp, fontFamily = AppFont)
                                 }
                             }
                         } else {
@@ -400,7 +453,7 @@ fun MainChatScreen(
                             if (!showEmptyGracePeriod) {
                                 item {
                                     Box(modifier = Modifier.fillMaxWidth().padding(top = 40.dp), contentAlignment = Alignment.Center) {
-                                        Text("No messages yet", color = ThemeColors.TextSecondary, fontSize = 15.sp, fontFamily = AppFont)
+                                        Text(appstrings.chatNoMessages, color = ThemeColors.TextSecondary, fontSize = 15.sp, fontFamily = AppFont)
                                     }
                                 }
                             }
@@ -582,6 +635,7 @@ fun LiveChatScreen(
     val context = LocalContext.current
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    val copiedStr = appstrings.chatCopied
 
     // ==========================================
     // 1. UI & SELECTION STATES
@@ -628,6 +682,13 @@ fun LiveChatScreen(
         viewModel.markMessagesAsRead(chatId, otherUid)
     }
 
+    DisposableEffect(chatId) {
+        ChatScreen.activeChatId = chatId
+        onDispose {
+            ChatScreen.activeChatId = null
+        }
+    }
+
     LaunchedEffect(Unit) {
         snapshotFlow { listState.firstVisibleItemIndex }
             .collect { index ->
@@ -666,7 +727,7 @@ fun LiveChatScreen(
     // ==========================================
     val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
         if (success && tempCameraFile != null) {
-            viewModel.sendMediaMessages(chatId, listOf(tempCameraFile!!.absolutePath), "image", otherUid, otherUserName, myUserName)
+            viewModel.sendMediaMessages(chatId, listOf(tempCameraFile!!.absolutePath), "image", otherUid, otherUserName, myUserName, myUserImage)
         }
     }
 
@@ -681,7 +742,7 @@ fun LiveChatScreen(
     val galleryImageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(maxItems = 10)) { uris ->
         if (uris.isNotEmpty()) {
             val paths = uris.mapNotNull { copyUriToFile(context, it, "chat_img_", ".jpg") }
-            viewModel.sendMediaMessages(chatId, paths, "image", otherUid, otherUserName, myUserName)
+            viewModel.sendMediaMessages(chatId, paths, "image", otherUid, otherUserName, myUserName, myUserImage)
         }
     }
 
@@ -696,7 +757,7 @@ fun LiveChatScreen(
                 } else skippedCount++
             }
             if (skippedCount > 0) Toast.makeText(context, "$skippedCount video(s) skipped (must be 15s or less)", Toast.LENGTH_LONG).show()
-            if (validPaths.isNotEmpty()) viewModel.sendMediaMessages(chatId, validPaths, "video", otherUid, otherUserName, myUserName)
+            if (validPaths.isNotEmpty()) viewModel.sendMediaMessages(chatId, validPaths, "video", otherUid, otherUserName, myUserName, myUserImage)
         }
     }
 
@@ -718,15 +779,15 @@ fun LiveChatScreen(
                         navigationIcon = {
                             IconButton(onClick = { selectedIds = emptySet() }) { Icon(Icons.Default.Close, "Cancel", tint = V0TextDark) }
                         },
-                        title = { Text("${selectedIds.size}", fontWeight = FontWeight.Bold) },
+                        title = { Text("${selectedIds.size}", fontWeight = FontWeight.Bold, fontFamily = Poppins, color = V0TextDark) },
                         actions = {
                             if (canCopy) {
                                 IconButton(onClick = {
                                     val combinedText = selectedMessages.joinToString("\n") { it.text }
-                                    clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(combinedText))
+                                    clipboardManager.setText(AnnotatedString(combinedText))
                                     selectedIds = emptySet()
-                                    Toast.makeText(context, "Copied!", Toast.LENGTH_SHORT).show()
-                                }) { Icon(Icons.Default.ContentCopy, "Copy") }
+                                    Toast.makeText(context, copiedStr, Toast.LENGTH_SHORT).show()
+                                }) { Icon(Icons.Default.ContentCopy, "Copy", tint = V0TextDark) }
                             }
                             if (canEdit) {
                                 IconButton(onClick = {
@@ -779,6 +840,9 @@ fun LiveChatScreen(
                                     Toast.makeText(context, "Failed to start call", Toast.LENGTH_SHORT).show()
                                 }
                             }
+                        },
+                        onClearChatClick = {
+                            viewModel.clearChat(chatId)
                         }
                     )
                 }
@@ -800,7 +864,7 @@ fun LiveChatScreen(
                                     messageToEdit = null
                                     editMessageText = ""
                                 } else if (messageText.isNotBlank()) {
-                                    viewModel.sendMessage(chatId, messageText, otherUid, otherUserName, myUserName)
+                                    viewModel.sendMessage(chatId, messageText, otherUid, otherUserName, myUserName, myUserImage)
                                     messageText = ""
                                 }
                             },
@@ -834,7 +898,9 @@ fun LiveChatScreen(
                     val isMe = msg.senderId == currentUid
                     val isSelected = selectedIds.contains(msg.messageId)
                     val trueTime = msg.createdAt?.time ?: msg.timestamp
-                    val timeStr = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date(trueTime))
+                    val isAr = LanguageManager.isArabic
+                    val locale = if (isAr) Locale("ar") else Locale.ENGLISH
+                    val timeStr = SimpleDateFormat("hh:mm a", locale).format(Date(trueTime))
                     val msgDate = ofEpochMilli(trueTime).atZone(systemDefault()).toLocalDate()
 
                     val msgIndex = displayMessages.indexOf(msg)
@@ -880,7 +946,7 @@ fun LiveChatScreen(
                     item {
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                             TextButton(onClick = { viewModel.loadMoreMessages() }) {
-                                Text("Load Older Messages", fontWeight = FontWeight.Bold, color = V0Emerald)
+                                Text(appstrings.chatLoadOlder, fontWeight = FontWeight.Bold, color = V0Emerald)
                             }
                         }
                     }
@@ -965,7 +1031,7 @@ fun LiveChatScreen(
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Text(
-                                    text = "حذف الرسائل",
+                                    text = appstrings.chatDeleteMsgsTitle,
                                     fontFamily = Tajawal,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 22.sp,
@@ -976,7 +1042,7 @@ fun LiveChatScreen(
                             Spacer(modifier = Modifier.height(12.dp))
 
                             Text(
-                                text = "هل أنت متأكد من حذف ${selectedIds.size} رسالة؟",
+                                text = appstrings.chatDeleteMsgsConfirm(selectedIds.size),
                                 fontSize = 14.sp,
                                 fontFamily = Tajawal,
                                 fontWeight = FontWeight.Medium,
@@ -991,7 +1057,7 @@ fun LiveChatScreen(
                                 horizontalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
                                 TextButton(onClick = { showDeleteConfirm = false }) {
-                                    Text("إلغاء", color = ThemeColors.TextSecondary, fontFamily = Tajawal, fontWeight = FontWeight.Bold)
+                                    Text(appstrings.Cancel, color = ThemeColors.TextSecondary, fontFamily = Tajawal, fontWeight = FontWeight.Bold)
                                 }
                                 TextButton(
                                     onClick = {
@@ -1000,7 +1066,7 @@ fun LiveChatScreen(
                                         showDeleteConfirm = false
                                     }
                                 ) {
-                                    Text("حذف", color = Color.Red, fontFamily = Tajawal, fontWeight = FontWeight.Bold)
+                                    Text(appstrings.Delete, color = Color.Red, fontFamily = Tajawal, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -1035,7 +1101,7 @@ fun LiveChatScreen(
                                     )
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Text(
-                                        text = "لا يوجد اتصال",
+                                        text = appstrings.chatNoInternet,
                                         fontFamily = Tajawal,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 22.sp,
@@ -1044,7 +1110,7 @@ fun LiveChatScreen(
                                 }
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text(
-                                    text = "يجب الاتصال بالانترنت لاجراء المكالمات",
+                                    text = appstrings.chatNoInternetMsg,
                                     fontSize = 14.sp,
                                     fontFamily = Tajawal,
                                     fontWeight = FontWeight.Bold,
@@ -1055,7 +1121,7 @@ fun LiveChatScreen(
                                     onClick = { showNoInternetDialog = false },
                                     modifier = Modifier.align(Alignment.Start)
                                 ) {
-                                    Text("موافق", color = V0Emerald, fontFamily = Tajawal, fontWeight = FontWeight.Bold)
+                                    Text(appstrings.chatOk, color = V0Emerald, fontFamily = Tajawal, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -1079,13 +1145,13 @@ fun LiveChatScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.Call, null, tint = Color.Red, modifier = Modifier.size(24.dp))
                                     Spacer(modifier = Modifier.width(12.dp))
-                                    Text("المستخدم مشغول", fontFamily = Tajawal, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                                    Text(appstrings.chatUserBusy, fontFamily = Tajawal, fontWeight = FontWeight.Bold, fontSize = 22.sp)
                                 }
                                 Spacer(modifier = Modifier.height(12.dp))
-                                Text("$otherUserName حالياً في مكالمة أخرى", fontSize = 14.sp, fontFamily = Tajawal, color = ThemeColors.TextPrimary)
+                                Text(appstrings.chatUserBusyMsg(otherUserName), fontSize = 14.sp, fontFamily = Tajawal, color = ThemeColors.TextPrimary)
                                 Spacer(modifier = Modifier.height(8.dp))
                                 TextButton(onClick = { showUserBusyDialog = false }, modifier = Modifier.align(Alignment.Start)) {
-                                    Text("موافق", color = V0Emerald, fontFamily = Tajawal, fontWeight = FontWeight.Bold)
+                                    Text(appstrings.chatOk, color = V0Emerald, fontFamily = Tajawal, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }

@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.example.coach360.R
 import com.example.coach360.language.AppTextLayout
+import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.components.*
 import com.example.coach360.utils.app.UserStore
@@ -69,14 +70,6 @@ class WelcomeThree : BaseActivity() {
             overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
         }
     }
-/*
-    private fun showLeaveConfirmationDialog() {
-        AlertDialog.Builder(this, R.style.AnimatedDialog)
-            .setMessage("Are you sure you want to leave?")
-            .setPositiveButton("Yes") { _, _ -> finishAffinity() }
-            .setNegativeButton("No", null)
-            .show()
-    }*/
 }
 
 @Composable
@@ -107,7 +100,7 @@ fun WelcomeThreeScreen(
         Spacer(modifier = Modifier.height(25.dp))
 
         Text(
-            text = "Step 2 of 4",
+            text = appstrings.welcomeStep2Of4,
             color = ThemeColors.TextSecondary,
             fontSize = 12.sp,
             fontFamily = AppFont,
@@ -129,7 +122,7 @@ fun WelcomeThreeScreen(
         // --- Question Text ---
         StaggeredEnterAnimation(visible = startAnim, index = 1) {
             Text(
-                text = "What is your gender?",
+                text = appstrings.welcomeThreeTitle,
                 fontFamily = AppFont,
                 fontWeight = FontWeight.Bold,
                 fontSize = 24.sp,
@@ -146,7 +139,7 @@ fun WelcomeThreeScreen(
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
 
                 SelectionCard(
-                    title = "Male",
+                    title = appstrings.welcomeMale,
                     colorOverride = BluePrimary,
                     icon = painterResource(id = R.drawable.ic_male),
                     isSelected = selectedGender == "Male",
@@ -154,7 +147,7 @@ fun WelcomeThreeScreen(
                 )
 
                 SelectionCard(
-                    title = "Female",
+                    title = appstrings.welcomeFemale,
                     colorOverride = RedPrimary,
                     icon = painterResource(id = R.drawable.ic_female),
                     isSelected = selectedGender == "Female",
@@ -171,7 +164,7 @@ fun WelcomeThreeScreen(
         StaggeredEnterAnimation(visible = startAnim, index = 3) {
             Column {
                 PrimaryButton(
-                    text = "Next",
+                    text = appstrings.welcomeNext,
                     isEnabled = selectedGender.isNotEmpty(),
                     onClick = { onNext(selectedGender) }
                 )
@@ -179,7 +172,7 @@ fun WelcomeThreeScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 SecondaryButton(
-                    text = "Back",
+                    text = appstrings.welcomeBack,
                     onClick = onBack
                 )
                 Spacer(modifier = Modifier.height(90.dp))

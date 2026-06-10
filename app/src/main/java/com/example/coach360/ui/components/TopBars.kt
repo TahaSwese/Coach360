@@ -42,6 +42,8 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -82,6 +84,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import coil.compose.AsyncImage
 import com.example.coach360.R
 import com.example.coach360.language.AppTextLayout
+import com.example.coach360.language.LanguageManager
 import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeColors
 import java.io.File
@@ -133,7 +136,7 @@ fun EditProfileTopBar(onBack: () -> Unit) {
     CenterAlignedTopAppBar(
         title = {
             Text(
-                "Edit Profile",
+                appstrings.yourProfileSub,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = AppFont,
@@ -158,7 +161,7 @@ fun NavigationTopBar(onBack: () -> Unit) {
     var showDialog by remember { mutableStateOf(false) }
 
     AppTopBar(
-        title = "Nearby Locations",
+        title = appstrings.navNearbyLocations,
         onBack = onBack,
         actions = {
             IconButton(onClick = { showDialog = true }) {
@@ -169,7 +172,6 @@ fun NavigationTopBar(onBack: () -> Unit) {
                 )
             }
             if (showDialog) {
-                AppTextLayout {
                     Dialog(onDismissRequest = { showDialog = false }) {
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                             Surface(
@@ -189,7 +191,7 @@ fun NavigationTopBar(onBack: () -> Unit) {
                                         )
                                         Spacer(modifier = Modifier.width(12.dp))
                                         Text(
-                                            "معلومة",
+                                            appstrings.navInfoTitle,
                                             fontFamily = Tajawal,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 22.sp,
@@ -198,7 +200,7 @@ fun NavigationTopBar(onBack: () -> Unit) {
                                     }
                                     Spacer(modifier = Modifier.height(12.dp))
                                     Text(
-                                        text = "تعمل خاصية الملاحة حاليًا في طرابلس فقط.",
+                                        text = appstrings.navInfoMsg,
                                         fontSize = 15.sp,
                                         fontFamily = Tajawal,
                                         fontWeight = FontWeight.Bold,
@@ -210,7 +212,7 @@ fun NavigationTopBar(onBack: () -> Unit) {
                                         modifier = Modifier.align(Alignment.Start)
                                     ) {
                                         Text(
-                                            "موافق",
+                                            appstrings.chatOk,
                                             color = Color(0xFF00897B),
                                             fontFamily = Tajawal,
                                             fontWeight = FontWeight.Bold
@@ -222,9 +224,8 @@ fun NavigationTopBar(onBack: () -> Unit) {
                     }
                 }
             }
-        }
-    )
-}
+        )
+    }
 @Composable
 fun MainDashboardTopBar(
     username: String,
@@ -412,108 +413,105 @@ fun LiveChatTopBar(
     isOtherUserOnline: Boolean,
     isTyping: Boolean,
     onBackClick: () -> Unit,
-    onVideoCallClick: (Boolean) -> Unit
+    onVideoCallClick: (Boolean) -> Unit,
+    onClearChatClick: () -> Unit
 ) {
-    val showAvatarPreview = remember { mutableStateOf(false) }
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        val showAvatarPreview = remember { mutableStateOf(false) }
+        var showClearDialog by remember { mutableStateOf(false) }
 
-    if (showAvatarPreview.value) {
-        val context = LocalContext.current
+        if (showAvatarPreview.value) {
+            val context = LocalContext.current
 
-        DisposableEffect(Unit) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                (context as? Activity)?.window?.decorView?.setRenderEffect(
-                    RenderEffect.createBlurEffect(60f, 60f, Shader.TileMode.CLAMP)
-                )
-            }
-            onDispose {
+            DisposableEffect(Unit) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    (context as? Activity)?.window?.decorView?.setRenderEffect(null)
-                }
-            }
-        }
-
-        Dialog(
-            onDismissRequest = { showAvatarPreview.value = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false)
-        ) {
-            val view = LocalView.current
-            SideEffect {
-                (view.parent as? DialogWindowProvider)?.window?.setDimAmount(0.1f)
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clickable(
-                        indication = null,
-                        interactionSource = remember { MutableInteractionSource() }
-                    ) { showAvatarPreview.value = false },
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(250.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFFE2E8F0))
-                            .border(3.dp, ThemeColors.Surface.copy(alpha = 0.8f), CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (otherUserImage.isNotEmpty()) {
-                            AsyncImage(model = otherUserImage, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(CircleShape))
-                        } else {
-                            Icon(Icons.Default.Person, null, tint = Color(0xFFCBD5E1), modifier = Modifier.size(72.dp))
-                        }
-                    }
-                    val isArabicText = isArabic(text = otherUserName)
-                    Text(
-                        text = otherUserName,
-                        color = ThemeColors.TextPrimary,
-                        fontSize = 20.sp,
-                        fontFamily = if (isArabicText) Tajawal else Poppins,
-                        textAlign = if (isArabicText) TextAlign.End else TextAlign.Start,
-                        fontWeight = FontWeight.Bold
+                    (context as? Activity)?.window?.decorView?.setRenderEffect(
+                        RenderEffect.createBlurEffect(60f, 60f, Shader.TileMode.CLAMP)
                     )
                 }
-            }
-        }
-    }
-    TopAppBar(
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = V0Surface),
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFE2E8F0))
-                        .clickable { showAvatarPreview.value = true },
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (otherUserImage.isNotEmpty()) {
-                        AsyncImage(model = otherUserImage, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(CircleShape))
-                    } else {
-                        Text(otherUserName.firstOrNull()?.toString()?.uppercase() ?: "?", fontSize = 17.sp, fontFamily = AppFont, fontWeight = FontWeight.Bold, color = V0TextGray)
+                onDispose {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        (context as? Activity)?.window?.decorView?.setRenderEffect(null)
                     }
                 }
+            }
 
-                Spacer(modifier = Modifier.width(10.dp))
+            Dialog(
+                onDismissRequest = { showAvatarPreview.value = false },
+                properties = DialogProperties(usePlatformDefaultWidth = false)
+            ) {
+                val view = LocalView.current
+                SideEffect {
+                    (view.parent as? DialogWindowProvider)?.window?.setDimAmount(0.1f)
+                }
 
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable(
+                            indication = null,
+                            interactionSource = remember { MutableInteractionSource() }
+                        ) { showAvatarPreview.value = false },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(250.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFE2E8F0))
+                                .border(3.dp, ThemeColors.Surface.copy(alpha = 0.8f), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (otherUserImage.isNotEmpty()) {
+                                AsyncImage(
+                                    model = otherUserImage,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize().clip(CircleShape)
+                                )
+                            } else {
+                                Icon(
+                                    Icons.Default.Person,
+                                    null,
+                                    tint = Color(0xFFCBD5E1),
+                                    modifier = Modifier.size(72.dp)
+                                )
+                            }
+                        }
+                        val isArabicText = isArabic(text = otherUserName)
+                        Text(
+                            text = otherUserName,
+                            color = ThemeColors.TextPrimary,
+                            fontSize = 20.sp,
+                            fontFamily = if (isArabicText) Tajawal else Poppins,
+                            textAlign = if (isArabicText) TextAlign.End else TextAlign.Start,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        }
+        TopAppBar(
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = V0Surface),
+            title = {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                    modifier = Modifier.padding(start = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                     horizontalAlignment = Alignment.Start
                 ) {
                     Text(
                         text = otherUserName,
-                        fontSize = 15.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = V0TextDark,
                         fontFamily = AppFont,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        lineHeight = 18.sp,
                         style = LocalTextStyle.current.copy(
                             platformStyle = PlatformTextStyle(includeFontPadding = false)
                         )
@@ -552,11 +550,12 @@ fun LiveChatTopBar(
                                 }
                                 Spacer(modifier = Modifier.width(2.dp))
                                 Text(
-                                    text = "typing",
+                                    text = appstrings.typing,
                                     fontSize = 12.sp,
                                     color = Color(0xFF1976D2),
                                     fontFamily = AppFont,
                                     fontWeight = FontWeight.SemiBold,
+                                    lineHeight = 12.sp,
                                     style = LocalTextStyle.current.copy(
                                         platformStyle = PlatformTextStyle(includeFontPadding = false)
                                     )
@@ -576,11 +575,12 @@ fun LiveChatTopBar(
                                         )
                                 )
                                 Text(
-                                    text = if (isOtherUserOnline) "Online" else "Offline",
+                                    text = if (isOtherUserOnline) appstrings.online else appstrings.offline,
                                     fontSize = 12.sp,
                                     color = if (isOtherUserOnline) V0Emerald else Color.Red,
-                                    fontFamily = AppFont,
+                                    fontFamily = if (LanguageManager.isArabic) Tajawal else Poppins,
                                     fontWeight = FontWeight.Normal,
+                                    lineHeight = 12.sp,
                                     style = LocalTextStyle.current.copy(
                                         platformStyle = PlatformTextStyle(includeFontPadding = false)
                                     )
@@ -589,33 +589,198 @@ fun LiveChatTopBar(
                         }
                     }
                 }
+            },
+            navigationIcon = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(start = 4.dp)
+                ) {
+                    IconButton(onClick = onBackClick) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = V0TextDark)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFE2E8F0))
+                            .clickable { showAvatarPreview.value = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (otherUserImage.isNotEmpty()) {
+                            AsyncImage(
+                                model = otherUserImage,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize().clip(CircleShape)
+                            )
+                        } else {
+                            Text(
+                                otherUserName.firstOrNull()?.toString()?.uppercase() ?: "?",
+                                fontSize = 17.sp,
+                                fontFamily = AppFont,
+                                fontWeight = FontWeight.Bold,
+                                color = V0TextGray
+                            )
+                        }
+                    }
+                }
+            },
+            actions = {
+                var showMenu by remember { mutableStateOf(false) }
+                var showCallMenu by remember { mutableStateOf(false) }
+
+                Box {
+                    IconButton(onClick = { showCallMenu = true }) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_phonecall),
+                            contentDescription = "Call Options",
+                            tint = V0TextDark,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = showCallMenu,
+                        onDismissRequest = { showCallMenu = false },
+                        modifier = Modifier.background(ThemeColors.Surface)
+                    ) {
+                        DropdownMenuItem(
+                            leadingIcon = {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_phonecall),
+                                    contentDescription = null,
+                                    tint = V0TextDark,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            },
+                            text = {
+                                Text(
+                                    text = appstrings.chatVoiceCall,
+                                    color = ThemeColors.TextPrimary,
+                                    fontFamily = if (LanguageManager.isArabic) Tajawal else Poppins,
+                                    fontSize = 14.sp
+                                )
+                            },
+                            onClick = {
+                                showCallMenu = false
+                                onVideoCallClick(false)
+                            }
+                        )
+                        DropdownMenuItem(
+                            leadingIcon = {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_videocall),
+                                    contentDescription = null,
+                                    tint = V0TextDark,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            },
+                            text = {
+                                Text(
+                                    text = appstrings.chatVideoCall,
+                                    color = ThemeColors.TextPrimary,
+                                    fontFamily = if (LanguageManager.isArabic) Tajawal else Poppins,
+                                    fontSize = 14.sp
+                                )
+                            },
+                            onClick = {
+                                showCallMenu = false
+                                onVideoCallClick(true)
+                            }
+                        )
+                    }
+                }
+
+                Box {
+                    IconButton(onClick = { showMenu = true }) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = "Menu",
+                            tint = V0TextDark
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = showMenu,
+                        onDismissRequest = { showMenu = false },
+                        modifier = Modifier.background(ThemeColors.Surface)
+                    ) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = appstrings.chatClearChat,
+                                    color = ThemeColors.TextPrimary,
+                                    fontFamily = if (LanguageManager.isArabic) Tajawal else Poppins,
+                                    fontSize = 14.sp
+                                )
+                            },
+                            onClick = {
+                                showMenu = false
+                                showClearDialog = true
+                            }
+                        )
+                    }
+                }
             }
-        },
-        navigationIcon = {
-            IconButton(onClick = onBackClick) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = V0TextDark)
-            }
-        },
-        actions = {
-            IconButton(onClick = { onVideoCallClick(false) }) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_phonecall),
-                    contentDescription = "Voice Call",
-                    tint = V0TextDark,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            IconButton(onClick = { onVideoCallClick(true) }) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_videocall),
-                    contentDescription = "Video Call",
-                    tint = V0TextDark,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            IconButton(onClick = { }) {
-                Icon(Icons.Default.MoreVert, contentDescription = "Menu", tint = V0TextDark)
+        )
+        if (showClearDialog) {
+            AppTextLayout {
+                Dialog(onDismissRequest = { showClearDialog = false }) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth(0.9f)
+                            .wrapContentHeight(),
+                        shape = RoundedCornerShape(20.dp),
+                        color = ThemeColors.Surface
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            horizontalAlignment = Alignment.Start
+                        ) {
+                            Text(
+                                text = appstrings.chatClearChat,
+                                fontFamily = if (LanguageManager.isArabic) Tajawal else Poppins,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp,
+                                color = ThemeColors.TextPrimary
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = appstrings.chatClearConfirmation,
+                                fontFamily = if (LanguageManager.isArabic) Tajawal else Poppins,
+                                fontSize = 15.sp,
+                                color = ThemeColors.TextSecondary
+                            )
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End
+                            ) {
+                                TextButton(onClick = { showClearDialog = false }) {
+                                    Text(
+                                        text = appstrings.chatNoCancel,
+                                        color = V0TextDark,
+                                        fontFamily = if (LanguageManager.isArabic) Tajawal else Poppins,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                TextButton(
+                                    onClick = {
+                                        showClearDialog = false
+                                        onClearChatClick()
+                                    }
+                                ) {
+                                    Text(
+                                        text = appstrings.chatYesDelete,
+                                        color = Color.Red,
+                                        fontFamily = if (LanguageManager.isArabic) Tajawal else Poppins,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
-    )
+    }
 }

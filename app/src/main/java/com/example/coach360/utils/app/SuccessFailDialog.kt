@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.components.AppFont
 import kotlinx.coroutines.delay
@@ -79,7 +80,7 @@ fun SuccessDialog(message: String, onDismiss: () -> Unit) {
                 }
                 Spacer(modifier = Modifier.height(24.dp))
                 Text(
-                    "Success!",
+                    appstrings.SuccessDialog,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                     color = ThemeColors.TextPrimary,

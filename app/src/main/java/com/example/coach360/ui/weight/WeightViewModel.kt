@@ -7,6 +7,8 @@ import com.example.coach360.data.weightlog.DailyLogDao
 import com.example.coach360.data.weightlog.DailyLogEntity
 import com.example.coach360.utils.app.UserData
 import com.example.coach360.utils.app.UserStore
+import com.example.coach360.language.appstrings
+import com.example.coach360.language.LanguageManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,7 +51,8 @@ class WeightViewModel(
                 com.google.firebase.firestore.FirebaseFirestore.getInstance()
                     .collection("Users").document(uid).update("goalWeight", target)
             }
-            _uiEvent.send(WeightUiEvent.ShowToast("Weight Goal set"))
+            val msg = appstrings.getWeightGoalSetMsg(LanguageManager.isArabic)
+            _uiEvent.send(WeightUiEvent.ShowToast(msg))
         }
     }
 

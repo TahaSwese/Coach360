@@ -47,6 +47,7 @@ import com.cloudinary.android.MediaManager
 import com.cloudinary.android.callback.UploadCallback
 import com.cloudinary.android.callback.ErrorInfo
 import com.example.coach360.base.BaseActivity
+import com.example.coach360.language.AppTextLayout
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.components.AppFont
 import com.example.coach360.ui.components.EditProfileTopBar
@@ -60,6 +61,7 @@ import com.example.coach360.ui.components.V0TextGray
 import com.example.coach360.utils.app.SuccessDialog
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
+import com.example.coach360.language.appstrings
 
 class EditProfileActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -67,11 +69,12 @@ class EditProfileActivity : BaseActivity() {
         val userStore = UserStore(this)
 
         setContent {
-            val userState = remember { mutableStateOf(UserData()) }
+            AppTextLayout {
+                val userState = remember { mutableStateOf(UserData()) }
 
-            LaunchedEffect(Unit) {
-                userState.value = userStore.userFlow.first()
-            }
+                LaunchedEffect(Unit) {
+                    userState.value = userStore.userFlow.first()
+                }
                 EditProfileScreen(
                     userData = userState.value,
                     onBack = {
@@ -154,6 +157,7 @@ class EditProfileActivity : BaseActivity() {
                         }
                     }
                 )
+            }
         }
     }
     suspend fun uploadToCloudinary(filePath: String, presetName: String, folderName: String): String? =
@@ -273,7 +277,7 @@ class EditProfileActivity : BaseActivity() {
                         Icon(Icons.Outlined.CameraAlt, null, tint = Color.White, modifier = Modifier.size(18.dp))
                     }
                 }
-                Text("Tap to change photo", fontSize = 14.sp, color = V0TextGray, modifier = Modifier.padding(top = 12.dp), fontFamily = AppFont)
+                Text(appstrings.editProfileTapToChangePhoto, fontSize = 14.sp, color = V0TextGray, modifier = Modifier.padding(top = 12.dp), fontFamily = AppFont)
 
                 Spacer(modifier = Modifier.height(32.dp))
 
@@ -281,7 +285,7 @@ class EditProfileActivity : BaseActivity() {
                 Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
 
                     // CARD 1: PERSONAL DETAILS
-                    ProfileSectionHeader("PERSONAL DETAILS")
+                    ProfileSectionHeader(appstrings.editProfilePersonalDetails)
                     Card(
                         shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface),
@@ -289,13 +293,13 @@ class EditProfileActivity : BaseActivity() {
                     ) {
                         Column {
                             ProfileListItem(
-                                label = "Username", value = username,
+                                label = appstrings.editProfileUsername, value = username,
                                 icon = Icons.Outlined.PersonOutline, iconColor = Color(0xFF3B82F6), iconBgColor = Color(0xFFDBEAFE),
                                 isEditableText = true, onValueChange = { username = it }
                             )
                             HorizontalDivider(color = Color(0xFFF1F5F9), thickness = 1.dp, modifier = Modifier.padding(horizontal = 16.dp))
                             ProfileListItem(
-                                label = "Gender", value = gender,
+                                label = appstrings.profileGender, value = appstrings.getGenderDisplayName(gender),
                                 icon = Icons.Outlined.Male, iconColor = Color(0xFF3B82F6), iconBgColor = Color(0xFFDBEAFE),
                                 onClick = { showGenderDialog.value = true }
                             )
@@ -308,19 +312,19 @@ class EditProfileActivity : BaseActivity() {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Box(modifier = Modifier.weight(1f)) {
                             ProfileStatCard(
-                                label = "Age", value = "${age.toInt()}", unit = "years", unitColor = Color(0xFF3B82F6),
+                                label = appstrings.profileAge, value = "${age.toInt()}", unit = appstrings.profileYears, unitColor = Color(0xFF3B82F6),
                                 onClick = { showAgeDialog.value = true }
                             )
                         }
                         Box(modifier = Modifier.weight(1f)) {
                             ProfileStatCard(
-                                label = "Weight", value = String.format(java.util.Locale.US, "%.1f", weight), unit = "kg", unitColor = Color(0xFF10B981),
+                                label = appstrings.welcomeWeight, value = String.format(java.util.Locale.US, "%.1f", weight), unit = appstrings.unitKg, unitColor = Color(0xFF10B981),
                                 onClick = { showWeightDialog.value = true }
                             )
                         }
                         Box(modifier = Modifier.weight(1f)) {
                             ProfileStatCard(
-                                label = "Height", value = String.format(java.util.Locale.US, "%.1f", height), unit = "cm", unitColor = Color(0xFFF59E0B),
+                                label = appstrings.welcomeHeight, value = String.format(java.util.Locale.US, "%.1f", height), unit = appstrings.unitCm, unitColor = Color(0xFFF59E0B),
                                 onClick = { showHeightDialog.value = true }
                             )
                         }
@@ -329,7 +333,7 @@ class EditProfileActivity : BaseActivity() {
                     Spacer(modifier = Modifier.height(24.dp))
 
                     // CARD 2: GOALS & LIFESTYLE
-                    ProfileSectionHeader("GOALS & LIFESTYLE")
+                    ProfileSectionHeader(appstrings.editProfileGoalsLifestyle)
                     Card(
                         shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface),
@@ -337,13 +341,13 @@ class EditProfileActivity : BaseActivity() {
                     ) {
                         Column {
                             ProfileListItem(
-                                label = "Current Goal", value = goal,
+                                label = appstrings.editProfileCurrentGoal, value = appstrings.getGoalDisplayName(goal),
                                 icon = Icons.Outlined.StarOutline, iconColor = Color(0xFFF59E0B), iconBgColor = Color(0xFFFEF3C7),
                                 onClick = { showGoalDialog.value = true }
                             )
                             HorizontalDivider(color = Color(0xFFF1F5F9), thickness = 1.dp, modifier = Modifier.padding(horizontal = 16.dp))
                             ProfileListItem(
-                                label = "Activity Level", value = activityLevel,
+                                label = appstrings.editProfileActivityLevel, value = appstrings.getActivityLevelDisplayName(activityLevel),
                                 icon = Icons.Outlined.FitnessCenter, iconColor = Color(0xFF10B981), iconBgColor = Color(0xFFD1FAE5),
                                 onClick = { showActivityDialog.value = true }
                             )
@@ -385,7 +389,7 @@ class EditProfileActivity : BaseActivity() {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Save Changes", fontSize = 16.sp, fontFamily = AppFont, fontWeight = FontWeight.Bold, color = Color.White)
+                                Text(appstrings.editProfileSaveChanges, fontSize = 16.sp, fontFamily = AppFont, fontWeight = FontWeight.Bold, color = Color.White)
                             }
                         }
                     }
@@ -397,25 +401,25 @@ class EditProfileActivity : BaseActivity() {
         // --- DIALOGS LOGIC ---
         if (showAgeDialog.value) {
             NumberPickerDialog(
-                title = "Select Age", isDecimal = false, minValue = 10.0, maxValue = 100.0, currentValue = age, suffix = "yrs",
+                title = appstrings.welcomeSelectAge, isDecimal = false, minValue = 10.0, maxValue = 100.0, currentValue = age, suffix = appstrings.welcomeYrs,
                 onDismiss = { showAgeDialog.value = false }, onConfirm = { age = it; showAgeDialog.value = false }
             )
         }
         if (showWeightDialog.value) {
             NumberPickerDialog(
-                title = "Select Weight", isDecimal = true, minValue = 30.0, maxValue = 250.0, currentValue = weight, suffix = "kg",
+                title = appstrings.welcomeSelectWeight, isDecimal = true, minValue = 30.0, maxValue = 250.0, currentValue = weight, suffix = appstrings.unitKg,
                 onDismiss = { showWeightDialog.value = false }, onConfirm = { weight = it; showWeightDialog.value = false }
             )
         }
         if (showHeightDialog.value) {
             NumberPickerDialog(
-                title = "Select Height", isDecimal = true, minValue = 100.0, maxValue = 250.0, currentValue = height, suffix = "cm",
+                title = appstrings.welcomeSelectHeight, isDecimal = true, minValue = 100.0, maxValue = 250.0, currentValue = height, suffix = appstrings.unitCm,
                 onDismiss = { showHeightDialog.value = false }, onConfirm = { height = it; showHeightDialog.value = false }
             )
         }
         if (showGenderDialog.value) {
             SelectionDialog(
-                title = "Select Gender",
+                title = appstrings.editProfileSelectGender,
                 options = listOf("Male", "Female"),
                 currentValue = gender,
                 onDismiss = { showGenderDialog.value = false },
@@ -424,7 +428,7 @@ class EditProfileActivity : BaseActivity() {
         }
         if (showGoalDialog.value) {
             SelectionDialog(
-                title = "Select Goal",
+                title = appstrings.editProfileSelectGoal,
                 options = listOf("Lose Weight", "Bulk Up", "Maintain Weight"),
                 currentValue = goal,
                 onDismiss = { showGoalDialog.value = false },
@@ -433,7 +437,7 @@ class EditProfileActivity : BaseActivity() {
         }
         if (showActivityDialog.value) {
             SelectionDialog(
-                title = "Activity Level",
+                title = appstrings.editProfileActivityLevel,
                 options = listOf("Sedentary", "Light", "Moderate", "Very Active", "Extra Active"),
                 currentValue = activityLevel,
                 onDismiss = { showActivityDialog.value = false },
@@ -441,7 +445,7 @@ class EditProfileActivity : BaseActivity() {
             )
         }
         if (showSuccessDialog.value) {
-            SuccessDialog(message = "Profile Updated!", onDismiss = { showSuccessDialog.value = false })
+            SuccessDialog(message = appstrings.editProfileUpdated, onDismiss = { showSuccessDialog.value = false })
         }
     }
 }

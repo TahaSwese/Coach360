@@ -59,30 +59,58 @@ class Coach360App : Application(), LifecycleEventObserver {
         if (auth.currentUser != null) {
             SessionManager.listenForSessionChanges(UserStore(this))
         }
+
+        // Listen for authentication changes to instantly set status to online upon login
+        auth.addAuthStateListener { firebaseAuth ->
+            val uid = firebaseAuth.currentUser?.uid
+            if (uid != null) {
+                if (ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                    registerOnlineStatusListener(uid)
+                }
+            } else {
+                unregisterOnlineStatusListener(null)
+            }
+        }
+    }
+
+    private fun registerOnlineStatusListener(uid: String) {
+        val database = FirebaseDatabase.getInstance()
+        val userStatusRef = database.getReference("status/$uid")
+
+        connectedRef?.let { ref -> connectedListener?.let { ref.removeEventListener(it) } }
+
+        connectedRef = database.getReference(".info/connected")
+        connectedListener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val connected = snapshot.getValue(Boolean::class.java) ?: false
+                if (connected) {
+                    userStatusRef.onDisconnect().setValue(false)
+                    userStatusRef.setValue(true)
+                }
+            }
+            override fun onCancelled(error: DatabaseError) {}
+        }
+        connectedRef!!.addValueEventListener(connectedListener!!)
+    }
+
+    private fun unregisterOnlineStatusListener(uid: String?) {
+        connectedRef?.let { ref -> connectedListener?.let { ref.removeEventListener(it) } }
+        connectedListener = null
+        connectedRef = null
+        if (uid != null) {
+            FirebaseDatabase.getInstance().getReference("status/$uid").setValue(false)
+        }
     }
 
     // This fires every time the app opens or closes
     override fun onStateChanged(source: LifecycleOwner, event: Lifecycle.Event) {
-        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
-        val database = FirebaseDatabase.getInstance()
-        val userStatusRef = database.getReference("status/$uid")
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
 
         when (event) {
             Lifecycle.Event.ON_START -> {
-                connectedRef?.let { ref -> connectedListener?.let { ref.removeEventListener(it) } }
-
-                connectedRef = database.getReference(".info/connected")
-                connectedListener = object : ValueEventListener {
-                    override fun onDataChange(snapshot: DataSnapshot) {
-                        val connected = snapshot.getValue(Boolean::class.java) ?: false
-                        if (connected) {
-                            userStatusRef.onDisconnect().setValue(false)
-                            userStatusRef.setValue(true)
-                        }
-                    }
-                    override fun onCancelled(error: DatabaseError) {}
+                if (uid != null) {
+                    registerOnlineStatusListener(uid)
                 }
-                connectedRef!!.addValueEventListener(connectedListener!!)
 
                 // Session listener only — no checkSessionNow needed anymore
                 val auth = FirebaseAuth.getInstance()
@@ -93,11 +121,7 @@ class Coach360App : Application(), LifecycleEventObserver {
             }
 
             Lifecycle.Event.ON_STOP -> {
-                // Clean up the listener so it doesn't fire for a stale UID
-                connectedRef?.let { ref -> connectedListener?.let { ref.removeEventListener(it) } }
-                connectedListener = null
-                connectedRef = null
-                userStatusRef.setValue(false)
+                unregisterOnlineStatusListener(uid)
             }
             else -> {}
         }
