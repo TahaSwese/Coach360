@@ -27,6 +27,18 @@ object CallNotificationManager {
     const val CHAT_CHANNEL_ID = "chat_messages_channel"
     const val NOTIFICATION_ID = 1001
 
+    private val chatHistory = java.util.concurrent.ConcurrentHashMap<String, MutableList<String>>()
+
+    fun clearChatHistory(context: Context, senderId: String) {
+        chatHistory.remove(senderId)
+        try {
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.cancel(senderId.hashCode())
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
     fun getOptimizedImageUrl(url: String): String {
         if (url.contains("cloudinary.com") && url.contains("/image/upload/")) {
             return url.replace("/image/upload/", "/image/upload/w_120,h_120,c_fill,q_auto:low/")
@@ -169,6 +181,49 @@ object CallNotificationManager {
         }
     }
 
+    private fun getFormattedChatMessage(senderName: String, rawText: String, isAr: Boolean): String {
+        val trimmed = rawText.trim()
+        if (trimmed.isEmpty()) {
+            return if (isAr) "أرسل لك $senderName رسالة" else "$senderName sent you a message"
+        }
+
+        // Check for Video
+        if (trimmed == "🎥 Video") {
+            return if (isAr) "أرسل لك $senderName مقطع فيديو" else "$senderName sent you a video"
+        }
+        if (trimmed.startsWith("🎥")) {
+            val clean = trimmed.replace("🎥", "").replace("Videos", "").replace("Video", "").trim()
+            val count = clean.toIntOrNull()
+            return if (count != null && count > 1) {
+                if (isAr) "أرسل لك $senderName $count مقاطع فيديو" else "$senderName sent you $count videos"
+            } else {
+                if (isAr) "أرسل لك $senderName مقطع فيديو" else "$senderName sent you a video"
+            }
+        }
+
+        // Check for Photo
+        if (trimmed == "📷 Photo") {
+            return if (isAr) "أرسل لك $senderName صورة" else "$senderName sent you an image"
+        }
+        if (trimmed.startsWith("📷")) {
+            val clean = trimmed.replace("📷", "").replace("Photos", "").replace("Photo", "").trim()
+            val count = clean.toIntOrNull()
+            return if (count != null && count > 1) {
+                if (isAr) "أرسل لك $senderName $count صور" else "$senderName sent you $count images"
+            } else {
+                if (isAr) "أرسل لك $senderName صورة" else "$senderName sent you an image"
+            }
+        }
+
+        // Normal message: limit to 10 words
+        val words = trimmed.split(Regex("\\s+"))
+        return if (words.size > 10) {
+            words.take(10).joinToString(" ") + "..."
+        } else {
+            trimmed
+        }
+    }
+
     fun showChatMessageNotification(
         context: Context,
         senderName: String,
@@ -191,13 +246,37 @@ object CallNotificationManager {
         val reqCode = System.currentTimeMillis().toInt()
         val pendingIntent = PendingIntent.getActivity(context, reqCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
+        val isAr = LanguageManager.isArabic
+        val formattedBody = getFormattedChatMessage(senderName, messageText, isAr)
+
+        // Manage multi-message history (up to 5)
+        val history = chatHistory.getOrPut(senderId) { java.util.Collections.synchronizedList(mutableListOf()) }
+        val lines = synchronized(history) {
+            history.add(formattedBody)
+            if (history.size > 5) {
+                history.removeAt(0)
+            }
+            history.toList()
+        }
+
         val notificationBuilder = NotificationCompat.Builder(context, CHAT_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_chat)
             .setContentTitle(senderName)
-            .setContentText(messageText)
+            .setContentText(formattedBody)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
+
+        if (lines.size > 1) {
+            val inboxStyle = NotificationCompat.InboxStyle()
+                .setBigContentTitle(senderName)
+            for (line in lines) {
+                inboxStyle.addLine(line)
+            }
+            val summaryText = if (isAr) "${lines.size} رسائل" else "${lines.size} messages"
+            inboxStyle.setSummaryText(summaryText)
+            notificationBuilder.setStyle(inboxStyle)
+        }
 
         val notificationId = senderId.hashCode()
 

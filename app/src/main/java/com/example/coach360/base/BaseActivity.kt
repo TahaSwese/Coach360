@@ -36,7 +36,9 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.example.coach360.language.AppTextLayout
 import com.example.coach360.language.appstrings
+import com.example.coach360.language.LanguageManager
 import com.example.coach360.theme.ThemeColors
+import com.example.coach360.theme.ThemeManager
 import com.example.coach360.ui.auth.AuthActivity
 import com.example.coach360.ui.components.Tajawal
 import com.example.coach360.ui.components.V0Emerald
@@ -59,6 +61,10 @@ open class BaseActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Ensure language and theme configurations match the current setting/system settings
+        ThemeManager.updateIsDarkMode(this)
+        LanguageManager.updateIsArabic()
+
         // Request Android 13+ Notification Permission
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             if (androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -71,6 +77,12 @@ open class BaseActivity : ComponentActivity() {
         controller.hide(WindowInsetsCompat.Type.statusBars())
         controller.systemBarsBehavior =
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        ThemeManager.updateIsDarkMode(this)
+        LanguageManager.updateIsArabic()
     }
 
     override fun onResume() {

@@ -1,7 +1,6 @@
 package com.example.coach360.ui.components
 
 import android.annotation.SuppressLint
-import android.util.Log
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -218,8 +217,7 @@ fun plusCode(name: String, vicinity: String, fullPlusCode: String): PlaceItem? {
             distanceMeters = 0f,
             rating = 0.0
         )
-    } catch (e: Exception) {
-        Log.e("PLACES_DEBUG", "Invalid Plus Code: '$fullPlusCode' - Reason: ${e.message}")
+    } catch (_: Exception) {
         null
     }
 }

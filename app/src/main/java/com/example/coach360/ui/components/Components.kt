@@ -65,6 +65,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -193,9 +194,9 @@ fun getFileFromRaw(context: Context, resId: Int): File {
 
 @Composable
 fun AppLanguageSelectorDialog(
-    currentIsArabic: Boolean,
+    currentLangMode: String,
     onDismiss: () -> Unit,
-    onLanguageSelected: (Boolean) -> Unit
+    onLanguageSelected: (String) -> Unit
 ) {
     val isDark = ThemeColors.isDark
 
@@ -228,19 +229,47 @@ fun AppLanguageSelectorDialog(
 
                         Spacer(modifier = Modifier.height(24.dp))
 
-                        // English Card
+                        // System Default Card
+                        val isSystemSelected = currentLangMode == "system"
                         Surface(
-                            onClick = { onLanguageSelected(false) },
+                            onClick = { onLanguageSelected("system") },
                             shape = RoundedCornerShape(16.dp),
-                            color = if (!currentIsArabic) (if (isDark) Background else Color(0xFFEBF3FC)) else Background,
-                            border = BorderStroke(1.dp, if (!currentIsArabic) Color(0xFF1976D2) else Border),
+                            color = if (isSystemSelected) (if (isDark) Background else Color(0xFFEBF3FC)) else Background,
+                            border = BorderStroke(1.dp, if (isSystemSelected) Color(0xFF1976D2) else Border),
+                            modifier = Modifier.fillMaxWidth().height(64.dp)
+                        ) {
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Text(
+                                    text = appstrings.systemDefault,
+                                    fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont,
+                                    color = if (isSystemSelected) Color(0xFF1976D2) else TextPrimary,
+                                    modifier = Modifier.align(Alignment.Center)
+                                )
+                                Icon(
+                                    imageVector = Icons.Default.Settings,
+                                    contentDescription = "System Default",
+                                    tint = if (isSystemSelected) Color(0xFF1976D2) else ThemeColors.TextSecondary,
+                                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).size(28.dp)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        // English Card
+                        val isEnglishSelected = currentLangMode == "en"
+                        Surface(
+                            onClick = { onLanguageSelected("en") },
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (isEnglishSelected) (if (isDark) Background else Color(0xFFEBF3FC)) else Background,
+                            border = BorderStroke(1.dp, if (isEnglishSelected) Color(0xFF1976D2) else Border),
                             modifier = Modifier.fillMaxWidth().height(64.dp)
                         ) {
                             Box(modifier = Modifier.fillMaxSize()) {
                                 Text(
                                     text = "English",
                                     fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont,
-                                    color = if (!currentIsArabic) Color(0xFF1976D2) else TextPrimary,
+                                    color = if (isEnglishSelected) Color(0xFF1976D2) else TextPrimary,
                                     modifier = Modifier.align(Alignment.Center)
                                 )
                                 Image(
@@ -255,18 +284,19 @@ fun AppLanguageSelectorDialog(
                         Spacer(modifier = Modifier.height(12.dp))
 
                         // Arabic Card
+                        val isArabicSelected = currentLangMode == "ar"
                         Surface(
-                            onClick = { onLanguageSelected(true) },
+                            onClick = { onLanguageSelected("ar") },
                             shape = RoundedCornerShape(16.dp),
-                            color = if (currentIsArabic) (if (isDark) Background else Color(0xFFEBF3FC)) else Background,
-                            border = BorderStroke(1.dp, if (currentIsArabic) Color(0xFF1976D2) else Border),
+                            color = if (isArabicSelected) (if (isDark) Background else Color(0xFFEBF3FC)) else Background,
+                            border = BorderStroke(1.dp, if (isArabicSelected) Color(0xFF1976D2) else Border),
                             modifier = Modifier.fillMaxWidth().height(64.dp)
                         ) {
                             Box(modifier = Modifier.fillMaxSize()) {
                                 Text(
                                     text = "العربية",
                                     fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont,
-                                    color = if (currentIsArabic) Color(0xFF1976D2) else TextPrimary,
+                                    color = if (isArabicSelected) Color(0xFF1976D2) else TextPrimary,
                                     modifier = Modifier.align(Alignment.Center)
                                 )
                                 Image(
@@ -367,10 +397,12 @@ fun AiLanguageSelectionDialog(
 }
 @Composable
 fun ThemeSelectionDialog(
-    currentIsDark: Boolean,
+    currentThemeMode: String,
     onDismiss: () -> Unit,
-    onThemeSelected: (Boolean) -> Unit
+    onThemeSelected: (String) -> Unit
 ) {
+    val isDark = ThemeColors.isDark
+
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(24.dp),
@@ -405,12 +437,42 @@ fun ThemeSelectionDialog(
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    // Light Mode Card
+                    // System Default Card
+                    val isSystemSelected = currentThemeMode == "system"
                     Surface(
-                        onClick = { onThemeSelected(false) },
+                        onClick = { onThemeSelected("system") },
                         shape = RoundedCornerShape(16.dp),
-                        color = if (!currentIsDark) Color(0xFFEBF3FC) else Background,
-                        border = BorderStroke(1.dp, if (!currentIsDark) Color(0xFF1976D2) else Border),
+                        color = if (isSystemSelected) (if (isDark) Background else Color(0xFFEBF3FC)) else Background,
+                        border = BorderStroke(1.dp, if (isSystemSelected) Color(0xFF1976D2) else Border),
+                        modifier = Modifier.fillMaxWidth().height(64.dp)
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            Text(
+                                text = appstrings.systemDefault,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isSystemSelected) Color(0xFF1976D2) else TextPrimary,
+                                fontFamily = AppFont,
+                                modifier = Modifier.align(Alignment.Center)
+                            )
+                            Icon(
+                                imageVector = Icons.Default.Settings,
+                                contentDescription = "System Default",
+                                tint = if (isSystemSelected) Color(0xFF1976D2) else ThemeColors.TextSecondary,
+                                modifier = Modifier.align(AbsoluteAlignment.CenterRight).absolutePadding(right = 16.dp).size(28.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Light Mode Card
+                    val isLightSelected = currentThemeMode == "light"
+                    Surface(
+                        onClick = { onThemeSelected("light") },
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (isLightSelected) (if (isDark) Background else Color(0xFFEBF3FC)) else Background,
+                        border = BorderStroke(1.dp, if (isLightSelected) Color(0xFF1976D2) else Border),
                         modifier = Modifier.fillMaxWidth().height(64.dp)
                     ) {
                         Box(modifier = Modifier.fillMaxSize()) {
@@ -418,7 +480,7 @@ fun ThemeSelectionDialog(
                                 text = appstrings.lightMode,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (!currentIsDark) Color(0xFF1976D2) else TextPrimary,
+                                color = if (isLightSelected) Color(0xFF1976D2) else TextPrimary,
                                 fontFamily = AppFont,
                                 modifier = Modifier.align(Alignment.Center)
                             )
@@ -434,11 +496,12 @@ fun ThemeSelectionDialog(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     // Dark Mode Card
+                    val isDarkSelected = currentThemeMode == "dark"
                     Surface(
-                        onClick = { onThemeSelected(true) },
+                        onClick = { onThemeSelected("dark") },
                         shape = RoundedCornerShape(16.dp),
-                        color = if (currentIsDark) Background else Background,
-                        border = BorderStroke(1.dp, if (currentIsDark) Color(0xFF1976D2) else Border),
+                        color = if (isDarkSelected) (if (isDark) Background else Color(0xFFEBF3FC)) else Background,
+                        border = BorderStroke(1.dp, if (isDarkSelected) Color(0xFF1976D2) else Border),
                         modifier = Modifier.fillMaxWidth().height(64.dp)
                     ) {
                         Box(modifier = Modifier.fillMaxSize()) {
@@ -446,7 +509,7 @@ fun ThemeSelectionDialog(
                                 text = appstrings.darkMode,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (currentIsDark) Color(0xFF1976D2) else TextPrimary,
+                                color = if (isDarkSelected) Color(0xFF1976D2) else TextPrimary,
                                 fontFamily = AppFont,
                                 modifier = Modifier.align(Alignment.Center)
                             )

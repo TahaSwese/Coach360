@@ -20,7 +20,7 @@ import com.example.coach360.ui.components.MainBottomBar
 import com.example.coach360.ui.dashboard.MainActivity
 import com.example.coach360.ui.reports.ReportsActivity
 import com.example.coach360.R
-import com.example.coach360.ui.gyms.GymsActivity
+import com.example.coach360.ui.gyms.GymNfcService
 import com.example.coach360.base.BaseActivity
 import com.example.coach360.language.AppTextLayout
 import com.example.coach360.language.appstrings
@@ -74,7 +74,7 @@ fun ChefScreenContent(onBack: () -> Unit) {
     }
     fun navToChef() { /* Already Here */ }
     fun navToAbout() {
-        val intent = Intent(context, GymsActivity::class.java)
+        val intent = Intent(context, GymNfcService::class.java)
         intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP
         context.startActivity(intent)
         (context as? BaseActivity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)

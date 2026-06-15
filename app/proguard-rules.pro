@@ -18,3 +18,30 @@
 
 # --- 4. COIL (Images) ---
 -keep class coil.** { *; }
+
+# --- 5. CLOUDINARY (Media Uploads) ---
+-keep class com.cloudinary.android.** { *; }
+-keep class com.cloudinary.core.** { *; }
+-keep class com.cloudinary.http5.** { *; }
+-dontwarn com.cloudinary.**
+
+# --- 6. LIVEKIT (Video/Audio Calling) ---
+-keepattributes *Annotation*, InnerClasses
+-dontnote kotlinx.serialization.AnnotationsKt
+-keepclassmembers class kotlinx.serialization.json.** { *** Companion; }
+-keepclasseswithmembers class kotlinx.serialization.json.** { kotlinx.serialization.KSerializer serializer(...); }
+-keep,includedescriptorclasses class io.livekit.android.**$$serializer { *; }
+-keepclasseswithmembers class io.livekit.android.** { kotlinx.serialization.KSerializer serializer(...); }
+-keepclasseswithmembernames,includedescriptorclasses class livekit.org.webrtc.** { native <methods>; }
+-keepclasseswithmembers,includedescriptorclasses class * { @livekit.**.CalledByNative <methods>; }
+-keepclasseswithmembers,includedescriptorclasses class * { @livekit.**.CalledByNativeUnchecked <methods>; }
+-keep class android.gov.nist.javax.sdp.parser.*Parser { *; }
+-keep class android.gov.nist.javax.sdp.parser.ParserFactory { *; }
+-keep class android.gov.nist.javax.sdp.parser.SDPParser { *; }
+-keepclassmembers class * extends com.google.protobuf.GeneratedMessageLite { <fields>; }
+
+# --- 7. SCENEVIEW & ARCORE ---
+-keep class com.google.ar.sceneform.** { *; }
+-keep class com.google.ar.** { *; }
+-keep class com.google.vr.** { *; }
+-keep class com.google.android.filament.** { *; }

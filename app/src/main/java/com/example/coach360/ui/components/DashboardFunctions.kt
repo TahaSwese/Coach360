@@ -2,7 +2,6 @@ package com.example.coach360.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -45,6 +44,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.example.coach360.R
 import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeColors
@@ -72,9 +72,9 @@ fun ActionCard(
         colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            // 1. BACKGROUND IMAGE
-            Image(
-                painter = painterResource(id = backgroundRes),
+            // 1. ASYNCHRONOUS BACKGROUND IMAGE LOADING
+            AsyncImage(
+                model = backgroundRes,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
@@ -96,14 +96,14 @@ fun ActionCard(
                     )
             )
 
-            // 3. ICON CONTAINER (Solid White to make the color pop)
+            // 3. ICON CONTAINER
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(16.dp)
                     .size(50.dp)
                     .clip(CircleShape)
-                    .background(ThemeColors.Surface.copy(alpha = 0.95f)), // <--- Almost solid white
+                    .background(ThemeColors.Surface.copy(alpha = 0.95f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

@@ -5,6 +5,9 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.NFC" />
+    <uses-feature android:name="android.hardware.nfc.hce" android:required="true"
+        tools:ignore="UnnecessaryRequiredFeature" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
@@ -116,7 +119,7 @@
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
         <activity
-            android:name=".ui.gyms.GymsActivity"
+            android:name=".ui.gyms.GymNfcService"
             android:exported="false"
             android:theme="@style/Theme.Coach360" />
         <activity
@@ -157,6 +160,17 @@
             android:launchMode="singleTask"
             android:theme="@style/Theme.Coach360" />
         <receiver android:name=".utils.calls.CallActionReceiver" android:exported="false" />
+        <service
+            android:name=".ui.gyms.GymNfcApduService"
+            android:exported="true"
+            android:permission="android.permission.BIND_NFC_SERVICE">
+            <intent-filter>
+                <action android:name="android.nfc.cardemulation.action.HOST_APDU_SERVICE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.nfc.cardemulation.host_apdu_service"
+                android:resource="@xml/apdu_service" />
+        </service>
         <service
             android:name=".utils.calls.CallMessagingService"
             android:exported="true"

@@ -29,7 +29,7 @@ import com.example.coach360.language.AppTextLayout
 import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.theme.ThemeColors.TextPrimary
-import com.example.coach360.ui.gyms.GymsActivity
+import com.example.coach360.ui.gyms.GymNfcService
 import com.example.coach360.ui.chef.ChefActivity
 import com.example.coach360.ui.body.BodyActivity
 import com.example.coach360.ui.chat.ChatScreen
@@ -182,7 +182,7 @@ class MainActivity : BaseActivity() {
                             )
                         },
                         onAboutClick = {
-                            val intent = Intent(context, GymsActivity::class.java)
+                            val intent = Intent(context, GymNfcService::class.java)
                             context.startActivity(intent)
                             (context as? android.app.Activity)?.overridePendingTransition(
                                 R.anim.fade_in,

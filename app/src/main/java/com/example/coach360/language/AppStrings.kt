@@ -204,6 +204,7 @@ object appstrings {
 
     /** Settings Screen **/
     val settingsTitle @Composable get() = if (isAr) "الإعدادات" else "Settings"
+    val systemDefault @Composable get() = if (isAr) "تلقائي" else "System Default"
     val settingAccount @Composable get() = if (isAr) "الحساب" else "Account"
     val settingGeneral @Composable get() = if (isAr) "عام" else "General"
     val themeTitle @Composable get() = if (isAr) "المظهر" else "Theme"
@@ -588,4 +589,10 @@ object appstrings {
         "Full Body Split" -> if (isAr) "تمارين للجسم كامل في كل حصة" else "Complete body each session"
         else -> ""
     }
+
+    /** Gyms Screen **/
+    val gyms1 @Composable get() = if (isAr) "تم تفعيل الاشتراك!" else "Your Membership is Active!"
+    val gyms2 @Composable get() = if (isAr) "ضع الجزء الخلفي من هاتفك بالقرب من قارئ بوابة الصالة الرياضية للدخول." else "Hold the back of your phone near the gym gate reader to enter."
+    val gyms3 @Composable get() = if (isAr) "اشتراك شهري" else "Monthly Subscription"
+    val gyms4 @Composable get() = if (isAr) "120.00 د.ل / شهر" else "120.00 LYD / Month"
 }

@@ -54,20 +54,26 @@ class InBodyViewModel(application: Application) : AndroidViewModel(application) 
             val id = dao.insertRecord(record).toInt()
 
             // 2. Upload to Cloudinary & Firebase
-            MediaManager.get().upload(localPath).callback(object : UploadCallback {
-                override fun onStart(requestId: String?) {}
-                override fun onProgress(requestId: String?, bytes: Long, totalBytes: Long) {}
-                override fun onError(requestId: String?, error: ErrorInfo?) {}
-                override fun onReschedule(requestId: String?, error: ErrorInfo?) {}
-                override fun onSuccess(requestId: String?, resultData: MutableMap<Any?, Any?>?) {
-                    val url = resultData?.get("secure_url") as? String ?: return
-                    viewModelScope.launch(Dispatchers.IO) {
-                        dao.updateFilePath(id, url)
-                        firestore.collection("Users").document(uid).collection("InBodyRecords").document(ts.toString())
-                            .set(mapOf("imageUrl" to url, "timestamp" to ts, "dateAdded" to dateStr))
+            MediaManager.get().upload(localPath)
+                .unsigned("coach360")
+                .option("folder", "InBodyRecords")
+                .callback(object : UploadCallback {
+                    override fun onStart(requestId: String?) {}
+                    override fun onProgress(requestId: String?, bytes: Long, totalBytes: Long) {}
+                    override fun onError(requestId: String?, error: ErrorInfo?) {
+                        // Log error for debugging
+                        android.util.Log.e("InBodyUpload", "Cloudinary upload failed: ${error?.description}")
                     }
-                }
-            }).dispatch()
+                    override fun onReschedule(requestId: String?, error: ErrorInfo?) {}
+                    override fun onSuccess(requestId: String?, resultData: MutableMap<Any?, Any?>?) {
+                        val url = resultData?.get("secure_url") as? String ?: return
+                        viewModelScope.launch(Dispatchers.IO) {
+                            dao.updateFilePath(id, url)
+                            firestore.collection("Users").document(uid).collection("InBodyRecords").document(ts.toString())
+                                .set(mapOf("imageUrl" to url, "timestamp" to ts, "dateAdded" to dateStr))
+                        }
+                    }
+                }).dispatch()
         }
     }
 

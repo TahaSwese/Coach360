@@ -30,7 +30,7 @@ import com.example.coach360.R
 import com.example.coach360.data.food.FoodLogEntry
 import com.example.coach360.data.weightlog.DailyLogEntity
 import com.example.coach360.database.AppDatabase
-import com.example.coach360.ui.gyms.GymsActivity
+import com.example.coach360.ui.gyms.GymNfcService
 import com.example.coach360.ui.chef.ChefActivity
 import com.example.coach360.ui.chat.ChatScreen
 import com.example.coach360.ui.components.AppTopBar
@@ -140,7 +140,7 @@ class ReportsActivity : BaseActivity() {
                 }
 
                 fun navToAbout() {
-                    val intent = Intent(context, GymsActivity::class.java)
+                    val intent = Intent(context, GymNfcService::class.java)
                     intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                     context.startActivity(intent)
                     (context as? BaseActivity)?.overridePendingTransition(

@@ -37,7 +37,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.coach360.R
 import com.example.coach360.data.models.UserModel
-import com.example.coach360.ui.gyms.GymsActivity
+import com.example.coach360.ui.gyms.GymNfcService
 import com.example.coach360.ui.chef.ChefActivity
 import com.example.coach360.ui.components.*
 import com.example.coach360.ui.dashboard.MainActivity
@@ -143,7 +143,7 @@ class ChatScreen : BaseActivity() {
                         },
                         onNavigateHome = { nav(MainActivity::class.java) },
                         onNavigateReports = { nav(ReportsActivity::class.java) },
-                        onNavigateAbout = { nav(GymsActivity::class.java) },
+                        onNavigateAbout = { nav(GymNfcService::class.java) },
                         onNavigateChef = { nav(ChefActivity::class.java) }
                     )
                 }
@@ -232,6 +232,14 @@ fun MainChatScreen(
             activeChatOtherUserImage.value = initialOtherUserImage ?: ""
             activeChatRoomId = chatViewModel.generateChatId(initialOtherUid)
             onResetInitialIntent()
+        }
+    }
+
+    val context = LocalContext.current
+    LaunchedEffect(activeChatOtherUserUid.value) {
+        val otherUid = activeChatOtherUserUid.value
+        if (otherUid.isNotEmpty()) {
+            com.example.coach360.notifications.CallNotificationManager.clearChatHistory(context, otherUid)
         }
     }
 

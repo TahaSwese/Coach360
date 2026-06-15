@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -701,48 +700,4 @@ fun ActiveCallTimer(startTime: Long) {
         fontFamily = AppFont,
         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
     )
-}
-
-@Preview(showBackground = true, backgroundColor = 0xFF0D1418)
-@Composable
-fun BottomControlsPreview() {
-    Surface(
-        color = Color(0xFF1E2329).copy(alpha = 0.95f),
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(120.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 24.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Mock Buttons for Preview
-            val iconList = listOf(Icons.Default.FlipCameraIos, Icons.Default.Videocam, Icons.AutoMirrored.Filled.VolumeUp, Icons.Default.Mic)
-
-            iconList.forEach { icon ->
-                FloatingActionButton(
-                    onClick = {},
-                    containerColor = Color(0xFF2C3137),
-                    shape = CircleShape,
-                    modifier = Modifier.size(50.dp)
-                ) {
-                    Icon(icon, null, tint = Color.White)
-                }
-            }
-
-            // End Call Button
-            FloatingActionButton(
-                onClick = {},
-                containerColor = Color(0xFFFF3B30),
-                shape = CircleShape,
-                modifier = Modifier.size(50.dp)
-            ) {
-                Icon(Icons.Default.CallEnd, null, tint = Color.White)
-            }
-        }
-    }
 }

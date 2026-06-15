@@ -82,6 +82,18 @@ fun SettingsScreen(
     val isDark = ThemeManager.isDarkMode
     val isArabic = LanguageManager.isArabic
 
+    val languageSubtitle = when (LanguageManager.langMode) {
+        "system" -> "${appstrings.systemDefault} (${if (isArabic) "العربية" else "English"})"
+        "ar" -> "العربية"
+        else -> "English"
+    }
+
+    val themeSubtitle = when (ThemeManager.themeMode) {
+        "system" -> "${appstrings.systemDefault} (${if (isDark) appstrings.darkMode else appstrings.lightMode})"
+        "dark" -> appstrings.darkMode
+        else -> appstrings.lightMode
+    }
+
     Scaffold(
         topBar = {
             AppTopBar(
@@ -125,14 +137,14 @@ fun SettingsScreen(
 
             SettingsItem(
                 title = appstrings.languageTitle,
-                subtitle = if (isArabic) "العربية" else "English",
+                subtitle = languageSubtitle,
                 icon = Icons.Default.Translate,
                 onClick = { showAppLanguageDialog.value = true })
             Spacer(modifier = Modifier.height(10.dp))
 
             SettingsItem(
                 title = appstrings.themeTitle,
-                subtitle = if (isDark) appstrings.darkMode else appstrings.lightMode,
+                subtitle = themeSubtitle,
                 icon = if (isDark) Icons.Default.DarkMode else Icons.Default.LightMode,
                 onClick = { showThemeDialog.value = true })
             Spacer(modifier = Modifier.height(10.dp))
@@ -204,12 +216,11 @@ fun SettingsScreen(
     // LANGUAGE SELECTION DIALOG
     if (showAppLanguageDialog.value) {
         AppLanguageSelectorDialog(
-            currentIsArabic = isArabic,
+            currentLangMode = LanguageManager.langMode,
             onDismiss = { showAppLanguageDialog.value = false },
-            onLanguageSelected = { selectedArabic ->
-
-                if (isArabic != selectedArabic) {
-                    LanguageManager.toggleLanguage(context)
+            onLanguageSelected = { selectedLangMode ->
+                if (LanguageManager.langMode != selectedLangMode) {
+                    LanguageManager.setLanguageMode(context, selectedLangMode)
                 }
             }
         )
@@ -217,12 +228,11 @@ fun SettingsScreen(
     // THEME SELECTION DIALOG
     if (showThemeDialog.value) {
         ThemeSelectionDialog(
-            currentIsDark = isDark,
+            currentThemeMode = ThemeManager.themeMode,
             onDismiss = { showThemeDialog.value = false },
-            onThemeSelected = { selectedDark ->
-
-                if (isDark != selectedDark) {
-                    ThemeManager.toggleTheme(context)
+            onThemeSelected = { selectedThemeMode ->
+                if (ThemeManager.themeMode != selectedThemeMode) {
+                    ThemeManager.setThemeMode(context, selectedThemeMode)
                 }
             }
         )
