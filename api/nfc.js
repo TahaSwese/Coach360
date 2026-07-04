@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 
-export default function handler(req, res) {
+module.exports = function handler(req, res) {
+    // Only allow POST requests
     if (req.method !== 'POST') {
         return res.status(405).json({ error: 'Method not allowed' });
     }
@@ -42,4 +43,4 @@ export default function handler(req, res) {
         console.error(error);
         return res.status(500).json({ error: 'Failed to generate token' });
     }
-}
+};
