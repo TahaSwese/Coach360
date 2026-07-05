@@ -50,7 +50,7 @@ fun NavigationCard(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(22.dp),
-        color = ThemeColors.Surface,
+        color = V0Surface,
         shadowElevation = 6.dp,
         modifier = modifier.fillMaxWidth()
     ) {
@@ -118,7 +118,7 @@ fun PlaceItemCard(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
-        color = ThemeColors.Surface,
+        color = V0Surface,
         border = BorderStroke(1.dp, Color(0xFFE2E8F0)), // Thin elegant border
         shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()

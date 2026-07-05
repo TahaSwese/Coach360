@@ -156,7 +156,7 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface),
+                        colors = CardDefaults.cardColors(containerColor = V0Surface),
                         border = BorderStroke(1.dp, ThemeColors.Border),
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                     ) {
@@ -195,7 +195,7 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                                         modifier = Modifier
                                             .weight(1f)
                                             .clip(RoundedCornerShape(12.dp))
-                                            .background(if (isSelected) selectedBgColor else ThemeColors.Surface)
+                                            .background(if (isSelected) selectedBgColor else V0Surface)
                                             .border(
                                                 1.dp,
                                                 if (isSelected) brandBlue else ThemeColors.Border, // Smart Border
@@ -257,7 +257,7 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                                         modifier = Modifier
                                             .width(76.dp)
                                             .clip(RoundedCornerShape(12.dp))
-                                            .background(if (isSelected) selectedBgColor else ThemeColors.Surface)
+                                            .background(if (isSelected) selectedBgColor else V0Surface)
                                             .border(
                                                 1.dp,
                                                 if (isSelected) brandBlue else ThemeColors.Border, // Smart Border
@@ -314,7 +314,7 @@ fun AiWorkoutPlannerScreen(onBack: () -> Unit) {
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(12.dp))
-                                            .background(if (isSelected) selectedBgColor else ThemeColors.Surface)
+                                            .background(if (isSelected) selectedBgColor else V0Surface)
                                             .border(
                                                 1.dp,
                                                 if (isSelected) brandBlue else ThemeColors.Border, // Smart Border

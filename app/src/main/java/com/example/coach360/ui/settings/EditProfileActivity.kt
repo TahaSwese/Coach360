@@ -8,7 +8,18 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,8 +31,22 @@ import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.Male
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.StarOutline
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,24 +56,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.scale
 import androidx.lifecycle.lifecycleScope
 import coil.compose.rememberAsyncImagePainter
-import com.example.coach360.R
-import com.example.coach360.utils.app.UserData
-import com.example.coach360.utils.app.UserStore
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import java.io.File
-import java.io.FileOutputStream
-import androidx.core.graphics.scale
-import kotlin.math.roundToInt
 import com.cloudinary.android.MediaManager
-import com.cloudinary.android.callback.UploadCallback
 import com.cloudinary.android.callback.ErrorInfo
+import com.cloudinary.android.callback.UploadCallback
+import com.example.coach360.R
 import com.example.coach360.base.BaseActivity
 import com.example.coach360.language.AppTextLayout
-import com.example.coach360.theme.ThemeColors
+import com.example.coach360.language.appstrings
 import com.example.coach360.ui.components.AppFont
 import com.example.coach360.ui.components.EditProfileTopBar
 import com.example.coach360.ui.components.NumberPickerDialog
@@ -57,11 +74,19 @@ import com.example.coach360.ui.components.ProfileSectionHeader
 import com.example.coach360.ui.components.ProfileStatCard
 import com.example.coach360.ui.components.SelectionDialog
 import com.example.coach360.ui.components.V0Background
+import com.example.coach360.ui.components.V0Surface
 import com.example.coach360.ui.components.V0TextGray
 import com.example.coach360.utils.app.SuccessDialog
+import com.example.coach360.utils.app.UserData
+import com.example.coach360.utils.app.UserStore
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import java.io.File
+import java.io.FileOutputStream
 import kotlin.coroutines.resume
-import com.example.coach360.language.appstrings
+import kotlin.math.roundToInt
 
 class EditProfileActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -288,7 +313,7 @@ class EditProfileActivity : BaseActivity() {
                     ProfileSectionHeader(appstrings.editProfilePersonalDetails)
                     Card(
                         shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface),
+                        colors = CardDefaults.cardColors(containerColor = V0Surface),
                         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                     ) {
                         Column {
@@ -336,7 +361,7 @@ class EditProfileActivity : BaseActivity() {
                     ProfileSectionHeader(appstrings.editProfileGoalsLifestyle)
                     Card(
                         shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface),
+                        colors = CardDefaults.cardColors(containerColor = V0Surface),
                         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                     ) {
                         Column {

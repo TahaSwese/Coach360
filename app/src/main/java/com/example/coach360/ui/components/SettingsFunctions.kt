@@ -209,7 +209,7 @@ fun SettingsScreen(
                     Text(appstrings.Cancel, fontFamily = AppFont, color = V0TextDark)
                 }
             },
-            containerColor = ThemeColors.Surface,
+            containerColor = V0Surface,
             shape = RoundedCornerShape(16.dp)
         )
     }
@@ -248,7 +248,7 @@ fun SettingsScreen(
 
 @Composable
 fun SettingsItem(title: String, subtitle: String, icon: ImageVector, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = ThemeColors.Surface, shadowElevation = 2.dp, modifier = Modifier
+    Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = V0Surface, shadowElevation = 2.dp, modifier = Modifier
         .fillMaxWidth()
         .height(80.dp)) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -357,7 +357,7 @@ fun ProfileStatCard(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(20.dp),
-        color = ThemeColors.Surface,
+        color = V0Surface,
         shadowElevation = 1.dp,
         modifier = Modifier.aspectRatio(0.9f) // Makes them perfectly squarish like the image
     ) {
@@ -390,7 +390,7 @@ fun NotificationOptionCard(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
-        color = ThemeColors.Surface,
+        color = V0Surface,
         shadowElevation = 2.dp,
         modifier = Modifier
             .fillMaxWidth()

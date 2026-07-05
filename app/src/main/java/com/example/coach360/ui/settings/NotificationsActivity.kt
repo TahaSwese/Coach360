@@ -48,6 +48,7 @@ import com.example.coach360.ui.components.V0TextGray
 import kotlinx.coroutines.delay
 import com.example.coach360.language.appstrings
 import com.example.coach360.language.LanguageManager
+import com.example.coach360.ui.components.V0Surface
 
 class NotificationsActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -217,7 +218,7 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
     // 1. FOOD TOGGLE DIALOG
     if (showFoodDialog.value) {
         Dialog(onDismissRequest = { showFoodDialog.value = false }) {
-            Surface(shape = RoundedCornerShape(16.dp), color = ThemeColors.Surface) {
+            Surface(shape = RoundedCornerShape(16.dp), color = V0Surface) {
                 Column(Modifier.padding(24.dp)) {
                     Text(appstrings.notifAppNotifications, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, color = V0TextDark)
                     Spacer(Modifier.height(20.dp))
@@ -258,7 +259,7 @@ fun NotificationsScreen(userStore: UserStore, onBack: () -> Unit) {
         var savedDaysValue by remember { mutableIntStateOf(0) }
 
         Dialog(onDismissRequest = { showWeightDialog.value = false }) {
-            Surface(shape = RoundedCornerShape(16.dp), color = ThemeColors.Surface) {
+            Surface(shape = RoundedCornerShape(16.dp), color = V0Surface) {
                 Column(Modifier.padding(24.dp)) {
                     Text(appstrings.getWeightReminderChannelName(LanguageManager.isArabic), fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, color = V0TextDark)
                     Spacer(Modifier.height(20.dp))

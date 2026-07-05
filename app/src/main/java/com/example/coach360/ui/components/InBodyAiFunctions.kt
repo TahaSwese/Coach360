@@ -353,7 +353,7 @@ fun InBodyScreenContent(onBack: () -> Unit) {
 
     if (showAiDialog.value) {
         Dialog(onDismissRequest = { showAiDialog.value = false }) {
-            Surface(shape = RoundedCornerShape(16.dp), color = ThemeColors.Surface) {
+            Surface(shape = RoundedCornerShape(16.dp), color = V0Surface) {
                 Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Spacer(Modifier.width(24.dp))
@@ -424,7 +424,7 @@ fun InBodyScreenContent(onBack: () -> Unit) {
                     modifier = Modifier.fillMaxSize()
                 )
 
-                IconButton(onClick = { selectedZoomImage.value = null }, modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)) { Icon(Icons.Default.Close, null, tint = ThemeColors.Surface) }
+                IconButton(onClick = { selectedZoomImage.value = null }, modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)) { Icon(Icons.Default.Close, null, tint = V0Surface) }
 
                 // 3. Smooth Animating Bottom Controls
                 Row(modifier = Modifier.align(Alignment.BottomCenter).padding(24.dp).background(
@@ -438,15 +438,15 @@ fun InBodyScreenContent(onBack: () -> Unit) {
                                 launch { offsetY.animateTo(0f, tween(200)) }
                             }
                         }
-                    }) { Icon(Icons.Default.Remove, null, tint = ThemeColors.Surface) }
+                    }) { Icon(Icons.Default.Remove, null, tint = V0Surface) }
 
-                    Text("${(scale.value * 100).toInt()}%", color = ThemeColors.Surface, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp))
+                    Text("${(scale.value * 100).toInt()}%", color = V0Surface, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp))
 
                     IconButton(onClick = {
                         coroutineScope.launch {
                             scale.animateTo((scale.value + 0.5f).coerceAtMost(4f), tween(200))
                         }
-                    }) { Icon(Icons.Default.Add, null, tint = ThemeColors.Surface) }
+                    }) { Icon(Icons.Default.Add, null, tint = V0Surface) }
                 }
             }
         }

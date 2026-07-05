@@ -179,7 +179,7 @@ fun NavigationTopBar(onBack: () -> Unit) {
                                     .fillMaxWidth(0.95f)
                                     .wrapContentHeight(),
                                 shape = RoundedCornerShape(20.dp),
-                                color = ThemeColors.Surface
+                                color = V0Surface
                             ) {
                                 Column(modifier = Modifier.padding(20.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -279,7 +279,7 @@ fun MainDashboardTopBar(
                             .size(250.dp)
                             .clip(CircleShape)
                             .background(Color(0xFFE2E8F0))
-                            .border(3.dp, ThemeColors.Surface.copy(alpha = 0.8f), CircleShape),
+                            .border(3.dp, V0Surface.copy(alpha = 0.8f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         val hasValidImage = !profileImageUri.isNullOrEmpty() &&
@@ -463,7 +463,7 @@ fun LiveChatTopBar(
                                 .size(250.dp)
                                 .clip(CircleShape)
                                 .background(Color(0xFFE2E8F0))
-                                .border(3.dp, ThemeColors.Surface.copy(alpha = 0.8f), CircleShape),
+                                .border(3.dp, V0Surface.copy(alpha = 0.8f), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             if (otherUserImage.isNotEmpty()) {
@@ -641,7 +641,7 @@ fun LiveChatTopBar(
                     DropdownMenu(
                         expanded = showCallMenu,
                         onDismissRequest = { showCallMenu = false },
-                        modifier = Modifier.background(ThemeColors.Surface)
+                        modifier = Modifier.background(V0Surface)
                     ) {
                         DropdownMenuItem(
                             leadingIcon = {
@@ -701,7 +701,7 @@ fun LiveChatTopBar(
                     DropdownMenu(
                         expanded = showMenu,
                         onDismissRequest = { showMenu = false },
-                        modifier = Modifier.background(ThemeColors.Surface)
+                        modifier = Modifier.background(V0Surface)
                     ) {
                         DropdownMenuItem(
                             text = {
@@ -729,7 +729,7 @@ fun LiveChatTopBar(
                             .fillMaxWidth(0.9f)
                             .wrapContentHeight(),
                         shape = RoundedCornerShape(20.dp),
-                        color = ThemeColors.Surface
+                        color = V0Surface
                     ) {
                         Column(
                             modifier = Modifier.padding(20.dp),

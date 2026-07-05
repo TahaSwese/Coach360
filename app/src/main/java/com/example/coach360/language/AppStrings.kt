@@ -591,8 +591,49 @@ object appstrings {
     }
 
     /** Gyms Screen **/
-    val gyms1 @Composable get() = if (isAr) "تم تفعيل الاشتراك!" else "Your Membership is Active!"
-    val gyms2 @Composable get() = if (isAr) "ضع الجزء الخلفي من هاتفك بالقرب من قارئ بوابة الصالة الرياضية للدخول." else "Hold the back of your phone near the gym gate reader to enter."
-    val gyms3 @Composable get() = if (isAr) "اشتراك شهري" else "Monthly Subscription"
-    val gyms4 @Composable get() = if (isAr) "120.00 د.ل / شهر" else "120.00 LYD / Month"
+    val gymsExpired @Composable get() = if (isAr) "منتهي الصلاحية" else "Expired"
+    val gymsActive @Composable get() = if (isAr) "نشط" else "Active"
+    val gymsSubActive @Composable get() = if (isAr) "الاشتراك نشط" else "Subscription is Active"
+    val gymsCancelSub @Composable get() = if (isAr) "إلغاء الاشتراك" else "Cancel Subscription"
+    val gymsChoosePlan @Composable get() = if (isAr) "اختر خطتك" else "Choose Your Plan"
+    val gymsSelectSubDesc @Composable get() = if (isAr) "اختر اشتراكًا لتفعيل دخول الصالة الرياضية عبر NFC." else "Select a membership to activate NFC gym access."
+    val gymsAccess24h @Composable get() = if (isAr) "دخول لمدة 24 ساعة" else "Access for 24 Hours"
+    val gymsSelectPaymentMethod @Composable get() = if (isAr) "اختر طريقة الدفع" else "Select Payment Method"
+    val gymsStatusLabel @Composable get() = if (isAr) "الحالة: " else "Status: "
+    @Composable
+    fun gymsRemainingDays(days: Long) = if (isAr) "$days أيام" else "$days Days"
+    @Composable
+    fun gymsRemainingHours(hours: Long) = if (isAr) "$hours ساعات" else "$hours Hours"
+    @Composable
+    fun gymsTimeRemaining(time: String) = if (isAr) "الوقت المتبقي: $time" else "Time Remaining: $time"
+    @Composable
+    fun gymsAccessDays(days: Int) = if (isAr) "دخول لمدة $days يوم" else "Access for $days Days"
+    @Composable
+    fun getSubTypeName(name: String) = when (name) {
+        "1 Day Pass" -> if (isAr) "اشتراك يوم واحد" else "1 Day Pass"
+        "1 Month Pass" -> if (isAr) "اشتراك شهر واحد" else "1 Month Pass"
+        "3 Months Pass" -> if (isAr) "اشتراك 3 أشهر" else "3 Months Pass"
+        else -> name
+    }
+
+    @Composable
+    fun getSubPrice(price: String) = when (price) {
+        "10 LYD" -> if (isAr) "10 د.ل" else "10 LYD"
+        "120 LYD" -> if (isAr) "120 د.ل" else "120 LYD"
+        "320 LYD" -> if (isAr) "320 د.ل" else "320 LYD"
+        else -> price
+    }
+
+    @Composable
+    fun getPaymentMethodName(name: String) = when (name) {
+        "Pay with Libyan" -> if (isAr) "الدفع عبر رصيد ليبيانا" else "Pay with Libyan"
+        "Pay with Almadar" -> if (isAr) "الدفع عبر رصيد المدار" else "Pay with Almadar"
+        "Pay with Card" -> if (isAr) "الدفع بالبطاقة المصرفية" else "Pay with Card"
+        "Pay with Cash" -> if (isAr) "الدفع نقداً" else "Pay with Cash"
+        else -> name
+    }
+
+    fun getGymsPurchaseSuccess(isAr: Boolean) = if (isAr) "تمت عملية الشراء بنجاح!" else "Purchase Successful!"
+    fun getGymsServerError(code: Int, isAr: Boolean) = if (isAr) "خطأ في الخادم: $code" else "Server Error: $code"
+    fun getGymsNetworkError(isAr: Boolean) = if (isAr) "خطأ في الشبكة. تحقق من الاتصال بالإنترنت." else "Network Error. Check Internet."
 }

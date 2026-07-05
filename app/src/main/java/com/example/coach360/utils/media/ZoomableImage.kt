@@ -26,6 +26,7 @@ import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.components.AppFont
+import com.example.coach360.ui.components.V0Surface
 import kotlinx.coroutines.launch
 
 @Composable
@@ -44,7 +45,7 @@ fun ZoomableImage(
             modifier = modifier.fillMaxSize().background(ThemeColors.TextDarkGray),
             contentAlignment = Alignment.Center
         ) {
-            Text("Select", color = ThemeColors.Surface, fontFamily = AppFont)
+            Text("Select", color = V0Surface, fontFamily = AppFont)
         }
         return
     }

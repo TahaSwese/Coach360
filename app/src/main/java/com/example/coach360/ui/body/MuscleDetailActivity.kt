@@ -21,6 +21,7 @@ import com.example.coach360.language.appstrings
 import com.example.coach360.ui.components.AppFont
 import com.example.coach360.ui.components.ExerciseCard
 import com.example.coach360.ui.components.PaginationBar
+import com.example.coach360.ui.components.V0Surface
 import com.example.coach360.ui.components.V0TextDark
 
 
@@ -84,7 +85,7 @@ fun MuscleDetailScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = V0TextDark)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = ThemeColors.Surface)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = V0Surface)
             )
         },
         containerColor = ThemeColors.Background

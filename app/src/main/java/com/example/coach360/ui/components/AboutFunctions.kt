@@ -97,7 +97,7 @@ fun AboutScreenContent(onBack: () -> Unit) {
                         .size(150.dp)
                         .shadow(16.dp, CircleShape, ambientColor = Color(0xFF1976D2))
                         .clip(CircleShape)
-                        .background(ThemeColors.Surface)
+                        .background(V0Surface)
                 ) {
                     SafeImageView(resId = R.mipmap.ic_launcher, size = 100.dp)
                 }
@@ -132,7 +132,7 @@ fun AboutScreenContent(onBack: () -> Unit) {
             // 4. DESCRIPTION
             EntranceAnimation(delay = 300) {
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface),
+                    colors = CardDefaults.cardColors(containerColor = V0Surface),
                     elevation = CardDefaults.cardElevation(2.dp),
                     shape = RoundedCornerShape(20.dp),
                     modifier = Modifier

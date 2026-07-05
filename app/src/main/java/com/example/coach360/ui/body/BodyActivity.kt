@@ -37,6 +37,7 @@ import com.example.coach360.ui.components.AppTopBar
 import com.example.coach360.ui.components.Tajawal
 import com.example.coach360.ui.components.BluePrimary
 import com.example.coach360.ui.components.V0Background
+import com.example.coach360.ui.components.V0Surface
 import com.example.coach360.ui.components.V0TextDark
 import com.example.coach360.ui.components.getMuscleCenter
 import com.example.coach360.ui.components.openMuscleDetails
@@ -541,7 +542,7 @@ fun BodyScreen(onBack: () -> Unit) {
                         modifier = Modifier
                             .width(260.dp) // Wider for a premium look
                             .heightIn(max = 450.dp) // Allow more visible items
-                            .background(ThemeColors.Surface)
+                            .background(V0Surface)
                     ) {
                         // --- Menu Items ---
                         dropdownItems.forEachIndexed { index, nodeName ->
@@ -621,7 +622,7 @@ fun BodyScreen(onBack: () -> Unit) {
                 Card(
                     modifier  = Modifier.fillMaxWidth().padding(16.dp),
                     shape     = RoundedCornerShape(24.dp),
-                    colors    = CardDefaults.cardColors(containerColor = ThemeColors.Surface),
+                    colors    = CardDefaults.cardColors(containerColor = V0Surface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
                 ) {
                     Column(

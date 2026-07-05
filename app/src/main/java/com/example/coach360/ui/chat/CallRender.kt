@@ -34,6 +34,7 @@ import com.example.coach360.language.appstrings
 import com.example.coach360.notifications.CallNotificationManager
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.components.AppFont
+import com.example.coach360.ui.components.V0Surface
 import com.example.coach360.ui.components.V0TextDark
 import com.example.coach360.utils.calls.CallManager
 import com.google.firebase.auth.FirebaseAuth
@@ -271,7 +272,7 @@ fun CallRenderScreen(
                         Icon(
                             imageVector = Icons.Default.Person,
                             contentDescription = null,
-                            tint = ThemeColors.Surface,
+                            tint = V0Surface,
                             modifier = Modifier.size(80.dp)
                         )
                     }
@@ -301,14 +302,14 @@ fun CallRenderScreen(
                                 Icon(
                                     imageVector = Icons.Default.CallEnd,
                                     contentDescription = "End Call",
-                                    tint = ThemeColors.Surface,
+                                    tint = V0Surface,
                                     modifier = Modifier.size(32.dp)
                                 )
                             }
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = if (callState == "CALLING") appstrings.callRenderCancel else appstrings.callRenderDecline,
-                                color = ThemeColors.Surface,
+                                color = V0Surface,
                                 fontSize = 14.sp
                             )
                         }
@@ -331,12 +332,12 @@ fun CallRenderScreen(
                                 Icon(
                                     imageVector = Icons.Default.Call,
                                     contentDescription = "Answer",
-                                    tint = ThemeColors.Surface,
+                                    tint = V0Surface,
                                     modifier = Modifier.size(32.dp)
                                 )
                             }
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text(text = appstrings.callRenderAnswer, color = ThemeColors.Surface, fontSize = 14.sp)
+                            Text(text = appstrings.callRenderAnswer, color = V0Surface, fontSize = 14.sp)
                         }
                     }
                 }
@@ -351,7 +352,7 @@ fun CallRenderScreen(
             Box(modifier = Modifier
                 .fillMaxSize()
                 .background(Color(0xFF0D1418)), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = ThemeColors.Surface)
+                CircularProgressIndicator(color = V0Surface)
             }
         } else {
             val currentCall = activeCall ?: incomingCall
@@ -490,7 +491,7 @@ fun ActiveCallUI(
             if (!isRemoteVideoActive) {
                 Text(
                     text = callerName,
-                    color = ThemeColors.Surface,
+                    color = V0Surface,
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -523,7 +524,7 @@ fun ActiveCallUI(
                         Icon(
                             imageVector = Icons.Default.Person,
                             contentDescription = null,
-                            tint = ThemeColors.Surface,
+                            tint = V0Surface,
                             modifier = Modifier.size(80.dp)
                         )
                     }
@@ -607,13 +608,13 @@ fun ActiveCallUI(
                             isCamOn = !isCamOn
                             scope.launch { room.localParticipant.setCameraEnabled(isCamOn) }
                         },
-                        containerColor = if (isCamOn) Color(0xFF2C3137) else ThemeColors.Surface,
+                        containerColor = if (isCamOn) Color(0xFF2C3137) else V0Surface,
                         shape = CircleShape
                     ) {
                         Icon(
                             imageVector = if (isCamOn) Icons.Default.Videocam else Icons.Default.VideocamOff,
                             contentDescription = "Toggle Camera",
-                            tint = if (isCamOn) ThemeColors.Surface else Color.White
+                            tint = if (isCamOn) V0Surface else Color.White
                         )
                     }
 
@@ -625,7 +626,7 @@ fun ActiveCallUI(
                             @Suppress("DEPRECATION")
                             audioManager.isSpeakerphoneOn = isSpeakerOn
                         },
-                        containerColor = if (isSpeakerOn) ThemeColors.Surface else Color(0xFF2C3137),
+                        containerColor = if (isSpeakerOn) V0Surface else Color(0xFF2C3137),
                         shape = CircleShape
                     ) {
                         Icon(
@@ -640,13 +641,13 @@ fun ActiveCallUI(
                             isMicOn = !isMicOn
                             scope.launch { room.localParticipant.setMicrophoneEnabled(isMicOn) }
                         },
-                        containerColor = if (isMicOn) Color(0xFF2C3137) else ThemeColors.Surface,
+                        containerColor = if (isMicOn) Color(0xFF2C3137) else V0Surface,
                         shape = CircleShape
                     ) {
                         Icon(
                             imageVector = if (isMicOn) Icons.Default.Mic else Icons.Default.MicOff,
                             contentDescription = "Toggle Mic",
-                            tint = if (isMicOn) ThemeColors.Surface else Color.White
+                            tint = if (isMicOn) V0Surface else Color.White
                         )
                     }
 
@@ -695,7 +696,7 @@ fun ActiveCallTimer(startTime: Long) {
     val seconds = timeInSeconds % 60
     Text(
         text = String.format(Locale.US, "%02d:%02d", minutes, seconds),
-        color = ThemeColors.Surface,
+        color = V0Surface,
         fontSize = 16.sp,
         fontFamily = AppFont,
         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)

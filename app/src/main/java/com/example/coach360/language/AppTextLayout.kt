@@ -13,11 +13,11 @@ fun AppTextLayout(content: @Composable () -> Unit) {
     // 1. Detect if we should read Right-To-Left
     val direction = if (LanguageManager.isArabic) LayoutDirection.Rtl else LayoutDirection.Ltr
 
-    // 2. Force a fixed font scale of 1.0f (disable system font scaling to prevent UI breaking)
+    // 2. Force a fixed font scale of 1.0f
     val currentDensity = LocalDensity.current
     val customDensity = Density(
         density = currentDensity.density,
-        fontScale = 1.0f
+        fontScale = 1.1f
     )
 
     // 3. Force the entire app layout direction and custom density!

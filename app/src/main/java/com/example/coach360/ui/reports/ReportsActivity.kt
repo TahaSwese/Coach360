@@ -30,7 +30,7 @@ import com.example.coach360.R
 import com.example.coach360.data.food.FoodLogEntry
 import com.example.coach360.data.weightlog.DailyLogEntity
 import com.example.coach360.database.AppDatabase
-import com.example.coach360.ui.gyms.GymNfcService
+import com.example.coach360.ui.gyms.GymsActivity
 import com.example.coach360.ui.chef.ChefActivity
 import com.example.coach360.ui.chat.ChatScreen
 import com.example.coach360.ui.components.AppTopBar
@@ -60,6 +60,7 @@ import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.components.AppFont
 import com.example.coach360.ui.components.V0Background
+import com.example.coach360.ui.components.V0Surface
 import com.example.coach360.ui.components.V0TextDark
 import com.example.coach360.utils.app.CalorieEngine
 
@@ -140,7 +141,7 @@ class ReportsActivity : BaseActivity() {
                 }
 
                 fun navToAbout() {
-                    val intent = Intent(context, GymNfcService::class.java)
+                    val intent = Intent(context, GymsActivity::class.java)
                     intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                     context.startActivity(intent)
                     (context as? BaseActivity)?.overridePendingTransition(
@@ -295,7 +296,7 @@ class ReportsActivity : BaseActivity() {
                         // Custom TabRow
                         TabRow(
                             selectedTabIndex = selectedTab,
-                            containerColor = ThemeColors.Surface,
+                            containerColor = V0Surface,
                             contentColor = Color(0xFF1976D2),
                             indicator = { tabPositions ->
                                 TabRowDefaults.Indicator(
@@ -417,7 +418,7 @@ class ReportsActivity : BaseActivity() {
                                     }
                                     Surface(
                                         shape = RoundedCornerShape(12.dp),
-                                        color = ThemeColors.Surface,
+                                        color = V0Surface,
                                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                                     ) {
                                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {

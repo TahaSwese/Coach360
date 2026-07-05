@@ -2,30 +2,35 @@ package com.example.coach360.ui.food
 
 import android.content.Intent
 import android.os.Bundle
-import com.example.coach360.base.BaseActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.coach360.database.AppDatabase
-import com.example.coach360.utils.app.UserStore
 import com.example.coach360.R
+import com.example.coach360.base.BaseActivity
+import com.example.coach360.database.AppDatabase
 import com.example.coach360.language.AppTextLayout
-import com.example.coach360.theme.ThemeColors
+import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeColors.TextPrimary
 import com.example.coach360.theme.ThemeColors.TextSecondary
 import com.example.coach360.ui.components.AppFont
-import com.example.coach360.language.appstrings
-import kotlinx.coroutines.flow.first
 import com.example.coach360.ui.components.FoodSearchScreenLayout
+import com.example.coach360.ui.components.V0Surface
+import com.example.coach360.utils.app.UserStore
+import kotlinx.coroutines.flow.first
 
 class FoodActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -97,7 +102,7 @@ class FoodActivity : BaseActivity() {
                             Text(appstrings.chatOk,fontFamily = AppFont, fontWeight = FontWeight.Bold, color = Color(0xFF4CAF50))
                         }
                     },
-                    containerColor = ThemeColors.Surface,
+                    containerColor = V0Surface,
                     shape = RoundedCornerShape(16.dp)
                     )
                 }

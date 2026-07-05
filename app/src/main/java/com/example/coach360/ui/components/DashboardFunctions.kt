@@ -69,7 +69,7 @@ fun ActionCard(
             .height(160.dp),
         shape = RoundedCornerShape(24.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-        colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface)
+        colors = CardDefaults.cardColors(containerColor = V0Surface)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             // 1. ASYNCHRONOUS BACKGROUND IMAGE LOADING
@@ -103,7 +103,7 @@ fun ActionCard(
                     .padding(16.dp)
                     .size(50.dp)
                     .clip(CircleShape)
-                    .background(ThemeColors.Surface.copy(alpha = 0.95f)),
+                    .background(V0Surface.copy(alpha = 0.95f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -140,7 +140,7 @@ fun MainBottomBar(
             .fillMaxWidth()
             .height(64.dp),
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-        color = ThemeColors.Surface,
+        color = V0Surface,
         shadowElevation = 24.dp
     ) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {

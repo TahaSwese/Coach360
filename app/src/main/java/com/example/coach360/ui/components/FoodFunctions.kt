@@ -207,7 +207,7 @@ fun FoodSearchScreenLayout(
                 onValueChange = { searchQuery = it; onSearchTriggered(it) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(ThemeColors.Surface, RoundedCornerShape(12.dp)),
+                    .background(V0Surface, RoundedCornerShape(12.dp)),
                 placeholder = { Text(appstrings.foodSearchPlaceholder, fontFamily = AppFont, color = TextSecondary) },
                 leadingIcon = { Icon(Icons.Default.Search, null, tint = TextPrimary) },
                 trailingIcon = if(searchQuery.isNotEmpty()) {{
@@ -308,7 +308,7 @@ fun FoodSearchScreenLayout(
                     Text(appstrings.No, color = TextPrimary)
                 }
             },
-            containerColor = ThemeColors.Surface,
+            containerColor = V0Surface,
             shape = RoundedCornerShape(16.dp)
         )
     }
@@ -331,7 +331,7 @@ fun FoodRow(
 ) {
     Card(
         onClick = onItemClick,
-        colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface),
+        colors = CardDefaults.cardColors(containerColor = V0Surface),
         elevation = CardDefaults.cardElevation(2.dp),
         shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth()
@@ -565,7 +565,7 @@ fun UpsertFoodDialog(
     Dialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface)
+            colors = CardDefaults.cardColors(containerColor = V0Surface)
         ) {
             Column(
                 modifier = Modifier
@@ -717,7 +717,7 @@ fun RowScope.TabItem(text: String, isSelected: Boolean, onClick: () -> Unit) {
             .weight(1f)
             .fillMaxHeight()
             .clip(RoundedCornerShape(8.dp))
-            .background(if (isSelected) ThemeColors.Surface else Color.Transparent)
+            .background(if (isSelected) V0Surface else Color.Transparent)
             .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {

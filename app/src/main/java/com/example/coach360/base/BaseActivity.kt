@@ -1,6 +1,6 @@
 package com.example.coach360.base
 
-import  android.content.Intent
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
@@ -35,13 +35,13 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.example.coach360.language.AppTextLayout
-import com.example.coach360.language.appstrings
 import com.example.coach360.language.LanguageManager
-import com.example.coach360.theme.ThemeColors
+import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeManager
 import com.example.coach360.ui.auth.AuthActivity
 import com.example.coach360.ui.components.Tajawal
 import com.example.coach360.ui.components.V0Emerald
+import com.example.coach360.ui.components.V0Surface
 import com.example.coach360.ui.components.V0TextDark
 import com.example.coach360.ui.components.V0TextGray
 import com.example.coach360.utils.app.SessionManager
@@ -115,7 +115,7 @@ open class BaseActivity : ComponentActivity() {
                                 Surface(
                                     modifier = Modifier.fillMaxWidth(0.95f).wrapContentHeight(),
                                     shape = RoundedCornerShape(20.dp),
-                                    color = ThemeColors.Surface
+                                    color = V0Surface
                                 ) {
                                     Column(modifier = Modifier.padding(20.dp)) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {

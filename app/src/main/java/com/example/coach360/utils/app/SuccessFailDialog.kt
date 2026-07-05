@@ -37,6 +37,7 @@ import androidx.compose.ui.window.Dialog
 import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.ui.components.AppFont
+import com.example.coach360.ui.components.V0Surface
 import kotlinx.coroutines.delay
 
 //هاذي متاع حدث خطأ و المعاملة تمت بنجاح
@@ -49,7 +50,7 @@ fun SuccessDialog(message: String, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(24.dp),
-            color = ThemeColors.Surface,
+            color = V0Surface,
             modifier = Modifier.padding(16.dp)
         ) {
             Column(
@@ -73,7 +74,7 @@ fun SuccessDialog(message: String, onDismiss: () -> Unit) {
                         Icon(
                             Icons.Default.Check,
                             contentDescription = null,
-                            tint = ThemeColors.Surface,
+                            tint = V0Surface,
                             modifier = Modifier.size(50.dp)
                         )
                     }
@@ -107,7 +108,7 @@ fun FailDialog(message: String, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(24.dp),
-            color = ThemeColors.Surface,
+            color = V0Surface,
             modifier = Modifier.padding(16.dp)
         ) {
             Column(
@@ -131,7 +132,7 @@ fun FailDialog(message: String, onDismiss: () -> Unit) {
                         Icon(
                             Icons.Default.Close,
                             contentDescription = null,
-                            tint = ThemeColors.Surface,
+                            tint = V0Surface,
                             modifier = Modifier.size(50.dp)
                         )
                     }

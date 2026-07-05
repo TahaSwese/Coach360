@@ -114,7 +114,7 @@ fun ExerciseCard(
     }
     Card(
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface),
+        colors = CardDefaults.cardColors(containerColor = V0Surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
         modifier = Modifier
             .fillMaxWidth()
@@ -173,7 +173,7 @@ fun ExerciseCard(
                             .background(Color.Black.copy(alpha = 0.3f)))
                         Surface(
                             shape = CircleShape,
-                            color = ThemeColors.Surface.copy(alpha = 0.85f),
+                            color = V0Surface.copy(alpha = 0.85f),
                             shadowElevation = 4.dp,
                             modifier = Modifier.size(56.dp)
                         ) {
@@ -200,7 +200,7 @@ fun ExerciseCard(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(12.dp)
-                        .background(ThemeColors.Surface.copy(alpha = 0.85f), CircleShape)
+                        .background(V0Surface.copy(alpha = 0.85f), CircleShape)
                         .size(40.dp)
                         .shadow(2.dp, CircleShape)
                 ) {
@@ -258,7 +258,7 @@ fun PaginationBar(
         label = "PageProgress"
     )
     Surface(
-        color = ThemeColors.Surface,
+        color = V0Surface,
         shadowElevation = 16.dp,
         tonalElevation = 4.dp,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
@@ -507,7 +507,7 @@ private fun SessionRowGroup(
     // 2. SMART ROW COLORS
     val isDark = ThemeColors.isDark
     val row1Bg = if (isDark) Color(0xFF1E293B) else Color(0xFFE9EEF4) // Slate Blue in dark mode
-    val rowWhite = ThemeColors.Surface // Dark Charcoal in dark mode, White in light mode
+    val rowWhite = V0Surface // Dark Charcoal in dark mode, White in light mode
 
     // Dynamically handle padding up to whatever the user requested
     val safeExercises = session.exercises.take(maxExercises)

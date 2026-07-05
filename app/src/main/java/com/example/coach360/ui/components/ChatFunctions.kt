@@ -376,7 +376,7 @@ fun InboxCoachCard(coach: UserModel, onClick: () -> Unit) {
     val initials = coach.name.split(" ").take(2).mapNotNull { it.firstOrNull()?.toString()?.uppercase() }.joinToString("")
 
     Surface(
-        color = ThemeColors.Surface,
+        color = V0Surface,
         shape = RoundedCornerShape(12.dp),
         border = BorderStroke(1.dp, ThemeColors.Border),
         modifier = Modifier
@@ -393,7 +393,7 @@ fun InboxCoachCard(coach: UserModel, onClick: () -> Unit) {
                         .fillMaxSize()
                         .clip(CircleShape))
                 } else {
-                    Text(initials, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = ThemeColors.Surface, fontFamily = AppFont)
+                    Text(initials, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = V0Surface, fontFamily = AppFont)
                 }
             }
             Spacer(modifier = Modifier.width(16.dp))
@@ -585,7 +585,7 @@ fun InboxChatCard(
     if (showDeleteConfirm.value) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm.value = false },
-            containerColor = ThemeColors.Surface,
+            containerColor = V0Surface,
             title = { Text(appstrings.chatDeleteConvTitle, fontFamily = AppFont, fontWeight = FontWeight.Bold, color = TextPrimary) },
             text = { Text(appstrings.chatDeleteConvMsg, fontFamily = AppFont, color = TextPrimary) },
             confirmButton = {
@@ -871,9 +871,9 @@ fun MediaLoadingSpinner(upload: UploadingMessage) {
                     CircularProgressIndicator(
                         progress = { upload.progress },
                         modifier = Modifier.size(40.dp),
-                        color = ThemeColors.Surface,
+                        color = V0Surface,
                         strokeWidth = 3.dp,
-                        trackColor = ThemeColors.Surface.copy(alpha = 0.2f)
+                        trackColor = V0Surface.copy(alpha = 0.2f)
                     )
 
                     // Optional: Show a small "X" or icon in the middle?
@@ -891,7 +891,7 @@ fun MediaLoadingSpinner(upload: UploadingMessage) {
                     val progressPercent = (upload.progress * 100).toInt()
                     Text(
                         text = "$progressPercent%",
-                        color = ThemeColors.Surface,
+                        color = V0Surface,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -1006,7 +1006,7 @@ fun UserSearchDialog(
                 .fillMaxWidth(0.9f)
                 .fillMaxHeight(0.75f),
             shape = RoundedCornerShape(16.dp),
-            color = ThemeColors.Surface
+            color = V0Surface
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
@@ -1025,7 +1025,7 @@ fun UserSearchDialog(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = ThemeColors.Surface, unfocusedContainerColor = ThemeColors.Surface,
+                        focusedContainerColor = V0Surface, unfocusedContainerColor = V0Surface,
                         focusedBorderColor = Color(0xFF007BFF), unfocusedBorderColor = ThemeColors.Border
                     ),
                     singleLine = true
@@ -1051,7 +1051,7 @@ fun UserSearchDialog(
                                         .fillMaxSize()
                                         .clip(CircleShape))
                                 } else {
-                                    Text(initials, color = ThemeColors.Surface, fontWeight = FontWeight.Bold, fontSize = 18.sp, fontFamily = AppFont)
+                                    Text(initials, color = V0Surface, fontWeight = FontWeight.Bold, fontSize = 18.sp, fontFamily = AppFont)
                                 }
                             }
                             Spacer(modifier = Modifier.width(12.dp))
@@ -1076,7 +1076,7 @@ fun UserProfileScreen(
 
     Surface(modifier = Modifier
         .fillMaxWidth()
-        .wrapContentHeight(), color = ThemeColors.Surface) {
+        .wrapContentHeight(), color = V0Surface) {
         Column(modifier = Modifier
             .fillMaxWidth()
             .padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1098,7 +1098,7 @@ fun UserProfileScreen(
                         .fillMaxSize()
                         .clip(CircleShape))
                 } else {
-                    Text(text = initials, fontSize = 36.sp, fontWeight = FontWeight.Bold, color = ThemeColors.Surface, fontFamily = AppFont)
+                    Text(text = initials, fontSize = 36.sp, fontWeight = FontWeight.Bold, color = V0Surface, fontFamily = AppFont)
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
@@ -1206,7 +1206,7 @@ fun CoachProfileScreen(
         }
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = ThemeColors.Surface) {
+    Surface(modifier = Modifier.fillMaxSize(), color = V0Surface) {
         Column(modifier = Modifier
             .fillMaxSize()
             .padding(24.dp)
@@ -1268,7 +1268,7 @@ fun CoachProfileScreen(
                             initials,
                             fontSize = 36.sp,
                             fontWeight = FontWeight.Bold,
-                            color = ThemeColors.Surface,
+                            color = V0Surface,
                             fontFamily = AppFont
                         )
                     }
@@ -1573,7 +1573,7 @@ fun CoachProfileScreen(
         Dialog(onDismissRequest = { if (!isSavingBio) showEditBioDialog.value = false }) {
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = ThemeColors.Surface,
+                color = V0Surface,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(24.dp)) {

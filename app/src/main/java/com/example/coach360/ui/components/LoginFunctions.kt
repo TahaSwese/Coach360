@@ -136,7 +136,7 @@ fun SecondaryButton(
     OutlinedButton(
         onClick = onClick,
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = ThemeColors.Surface,
+            containerColor = V0Surface,
             contentColor = V0TextDark
         ),
         border = BorderStroke(0.dp, Color.Transparent),

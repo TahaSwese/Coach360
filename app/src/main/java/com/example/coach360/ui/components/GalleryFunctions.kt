@@ -255,7 +255,7 @@ fun GalleryScreen(onBack: () -> Unit) {
                         ZoomableImage(data = before?.filePath)
                         Text(
                             "${appstrings.galleryBefore}\n$beforeDateText",
-                            color = ThemeColors.Surface,
+                            color = V0Surface,
                             fontFamily = AppFont,
                             fontSize = 12.sp,
                             modifier = Modifier.align(Alignment.TopCenter).padding(10.dp),
@@ -271,7 +271,7 @@ fun GalleryScreen(onBack: () -> Unit) {
                         ZoomableImage(data = after?.filePath)
                         Text(
                             "${appstrings.galleryAfter}\n$afterDateText",
-                            color = ThemeColors.Surface,
+                            color = V0Surface,
                             fontFamily = AppFont,
                             fontSize = 12.sp,
                             modifier = Modifier.align(Alignment.TopCenter).padding(10.dp),
@@ -286,7 +286,7 @@ fun GalleryScreen(onBack: () -> Unit) {
                     modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)
                         .background(ThemeColors.TextPrimary.copy(alpha = 0.5f), CircleShape)
                 ) {
-                    Icon(Icons.Default.Close, "Close", tint = ThemeColors.Surface)
+                    Icon(Icons.Default.Close, "Close", tint = V0Surface)
                 }
             }
         }
@@ -297,7 +297,7 @@ fun GalleryScreen(onBack: () -> Unit) {
         Dialog(onDismissRequest = { showSourceDialog.value = false }) {
             Surface(
                 shape = RoundedCornerShape(28.dp),
-                color = ThemeColors.Surface,
+                color = V0Surface,
                 tonalElevation = 8.dp,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -366,7 +366,7 @@ fun ComparisonView(selection: List<ProgressPhotoEntity>, onFullScreen: () -> Uni
         modifier = Modifier
             .fillMaxWidth()
             .padding(16.dp),
-        color = ThemeColors.Surface,
+        color = V0Surface,
         shadowElevation = 6.dp,
         shape = RoundedCornerShape(20.dp)
     ) {
@@ -396,7 +396,7 @@ fun ComparisonView(selection: List<ProgressPhotoEntity>, onFullScreen: () -> Uni
                         .background(BluePrimary, CircleShape)
                         .padding(4.dp)
                 ) {
-                    Icon(Icons.Default.Fullscreen, "Expand", tint = ThemeColors.Surface)
+                    Icon(Icons.Default.Fullscreen, "Expand", tint = V0Surface)
                 }
             }
         }
@@ -526,7 +526,7 @@ fun PhotoGridItem(photo: ProgressPhotoEntity, isSelected: Boolean, onSelect: () 
         modifier = Modifier.fillMaxWidth().aspectRatio(0.8f).clickable { onSelect() }
             .border(width = if (isSelected) 3.dp else 0.dp, color = if (isSelected) BluePrimary else Color.Transparent, shape = RoundedCornerShape(16.dp)),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface),
+        colors = CardDefaults.cardColors(containerColor = V0Surface),
         elevation = CardDefaults.cardElevation(2.dp)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -552,7 +552,7 @@ fun PhotoGridItem(photo: ProgressPhotoEntity, isSelected: Boolean, onSelect: () 
                     Icon(Icons.Default.Delete, "Delete", tint = Color.Red, modifier = Modifier.size(18.dp).clickable { showDeleteDialog.value = true })
                 }
             }
-            if(isSelected) Icon(Icons.Default.CheckCircle, "Selected", tint = BluePrimary, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).background(ThemeColors.Surface, CircleShape).border(1.dp, BluePrimary, CircleShape))
+            if(isSelected) Icon(Icons.Default.CheckCircle, "Selected", tint = BluePrimary, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).background(V0Surface, CircleShape).border(1.dp, BluePrimary, CircleShape))
         }
     }
     if (showDeleteDialog.value) {
@@ -576,7 +576,7 @@ fun PhotoGridItem(photo: ProgressPhotoEntity, isSelected: Boolean, onSelect: () 
                     Text(appstrings.Cancel, fontFamily = AppFont, color = V0TextDark)
                 }
             },
-            containerColor = ThemeColors.Surface,
+            containerColor = V0Surface,
             shape = RoundedCornerShape(16.dp)
         )
     }

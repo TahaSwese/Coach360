@@ -88,7 +88,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.example.coach360.data.chef.ChefArchiveEntity
 import com.example.coach360.language.appstrings
-import com.example.coach360.theme.ThemeColors
 import com.example.coach360.theme.ThemeColors.TextPrimary
 import com.example.coach360.theme.ThemeColors.TextSecondary
 import com.example.coach360.ui.chef.ChefAIViewModel
@@ -104,7 +103,7 @@ import com.example.coach360.utils.app.SuccessDialog
 // ==========================
 @Composable
 fun ActionTile(title: String, icon: ImageVector, color: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = ThemeColors.Surface, shadowElevation = 2.dp, modifier = modifier.height(80.dp)) {
+    Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = V0Surface, shadowElevation = 2.dp, modifier = modifier.height(80.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier
                 .size(40.dp)
@@ -204,7 +203,7 @@ fun MainChefScreen(
                 .fillMaxWidth()
                 .height(260.dp)
                 .clip(RoundedCornerShape(24.dp))
-                .background(ThemeColors.Surface)
+                .background(V0Surface)
                 .animateContentSize()
         ) {
             if (selectedBitmap != null) {
@@ -296,7 +295,7 @@ fun MainChefScreen(
                         Card(
                             shape = RoundedCornerShape(24.dp),
                             elevation = CardDefaults.cardElevation(8.dp),
-                            colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface),
+                            colors = CardDefaults.cardColors(containerColor = V0Surface),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column {
@@ -328,7 +327,7 @@ fun MainChefScreen(
                                             fontFamily = AppFont,
                                             fontSize = 19.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = ThemeColors.Surface,
+                                            color = V0Surface,
                                             maxLines = 1,
                                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f)
@@ -376,7 +375,7 @@ fun MainChefScreen(
                                             Icon(
                                                 imageVector = Icons.Default.Close,
                                                 contentDescription = "Clear",
-                                                tint = ThemeColors.Surface,
+                                                tint = V0Surface,
                                                 modifier = Modifier.size(16.dp)
                                             )
                                         }
@@ -505,7 +504,7 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
     }
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface),
+        colors = CardDefaults.cardColors(containerColor = V0Surface),
         elevation = CardDefaults.cardElevation(2.dp),
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier.clickable { isExpanded = !isExpanded }
@@ -597,7 +596,7 @@ fun SavedRecipeCard(item: ChefArchiveEntity, onDelete: (ChefArchiveEntity) -> Un
                             Text(text = appstrings.Cancel, fontFamily = AppFont, color = TextSecondary)
                         }
                     },
-                    containerColor = ThemeColors.Surface,
+                    containerColor = V0Surface,
                     shape = RoundedCornerShape(16.dp)
                 )
             }

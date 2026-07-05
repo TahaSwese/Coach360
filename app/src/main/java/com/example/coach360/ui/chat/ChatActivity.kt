@@ -37,7 +37,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.coach360.R
 import com.example.coach360.data.models.UserModel
-import com.example.coach360.ui.gyms.GymNfcService
+import com.example.coach360.ui.gyms.GymsActivity
 import com.example.coach360.ui.chef.ChefActivity
 import com.example.coach360.ui.components.*
 import com.example.coach360.ui.dashboard.MainActivity
@@ -143,7 +143,7 @@ class ChatScreen : BaseActivity() {
                         },
                         onNavigateHome = { nav(MainActivity::class.java) },
                         onNavigateReports = { nav(ReportsActivity::class.java) },
-                        onNavigateAbout = { nav(GymNfcService::class.java) },
+                        onNavigateAbout = { nav(GymsActivity::class.java) },
                         onNavigateChef = { nav(ChefActivity::class.java) }
                     )
                 }
@@ -347,7 +347,7 @@ fun MainChatScreen(
                             onClick = { showFindCoaches = false },
                             shape = RoundedCornerShape(12.dp),
                             // Highlighted = Blue, Unselected = Smart Surface (Light Gray / Dark Gray)
-                            color = if (!showFindCoaches) Color(0xFF007BFF) else ThemeColors.Surface,
+                            color = if (!showFindCoaches) Color(0xFF007BFF) else V0Surface,
                             modifier = Modifier.weight(1f).height(48.dp)
                         ) {
                             Row(
@@ -379,7 +379,7 @@ fun MainChatScreen(
                             onClick = { showFindCoaches = true },
                             shape = RoundedCornerShape(12.dp),
                             // Highlighted = Blue, Unselected = Smart Surface
-                            color = if (showFindCoaches) Color(0xFF007BFF) else ThemeColors.Surface,
+                            color = if (showFindCoaches) Color(0xFF007BFF) else V0Surface,
                             modifier = Modifier.weight(1f).height(48.dp)
                         ) {
                             Row(
@@ -417,7 +417,7 @@ fun MainChatScreen(
                     placeholder = { Text(if (showFindCoaches) appstrings.chatSearchCoaches else appstrings.chatSearchUsers, fontFamily = AppFont, color = ThemeColors.TextSecondary, fontSize = 14.sp) },
                     leadingIcon = { Icon(Icons.Default.Search, "Search", tint = ThemeColors.TextSecondary) },
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = ThemeColors.Surface, unfocusedContainerColor = ThemeColors.Surface,
+                        focusedContainerColor = V0Surface, unfocusedContainerColor = V0Surface,
                         focusedBorderColor = Color(0xFF007BFF), unfocusedBorderColor = ThemeColors.Border
                     ),
                     singleLine = true
@@ -992,7 +992,7 @@ fun LiveChatScreen(
                             hasUnseenMessages = false
                         }
                     },
-                    containerColor = ThemeColors.Surface,
+                    containerColor = V0Surface,
                     contentColor = V0Emerald,
                     shape = CircleShape,
                     modifier = Modifier.size(42.dp)
@@ -1026,7 +1026,7 @@ fun LiveChatScreen(
                             .fillMaxWidth(0.95f)
                             .wrapContentHeight(),
                         shape = RoundedCornerShape(20.dp),
-                        color = ThemeColors.Surface
+                        color = V0Surface
                     ) {
                         Column(modifier = Modifier.padding(20.dp)) {
                             // Header
@@ -1093,7 +1093,7 @@ fun LiveChatScreen(
                                 .fillMaxWidth(0.95f)
                                 .wrapContentHeight(),
                             shape = RoundedCornerShape(20.dp),
-                            color = ThemeColors.Surface
+                            color = V0Surface
                         ) {
                             Column(
                                 modifier = Modifier.padding(20.dp)
@@ -1147,7 +1147,7 @@ fun LiveChatScreen(
                                 .fillMaxWidth(0.95f)
                                 .wrapContentHeight(),
                             shape = RoundedCornerShape(20.dp),
-                            color = ThemeColors.Surface
+                            color = V0Surface
                         ) {
                             Column(modifier = Modifier.padding(20.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {

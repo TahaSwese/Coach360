@@ -99,6 +99,8 @@ import com.example.coach360.theme.ThemeColors
 import com.example.coach360.theme.ThemeColors.Background
 import com.example.coach360.theme.ThemeColors.Border
 import com.example.coach360.theme.ThemeColors.TextPrimary
+import com.example.coach360.theme.ThemeColors.TextSecondary
+import com.example.coach360.theme.ThemeColors.Surface
 
 // ==========================
 // FONTS & COLORS & BOTTOM SCREEN ENUM
@@ -117,10 +119,10 @@ val Tajawal = FontFamily(
 val AppFont @Composable get() = if (LanguageManager.isArabic) Tajawal else Poppins
 
 val V0Emerald = Color(0xFF10B981)
-val V0Surface @Composable get() = ThemeColors.Surface
+val V0Surface @Composable get() = Surface
 val V0Background @Composable get() = Background
 val V0TextDark @Composable get() = TextPrimary
-val V0TextGray @Composable get() = ThemeColors.TextSecondary
+val V0TextGray @Composable get() = TextSecondary
 val BluePrimary = Color(0xFF4A9EE9)
 val RedPrimary = Color(0xFFAD1457)
 
@@ -203,7 +205,7 @@ fun AppLanguageSelectorDialog(
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(24.dp),
-            color = ThemeColors.Surface,
+            color = Surface,
             modifier = Modifier.fillMaxWidth().padding(16.dp)
         ) {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -214,7 +216,7 @@ fun AppLanguageSelectorDialog(
                         onClick = onDismiss,
                         modifier = Modifier.align(Alignment.TopEnd).padding(16.dp).size(24.dp)
                     ) {
-                        Icon(Icons.Default.Close, contentDescription = "Close", tint = ThemeColors.TextSecondary)
+                        Icon(Icons.Default.Close, contentDescription = "Close", tint = TextSecondary)
                     }
 
                     // --- MAIN CONTENT ---
@@ -248,7 +250,7 @@ fun AppLanguageSelectorDialog(
                                 Icon(
                                     imageVector = Icons.Default.Settings,
                                     contentDescription = "System Default",
-                                    tint = if (isSystemSelected) Color(0xFF1976D2) else ThemeColors.TextSecondary,
+                                    tint = if (isSystemSelected) Color(0xFF1976D2) else TextSecondary,
                                     modifier = Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).size(28.dp)
                                 )
                             }
@@ -321,7 +323,7 @@ fun AiLanguageSelectionDialog(
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(24.dp),
-            color = ThemeColors.Surface,
+            color = Surface,
             modifier = Modifier.fillMaxWidth().padding(16.dp)
         ) {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -330,7 +332,7 @@ fun AiLanguageSelectionDialog(
                         onClick = onDismiss,
                         modifier = Modifier.align(Alignment.TopEnd).padding(16.dp).size(24.dp)
                     ) {
-                        Icon(Icons.Default.Close, contentDescription = "Close", tint = ThemeColors.TextSecondary)
+                        Icon(Icons.Default.Close, contentDescription = "Close", tint = TextSecondary)
                     }
 
                     Column(
@@ -406,7 +408,7 @@ fun ThemeSelectionDialog(
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(24.dp),
-            color = ThemeColors.Surface, // Adapts to Dark/Light mode
+            color = Surface, // Adapts to Dark/Light mode
             modifier = Modifier.fillMaxWidth().padding(16.dp)
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
@@ -418,7 +420,7 @@ fun ThemeSelectionDialog(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Close",
-                        tint = ThemeColors.TextSecondary
+                        tint = TextSecondary
                     )
                 }
 
@@ -458,7 +460,7 @@ fun ThemeSelectionDialog(
                             Icon(
                                 imageVector = Icons.Default.Settings,
                                 contentDescription = "System Default",
-                                tint = if (isSystemSelected) Color(0xFF1976D2) else ThemeColors.TextSecondary,
+                                tint = if (isSystemSelected) Color(0xFF1976D2) else TextSecondary,
                                 modifier = Modifier.align(AbsoluteAlignment.CenterRight).absolutePadding(right = 16.dp).size(28.dp)
                             )
                         }
@@ -553,7 +555,7 @@ fun SelectionDialog(
     }
 
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(28.dp), color = ThemeColors.Surface, tonalElevation = 8.dp) {
+        Surface(shape = RoundedCornerShape(28.dp), color = Surface, tonalElevation = 8.dp) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
                 Text(text = title, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = TextPrimary, fontFamily = AppFont)
                 Spacer(modifier = Modifier.height(24.dp))
@@ -605,7 +607,7 @@ fun SelectionDialog(
                                     // Font size is slightly smaller than numbers so long text fits perfectly!
                                     fontSize = if (isSelected) 22.sp else 16.sp,
                                     fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Normal,
-                                    color = if (isSelected) BluePrimary else ThemeColors.TextSecondary,
+                                    color = if (isSelected) BluePrimary else TextSecondary,
                                     fontFamily = AppFont
                                 )
                             }
@@ -664,7 +666,7 @@ fun NumberPickerDialog(
     }
 
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(28.dp), color = ThemeColors.Surface, tonalElevation = 8.dp) {
+        Surface(shape = RoundedCornerShape(28.dp), color = Surface, tonalElevation = 8.dp) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
                 Text(text = title, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = TextPrimary, fontFamily = AppFont)
                 Spacer(modifier = Modifier.height(24.dp))
@@ -704,7 +706,7 @@ fun NumberPickerDialog(
                                     text = "$displayTxt $suffix".trim(),
                                     fontSize = if (isSelected) 30.sp else 20.sp,
                                     fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Normal,
-                                    color = if (isSelected) BluePrimary else ThemeColors.TextSecondary,
+                                    color = if (isSelected) BluePrimary else TextSecondary,
                                     fontFamily = AppFont
                                 )
                             }
@@ -739,7 +741,7 @@ fun FeetInchesPickerDialog(
     var selectedInches by remember { mutableIntStateOf(inches) }
 
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(20.dp), color = ThemeColors.Surface) {
+        Surface(shape = RoundedCornerShape(20.dp), color = Surface) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
                 Text(text = appstrings.heightImperial, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = V0TextDark, fontFamily = AppFont)
                 Spacer(modifier = Modifier.height(24.dp))
@@ -807,7 +809,7 @@ fun FeetInchesPickerDialog(
                                         text = f.toString(),
                                         fontSize = if (isSelected) 28.sp else 20.sp,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (isSelected) BluePrimary else ThemeColors.TextSecondary,
+                                        color = if (isSelected) BluePrimary else TextSecondary,
                                         fontFamily = AppFont,
                                         textAlign = TextAlign.Center,
                                         modifier = Modifier.widthIn(min = 34.dp)
@@ -885,7 +887,7 @@ fun FeetInchesPickerDialog(
                                         text = i.toString(),
                                         fontSize = if (isSelected) 28.sp else 20.sp,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (isSelected) BluePrimary else ThemeColors.TextSecondary,
+                                        color = if (isSelected) BluePrimary else TextSecondary,
                                         fontFamily = AppFont,
                                         textAlign = TextAlign.Center,
                                         modifier = Modifier.widthIn(min = 34.dp)
@@ -926,7 +928,7 @@ fun UnitSystemSelectionDialog(
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(28.dp),   // matches NumberPickerDialog
-            color = ThemeColors.Surface,
+            color = Surface,
             tonalElevation = 8.dp
         ) {
             Column(

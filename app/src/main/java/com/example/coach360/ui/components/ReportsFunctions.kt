@@ -61,21 +61,18 @@ import com.example.coach360.data.food.FoodLogEntry
 import com.example.coach360.data.weightlog.DailyLogEntity
 import com.example.coach360.language.LanguageManager
 import com.example.coach360.language.appstrings
-import com.example.coach360.ui.reports.DateRange
-import com.example.coach360.ui.reports.ReportsUIState
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-import kotlin.collections.component1
-import kotlin.collections.component2
-import kotlin.math.cos
-import kotlin.math.sin
-import com.example.coach360.theme.ThemeColors
 import com.example.coach360.theme.ThemeColors.Custom
 import com.example.coach360.theme.ThemeColors.TextDarkGray
 import com.example.coach360.theme.ThemeColors.TextPrimary
 import com.example.coach360.theme.ThemeColors.TextSecondary
+import com.example.coach360.ui.reports.DateRange
+import com.example.coach360.ui.reports.ReportsUIState
 import com.example.coach360.ui.reports.label
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.cos
+import kotlin.math.sin
 
 // ==========================
 // SECTION: REPORTS
@@ -112,7 +109,7 @@ fun ModernWeightLineChart(logs: List<DailyLogEntity>, goalWeight: Double = 0.0) 
     // 1. HOIST ALL COLORS BEFORE THE CANVAS
     val gridColorInt = TextSecondary.toArgb()
     val primaryTextColorInt = TextPrimary.toArgb()
-    val surfaceColor = ThemeColors.Surface
+    val surfaceColor = V0Surface
     val textSecondaryColor = TextSecondary
 
     val chartHeight = 220.dp
@@ -589,10 +586,10 @@ fun MacrosPieChartTab(log: DailyLogEntity) {
     val fatColor = Color(0xFFE55D52)
     val proteinColor = Color(0xFFA1CA47)
 
-    val surfaceColorInt = ThemeColors.Surface.toArgb()
+    val surfaceColorInt = V0Surface.toArgb()
 
     Column(
-        modifier = Modifier.fillMaxWidth().background(ThemeColors.Surface).padding(vertical = 30.dp),
+        modifier = Modifier.fillMaxWidth().background(V0Surface).padding(vertical = 30.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Pie Chart

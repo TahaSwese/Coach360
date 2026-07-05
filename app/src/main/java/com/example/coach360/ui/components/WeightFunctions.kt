@@ -62,17 +62,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.coach360.R
-import com.example.coach360.theme.ThemeColors
+import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeColors.TextPrimary
 import com.example.coach360.theme.ThemeColors.TextSecondary
 import com.example.coach360.ui.weight.InBodyActivity
 import com.example.coach360.utils.app.UserData
-import com.example.coach360.language.appstrings
-import java.util.Locale
 import nl.dionsegijn.konfetti.compose.KonfettiView
 import nl.dionsegijn.konfetti.core.Party
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 // ==========================
 // SECTION: Weight Screen
@@ -117,7 +116,7 @@ fun WeightScreenContent(
                 // DATE
                 Surface(
                     shape = RoundedCornerShape(20.dp),
-                    color = ThemeColors.Surface,
+                    color = V0Surface,
                     shadowElevation = 2.dp
                 ) {
                     Row(
@@ -279,7 +278,7 @@ fun WeightScreenContent(
             dismissButton = {
                 TextButton(onClick = { showEndDayConfirm.value = false }) { Text(appstrings.Cancel, color = TextPrimary) }
             },
-            containerColor = ThemeColors.Surface
+            containerColor = V0Surface
         )
     }
 }
@@ -297,7 +296,7 @@ fun WeightStatCard(
     Card(
         modifier = modifier.shadow(8.dp, RoundedCornerShape(24.dp)),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface)
+        colors = CardDefaults.cardColors(containerColor = V0Surface)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             // Deco Bubble
@@ -341,7 +340,7 @@ fun ModernActionButton(
 ) {
     Button(
         onClick = onClick,
-        colors = ButtonDefaults.buttonColors(containerColor = ThemeColors.Surface),
+        colors = ButtonDefaults.buttonColors(containerColor = V0Surface),
         shape = RoundedCornerShape(20.dp),
         modifier = Modifier
             .fillMaxWidth()
@@ -421,7 +420,7 @@ fun CelebrationDialog(onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = ThemeColors.Surface),
+            colors = CardDefaults.cardColors(containerColor = V0Surface),
             modifier = Modifier.padding(16.dp)
         ) {
             Column(
