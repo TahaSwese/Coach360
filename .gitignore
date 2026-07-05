@@ -1,4 +1,10 @@
 node_modules
+.env.local
+.env
+.idea/
+.vscode/
+build_error.txt
+~.bashrc
 .env
 *.iml
 .gradle
