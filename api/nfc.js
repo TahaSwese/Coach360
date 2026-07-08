@@ -4,9 +4,13 @@ module.exports = function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
     try {
-        // Now using a simple, clean, shared password across our systems!
+        // We now use a lightning-fast Shared Secret Password
         const GYM_SECRET = process.env.GYM_SECRET_KEY;
-        if (!GYM_SECRET) return res.status(500).json({ error: 'Missing GYM_SECRET_KEY in Vercel settings!' });
+        
+        if (!GYM_SECRET) {
+            console.error("Missing GYM_SECRET_KEY in Vercel settings!");
+            return res.status(500).json({ error: 'Server misconfiguration' });
+        }
 
         const { uid, durationDays } = req.body;
         if (!uid || !durationDays) return res.status(400).json({ error: 'Missing uid or duration' });
@@ -21,7 +25,9 @@ module.exports = function handler(req, res) {
 
         const finalToken = `${dataToSign}|${signatureBase64}`;
         return res.status(200).json({ token: finalToken });
+        
     } catch (error) {
+        console.error(error);
         return res.status(500).json({ error: 'Failed' });
     }
 };
