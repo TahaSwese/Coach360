@@ -17,7 +17,8 @@ class GymNfcApduService : HostApduService() {
             val uid = FirebaseAuth.getInstance().currentUser?.uid
                 ?: return "NO_MEMBERSHIP".toByteArray(Charsets.UTF_8)
 
-            val token = getSharedPreferences("GymPrefs", MODE_PRIVATE).getString("NFC_TOKEN_$uid", null)
+            val prefs = getSharedPreferences("GymPrefs", MODE_PRIVATE)
+            val token = prefs.getString("NFC_TOKEN_$uid", null)
 
             return if (token.isNullOrEmpty()) {
                 "NO_MEMBERSHIP".toByteArray(Charsets.UTF_8)
