@@ -1,4 +1,4 @@
-# 🏋️ Coach360 - Complete AI-Powered Fitness & Coaching Platform
+#  Coach360 - A Complete Fitness & Coaching Platform
 
 [![Kotlin](https://img.shields.io/badge/Kotlin-1.9.0-blue.svg?style=flat&logo=kotlin)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-1.5.0-green.svg?style=flat&logo=jetpackcompose)](https://developer.android.com/jetpack/compose)
