@@ -40,12 +40,15 @@ import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeManager
 import com.example.coach360.ui.auth.AuthActivity
 import com.example.coach360.components.Tajawal
+import androidx.lifecycle.lifecycleScope
 import com.example.coach360.components.V0Emerald
 import com.example.coach360.components.V0TextDark
 import com.example.coach360.components.V0TextGray
+import com.example.coach360.ui.chat.CallActivity
 import com.example.coach360.utils.app.SessionManager
 import com.example.coach360.utils.app.UserData
 import com.example.coach360.utils.app.UserStore
+import com.example.coach360.utils.calls.CallManager
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
 import kotlinx.coroutines.CoroutineScope
@@ -56,6 +59,36 @@ import kotlinx.coroutines.launch
 open class BaseActivity : ComponentActivity() {
 
     private var sessionJob: Job? = null
+    private var callSyncJob: Job? = null
+
+    override fun onStart() {
+        super.onStart()
+        // Listen for incoming calls in foreground to open CallActivity instantly without relying on FCM
+        if (this !is CallActivity) {
+            callSyncJob = lifecycleScope.launch {
+                CallManager.incomingCall.collect { call ->
+                    if (call != null && call.status == "ringing") {
+                        val intent = Intent(this@BaseActivity, CallActivity::class.java).apply {
+                            putExtra("CALLER_NAME", call.callerName)
+                            putExtra("CALLER_IMAGE", call.callerImage)
+                            putExtra("ROOM_NAME", call.roomName)
+                            putExtra("CALLER_ID", call.callerId)
+                            putExtra("ACTION", "INCOMING")
+                            putExtra("IS_VIDEO_CALL", call.isVideoCall)
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        }
+                        startActivity(intent)
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        callSyncJob?.cancel()
+        callSyncJob = null
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

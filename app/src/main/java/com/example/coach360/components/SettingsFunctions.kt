@@ -200,7 +200,7 @@ fun SettingsScreen(
                     if (isSigningOut) {
                         CircularProgressIndicator(color = V0TextDark, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                     } else {
-                        Text(appstrings.Yes, fontFamily = AppFont, color = V0TextDark)
+                        Text(appstrings.Yes, fontFamily = AppFont, color = Color.White)
                     }
                 }
             },

@@ -3,10 +3,12 @@ package com.example.coach360.ui.chat
 import android.Manifest
 import android.content.Context
 import android.media.AudioManager
+import android.media.RingtoneManager
 import android.media.ToneGenerator
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -31,10 +33,8 @@ import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
 import com.example.coach360.language.appstrings
 import com.example.coach360.notifications.CallNotificationManager
-import com.example.coach360.theme.ThemeColors
 import com.example.coach360.components.AppFont
 import com.example.coach360.components.V0Surface
-import com.example.coach360.components.V0TextDark
 import com.example.coach360.utils.calls.CallManager
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
@@ -79,9 +79,9 @@ fun CallRenderScreen(
     var wasCallLoaded by remember { mutableStateOf(false) }
 
     LaunchedEffect(initialAction) {
+        CallNotificationManager.cancelCallNotification(context)
         if (initialAction == "ANSWER") {
             isActionLocked = true
-            CallNotificationManager.cancelCallNotification(context)
             CallManager.acceptCall(callerId = callerId, targetId = myUid)
         }
     }
@@ -175,31 +175,51 @@ fun CallRenderScreen(
 
     // --- RINGING / CALLING / ENDED STATE ---
     if (callState == "RINGING" || callState == "CALLING" || callState == "CALL_ENDED") {
+        val isMuted by CallActivity.isRingtoneMuted
 
-        DisposableEffect(callState) {
+        DisposableEffect(callState, isMuted) {
             var toneGenerator: ToneGenerator? = null
             var ringJob: kotlinx.coroutines.Job? = null
+            var ringtone: android.media.Ringtone? = null
 
-            // Only play the manual beep if WE are calling someone else
-            if (callState == "CALLING") {
-                toneGenerator = ToneGenerator(AudioManager.STREAM_VOICE_CALL, 100)
-                ringJob = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                    while (true) {
-                        toneGenerator.startTone(ToneGenerator.TONE_SUP_RINGTONE, 1000)
-                        delay(3000)
+            if (!isMuted) {
+                if (callState == "CALLING") {
+                    toneGenerator = ToneGenerator(AudioManager.STREAM_VOICE_CALL, 100)
+                    ringJob = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                        while (true) {
+                            toneGenerator.startTone(ToneGenerator.TONE_SUP_RINGTONE, 1000)
+                            delay(3000)
+                        }
+                    }
+                } else if (callState == "RINGING") {
+                    try {
+                        val ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                        ringtone = RingtoneManager.getRingtone(context, ringtoneUri)
+                        if (ringtone != null) {
+                            ringtone.audioAttributes = android.media.AudioAttributes.Builder()
+                                .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                .build()
+                            ringtone.play()
+                        }
+                    } catch (e: Exception) {
+                        e.printStackTrace()
                     }
                 }
             }
             onDispose {
                 ringJob?.cancel()
                 toneGenerator?.release()
+                try {
+                    ringtone?.stop()
+                } catch (_: Exception) {}
             }
         }
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF0D1418))
+                .background(Color(0xFFF3F4F6))
         ) {
             if (callerImage.isNotEmpty()) {
                 AsyncImage(
@@ -209,7 +229,7 @@ fun CallRenderScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .blur(radius = 50.dp)
-                        .background(ThemeColors.TextPrimary.copy(alpha = 0.5f))
+                        .background(Color.White.copy(alpha = 0.5f))
                 )
             }
 
@@ -223,7 +243,7 @@ fun CallRenderScreen(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = callerName,
-                        color = V0TextDark,
+                        color = Color.White,
                         fontSize = 32.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = AppFont
@@ -248,7 +268,7 @@ fun CallRenderScreen(
                         "CALLING" -> appstrings.callRenderCalling
                         else -> if (!wasCallLoaded) appstrings.callRenderConnecting else if (isActualVideoCall) appstrings.callRenderIncomingVideo else appstrings.callRenderIncomingVoice
                     }
-                    Text(statusText, color = if(callState == "CALL_ENDED") Color.Red else Color.LightGray, fontSize = 16.sp, fontFamily = AppFont)
+                    Text(statusText, color = if(callState == "CALL_ENDED") Color.Red else Color.White, fontSize = 16.sp, fontFamily = AppFont)
                 }
 
                 if (callerImage.isNotEmpty()) {
@@ -265,13 +285,13 @@ fun CallRenderScreen(
                         modifier = Modifier
                             .size(180.dp)
                             .clip(CircleShape)
-                            .background(ThemeColors.TextSecondary),
+                            .background(Color(0xFF9CA3AF)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Person,
                             contentDescription = null,
-                            tint = V0Surface,
+                            tint = Color.White,
                             modifier = Modifier.size(80.dp)
                         )
                     }
@@ -301,14 +321,14 @@ fun CallRenderScreen(
                                 Icon(
                                     imageVector = Icons.Default.CallEnd,
                                     contentDescription = "End Call",
-                                    tint = V0Surface,
+                                    tint = Color.White,
                                     modifier = Modifier.size(32.dp)
                                 )
                             }
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = if (callState == "CALLING") appstrings.callRenderCancel else appstrings.callRenderDecline,
-                                color = V0Surface,
+                                color = Color.White,
                                 fontSize = 14.sp
                             )
                         }
@@ -331,12 +351,12 @@ fun CallRenderScreen(
                                 Icon(
                                     imageVector = Icons.Default.Call,
                                     contentDescription = "Answer",
-                                    tint = V0Surface,
+                                    tint = Color.White,
                                     modifier = Modifier.size(32.dp)
                                 )
                             }
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text(text = appstrings.callRenderAnswer, color = V0Surface, fontSize = 14.sp)
+                            Text(text = appstrings.callRenderAnswer, color = Color(0xFF1F2937), fontSize = 14.sp)
                         }
                     }
                 }
@@ -412,24 +432,32 @@ fun ActiveCallUI(
     val permissionsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permissions ->
         if (permissions.entries.all { it.value }) {
             scope.launch {
-                //Log.d("CallDebug", "Fetching LiveKit Token...")
-                val token = CallManager.fetchLiveKitToken(roomName)
-                if (token != null) {
-                    //Log.d("CallDebug", "Token Fetched! Connecting to LiveKit...")
+                try {
+                    //Log.d("CallDebug", "Fetching LiveKit Token...")
+                    val token = CallManager.fetchLiveKitToken(roomName)
+                    if (token != null) {
+                        //Log.d("CallDebug", "Token Fetched! Connecting to LiveKit...")
 
-                    room.connect("wss://coach360-l1qqawkq.livekit.cloud", token)
-                    //Log.d("CallDebug", "LiveKit Connected!")
+                        room.connect("wss://coach360-l1qqawkq.livekit.cloud", token)
+                        //Log.d("CallDebug", "LiveKit Connected!")
 
-                    room.localParticipant.setMicrophoneEnabled(true)
-                    room.localParticipant.setCameraEnabled(isVideoCall)
-                    isConnected = true
+                        room.localParticipant.setMicrophoneEnabled(true)
+                        room.localParticipant.setCameraEnabled(isVideoCall)
+                        isConnected = true
 
-                } else {
-                    //Log.e("CallDebug", "Token was NULL, ending call.")
+                    } else {
+                        //Log.e("CallDebug", "Token was NULL, ending call.")
+                        CallManager.endCall()
+                        onEndCall()
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.e("CallDebug", "LiveKit Connection failed!", e)
+                    CallManager.endCall()
                     onEndCall()
                 }
             }
         } else {
+            CallManager.endCall()
             onEndCall()
         }
     }
@@ -454,7 +482,7 @@ fun ActiveCallUI(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0D1418))
+            .background(Color(0xFFF3F4F6))
     ) {
         val remoteParticipant = room.remoteParticipants.values.firstOrNull()
         val remotePub = remoteParticipant?.getTrackPublication(Track.Source.CAMERA)
@@ -476,7 +504,7 @@ fun ActiveCallUI(
                     modifier = Modifier
                         .fillMaxSize()
                         .blur(70.dp)
-                        .background(ThemeColors.TextPrimary.copy(0.6f))
+                        .background(Color.White.copy(alpha = 0.5f))
                 )
             }
         }
@@ -490,7 +518,7 @@ fun ActiveCallUI(
             if (!isRemoteVideoActive) {
                 Text(
                     text = callerName,
-                    color = V0Surface,
+                    color = Color(0xFF1F2937),
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -498,7 +526,7 @@ fun ActiveCallUI(
                 if (isConnected && cachedStartTime > 0L) {
                     ActiveCallTimer(cachedStartTime)
                 } else {
-                    Text(appstrings.callRenderConnecting, color = Color.LightGray, fontSize = 16.sp)
+                    Text(appstrings.callRenderConnecting, color = Color(0xFF4B5563), fontSize = 16.sp)
                 }
 
                 Spacer(modifier = Modifier.height(40.dp))
@@ -517,19 +545,19 @@ fun ActiveCallUI(
                         modifier = Modifier
                             .size(160.dp)
                             .clip(CircleShape)
-                            .background(ThemeColors.TextSecondary),
+                            .background(Color(0xFF9CA3AF)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Person,
                             contentDescription = null,
-                            tint = V0Surface,
+                            tint = Color.White,
                             modifier = Modifier.size(80.dp)
                         )
                     }
                 }
             } else if (isConnected && cachedStartTime > 0L) {
-                Surface(color = ThemeColors.TextPrimary.copy(0.4f), shape = RoundedCornerShape(8.dp)) {
+                Surface(color = Color(0xFFE5E7EB).copy(alpha = 0.8f), shape = RoundedCornerShape(8.dp)) {
                     ActiveCallTimer(cachedStartTime)
                 }
             }
@@ -551,7 +579,7 @@ fun ActiveCallUI(
                         Card(
                             modifier = Modifier.size(100.dp, 140.dp),
                             shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(containerColor = ThemeColors.TextDarkGray)
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFFE5E7EB))
                         ) {
                             VideoTrackView(
                                 passedRoom = room,
@@ -565,8 +593,9 @@ fun ActiveCallUI(
             }
 
             Surface(
-                color = Color(0xFF1E2329),
+                color = Color.White,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                border = BorderStroke(1.dp, Color(0xFFE5E7EB)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(120.dp)
@@ -595,10 +624,10 @@ fun ActiveCallUI(
                                 isFrontCam = isFront
                             }
                         },
-                        containerColor = Color(0xFF2C3137),
+                        containerColor = Color(0xFFF3F4F6),
                         shape = CircleShape
                     ) {
-                        Icon(Icons.Default.FlipCameraIos, null, tint = Color.White)
+                        Icon(Icons.Default.FlipCameraIos, null, tint = Color(0xFF1F2937))
                     }
 
 
@@ -607,13 +636,13 @@ fun ActiveCallUI(
                             isCamOn = !isCamOn
                             scope.launch { room.localParticipant.setCameraEnabled(isCamOn) }
                         },
-                        containerColor = if (isCamOn) Color(0xFF2C3137) else V0Surface,
+                        containerColor = if (isCamOn) Color(0xFFF3F4F6) else Color(0xFFEF4444),
                         shape = CircleShape
                     ) {
                         Icon(
                             imageVector = if (isCamOn) Icons.Default.Videocam else Icons.Default.VideocamOff,
                             contentDescription = "Toggle Camera",
-                            tint = if (isCamOn) V0Surface else Color.White
+                            tint = if (isCamOn) Color(0xFF1F2937) else Color.White
                         )
                     }
 
@@ -625,13 +654,13 @@ fun ActiveCallUI(
                             @Suppress("DEPRECATION")
                             audioManager.isSpeakerphoneOn = isSpeakerOn
                         },
-                        containerColor = if (isSpeakerOn) V0Surface else Color(0xFF2C3137),
+                        containerColor = if (isSpeakerOn) Color(0xFFE5F6ED) else Color(0xFFF3F4F6),
                         shape = CircleShape
                     ) {
                         Icon(
                             imageVector = if (isSpeakerOn) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeDown,
                             contentDescription = "Toggle Speaker",
-                            tint = if (isSpeakerOn) ThemeColors.TextPrimary else Color.White
+                            tint = if (isSpeakerOn) Color(0xFF10B981) else Color(0xFF1F2937)
                         )
                     }
 
@@ -640,13 +669,13 @@ fun ActiveCallUI(
                             isMicOn = !isMicOn
                             scope.launch { room.localParticipant.setMicrophoneEnabled(isMicOn) }
                         },
-                        containerColor = if (isMicOn) Color(0xFF2C3137) else V0Surface,
+                        containerColor = if (isMicOn) Color(0xFFF3F4F6) else Color(0xFFEF4444),
                         shape = CircleShape
                     ) {
                         Icon(
                             imageVector = if (isMicOn) Icons.Default.Mic else Icons.Default.MicOff,
                             contentDescription = "Toggle Mic",
-                            tint = if (isMicOn) V0Surface else Color.White
+                            tint = if (isMicOn) Color(0xFF1F2937) else Color.White
                         )
                     }
 
@@ -695,7 +724,7 @@ fun ActiveCallTimer(startTime: Long) {
     val seconds = timeInSeconds % 60
     Text(
         text = String.format(Locale.US, "%02d:%02d", minutes, seconds),
-        color = V0Surface,
+        color = Color(0xFF1F2937),
         fontSize = 16.sp,
         fontFamily = AppFont,
         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)

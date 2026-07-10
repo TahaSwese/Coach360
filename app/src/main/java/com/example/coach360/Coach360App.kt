@@ -67,6 +67,10 @@ class Coach360App : Application(), LifecycleEventObserver {
                 if (ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
                     registerOnlineStatusListener(uid)
                 }
+                // Save FCM Token immediately upon successful login / session recovery
+                FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+                    FirebaseDatabase.getInstance().getReference("users/$uid/fcmToken").setValue(token)
+                }
             } else {
                 unregisterOnlineStatusListener(null)
             }

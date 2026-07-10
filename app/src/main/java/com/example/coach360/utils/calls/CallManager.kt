@@ -209,7 +209,12 @@ object CallManager {
                 val trueTime = System.currentTimeMillis() + serverOffset
                 ((trueTime - call.startTime) / 1000).coerceAtLeast(0).toInt() // Prevents any negative numbers
             } else 0
-            saveCallMessageToFirestore(call, duration, call.status)
+            val finalStatus = if (call.status == "answered" || call.status == "declined" || call.status == "no_response") {
+                call.status
+            } else {
+                "no_response"
+            }
+            saveCallMessageToFirestore(call, duration, finalStatus)
         }
 
         _incomingCall.value = null

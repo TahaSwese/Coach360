@@ -183,7 +183,7 @@ object appstrings {
     val profileMessageCoach @Composable get() = if (isAr) "مراسلة المدرب" else "Message Coach"
     val profileSave @Composable get() = if (isAr) "حفظ" else "Save"
     val profileRatings @Composable get() = if (isAr) "التقييم: " else "Ratings: "
-    val profileSuccessUpdate @Composable get() = if (isAr) "تم التحديث بنجاح!" else "Bio Updated!"
+    val profileSuccessUpdate @Composable get() = if (isAr) "تم التحديث بنجاح" else "Bio Updated"
     //  The Call Render
     val callRenderCallEnded @Composable get() = if (isAr) "انتهت المكالمة" else "Call Ended"
     val callRenderCallDeclined @Composable get() = if (isAr) "تم رفض المكالمة" else "Call Declined"
@@ -497,7 +497,7 @@ object appstrings {
     val editProfileSaveChanges @Composable get() = if (isAr) "حفظ التغييرات" else "Save Changes"
     val editProfileSelectGender @Composable get() = if (isAr) "اختر الجنس" else "Select Gender"
     val editProfileSelectGoal @Composable get() = if (isAr) "اختر الهدف" else "Select Goal"
-    val editProfileUpdated @Composable get() = if (isAr) "تم تحديث الملف الشخصي!" else "Profile Updated!"
+    val editProfileUpdated @Composable get() = if (isAr) "تم تحديث الملف الشخصي" else "Profile Updated"
 
     // Mappers for storing English keys in Database but displaying Arabic to User
     @Composable
@@ -637,7 +637,7 @@ object appstrings {
         else -> name
     }
 
-    fun getGymsPurchaseSuccess(isAr: Boolean) = if (isAr) "تمت عملية الشراء بنجاح!" else "Purchase Successful!"
+    fun getGymsPurchaseSuccess(isAr: Boolean) = if (isAr) "تمت عملية الشراء بنجاح" else "Purchase Successful"
     fun getGymsServerError(code: Int, isAr: Boolean) = if (isAr) "خطأ في الخادم: $code" else "Server Error: $code"
     fun getGymsNetworkError(isAr: Boolean) = if (isAr) "خطأ في الشبكة. تحقق من الاتصال بالإنترنت." else "Network Error. Check Internet."
 }

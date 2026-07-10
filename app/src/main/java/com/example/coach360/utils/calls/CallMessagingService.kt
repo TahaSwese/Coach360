@@ -55,17 +55,20 @@ class CallMessagingService : FirebaseMessagingService() {
                 val call = snapshot.getValue(com.example.coach360.data.models.CallModel::class.java)
 
                 if (type == "incoming_call") {
-                    if (call != null && call.status == "ringing") {
-                        //Log.d("CallDebug", "RTDB Fetched in Background! isVideoCall: ${call.isVideoCall}")
-                        CallNotificationManager.showIncomingCallNotification(
-                            this@CallMessagingService, call.callerName, call.callerImage, call.roomName, call.callerId, call.isVideoCall // <--- 100% ACCURATE TRUTH
-                        )
-                    } else {
-                        // Extreme fallback just in case network is dead
-                        val isVideoCall = message.data["isVideoCall"]?.toBoolean() ?: true
-                        CallNotificationManager.showIncomingCallNotification(
-                            this@CallMessagingService, callerNameFallback, "", message.data["roomName"] ?: "", message.data["callerId"] ?: "", isVideoCall
-                        )
+                    val isAppInForeground = androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+                    if (!isAppInForeground) {
+                        if (call != null && call.status == "ringing") {
+                            //Log.d("CallDebug", "RTDB Fetched in Background! isVideoCall: ${call.isVideoCall}")
+                            CallNotificationManager.showIncomingCallNotification(
+                                this@CallMessagingService, call.callerName, call.callerImage, call.roomName, call.callerId, call.isVideoCall // <--- 100% ACCURATE TRUTH
+                            )
+                        } else {
+                            // Extreme fallback just in case network is dead
+                            val isVideoCall = message.data["isVideoCall"]?.toBoolean() ?: true
+                            CallNotificationManager.showIncomingCallNotification(
+                                this@CallMessagingService, callerNameFallback, "", message.data["roomName"] ?: "", message.data["callerId"] ?: "", isVideoCall
+                            )
+                        }
                     }
                 } else if (type == "missed_call") {
                     val callerId = message.data["callerId"] ?: ""
