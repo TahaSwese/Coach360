@@ -12,7 +12,7 @@ import com.example.coach360.base.BaseActivity
 import com.example.coach360.database.AppDatabase
 import com.example.coach360.language.AppTextLayout
 import com.example.coach360.language.appstrings
-import com.example.coach360.ui.components.FoodSearchScreenLayout
+import com.example.coach360.components.FoodSearchScreenLayout
 import com.example.coach360.utils.app.UserStore
 
 

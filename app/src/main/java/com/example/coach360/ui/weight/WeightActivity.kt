@@ -19,7 +19,7 @@ import nl.dionsegijn.konfetti.core.emitter.Emitter
 import java.util.concurrent.TimeUnit
 import com.example.coach360.R
 import com.example.coach360.language.AppTextLayout
-import com.example.coach360.ui.components.WeightScreenContent
+import com.example.coach360.components.WeightScreenContent
 
 class WeightActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

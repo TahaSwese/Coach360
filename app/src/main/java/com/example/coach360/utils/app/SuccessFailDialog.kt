@@ -36,8 +36,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeColors
-import com.example.coach360.ui.components.AppFont
-import com.example.coach360.ui.components.V0Surface
+import com.example.coach360.components.AppFont
+import com.example.coach360.components.V0Surface
 import kotlinx.coroutines.delay
 
 //هاذي متاع حدث خطأ و المعاملة تمت بنجاح

@@ -29,9 +29,9 @@ import com.example.coach360.R
 import com.example.coach360.base.BaseActivity
 import com.example.coach360.language.AppTextLayout
 import com.example.coach360.theme.ThemeColors
-import com.example.coach360.ui.components.AppFont
-import com.example.coach360.ui.components.NavigationCard
-import com.example.coach360.ui.components.NavigationTopBar
+import com.example.coach360.components.AppFont
+import com.example.coach360.components.NavigationCard
+import com.example.coach360.components.NavigationTopBar
 import com.example.coach360.language.appstrings
 
 class NavigationActivity : BaseActivity() {

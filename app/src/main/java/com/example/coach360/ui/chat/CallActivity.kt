@@ -2,7 +2,6 @@ package com.example.coach360.ui.chat
 
 import android.app.KeyguardManager
 import android.os.Bundle
-import android.util.Log
 import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.compose.setContent
@@ -12,6 +11,7 @@ import com.example.coach360.utils.calls.CallManager
 import com.example.coach360.language.AppTextLayout
 
 
+@Suppress("DEPRECATION")
 class CallActivity : BaseActivity() {
 
     companion object {
@@ -48,7 +48,7 @@ class CallActivity : BaseActivity() {
         val action = intent.getStringExtra("ACTION") ?: "INCOMING"
         val isVideoCall = intent.getBooleanExtra("IS_VIDEO_CALL", true)
 
-        Log.d("CallDebug", "CallActivity onCreate() Fired! Action: $action | Caller: $callerName | isVideo: $isVideoCall")
+        //Log.d("CallDebug", "CallActivity onCreate() Fired! Action: $action | Caller: $callerName | isVideo: $isVideoCall")
 
         setContent {
             AppTextLayout {

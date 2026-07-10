@@ -39,7 +39,7 @@ import com.example.coach360.R
 import com.example.coach360.data.models.UserModel
 import com.example.coach360.ui.gyms.GymsActivity
 import com.example.coach360.ui.chef.ChefActivity
-import com.example.coach360.ui.components.*
+import com.example.coach360.components.*
 import com.example.coach360.ui.dashboard.MainActivity
 import com.example.coach360.ui.reports.ReportsActivity
 import com.example.coach360.utils.app.UserStore

@@ -31,6 +31,9 @@ class FoodViewModel(
     private val _favoriteFoods = MutableStateFlow<List<FoodEntity>>(emptyList())
     val favoriteFoods = _favoriteFoods.asStateFlow()
 
+    private val _currentLimit = MutableStateFlow(50)
+    val currentLimit = _currentLimit.asStateFlow()
+
     private var defaultListJob: Job? = null
 
     // Track what the user is currently searching
@@ -47,16 +50,26 @@ class FoodViewModel(
         }
     }
 
-    private fun loadInitialFoods() {
+    private fun loadInitialFoods(limit: Int = 50) {
+        _currentLimit.value = limit
         defaultListJob?.cancel()
         currentQuery = "" // Reset query
 
         defaultListJob = viewModelScope.launch(Dispatchers.IO) {
-            _isLoading.value = true
-            foodDao.getAllFoodsLimit(50).collect { list ->
+            if (limit == 50) {
+                _isLoading.value = true
+            }
+            foodDao.getAllFoodsLimit(limit).collect { list ->
                 _searchResults.value = list
                 _isLoading.value = false
             }
+        }
+    }
+
+    fun loadMoreFoods() {
+        val newLimit = (_currentLimit.value + 50).coerceAtMost(400)
+        if (newLimit != _currentLimit.value) {
+            loadInitialFoods(newLimit)
         }
     }
 
@@ -180,7 +193,7 @@ class FoodViewModel(
         } else {
             // Check if default list is running
             if (defaultListJob?.isActive != true) {
-                loadInitialFoods()
+                loadInitialFoods(_currentLimit.value)
             }
         }
     }

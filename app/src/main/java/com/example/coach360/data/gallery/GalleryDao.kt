@@ -16,4 +16,7 @@ interface GalleryDao {
 
     @Query("SELECT * FROM progress_photos WHERE userId = :uid ORDER BY timestamp DESC")
     fun getUserPhotos(uid: String): Flow<List<ProgressPhotoEntity>>
+
+    @Query("SELECT COUNT(*) FROM progress_photos WHERE userId = :uid")
+    suspend fun getUserPhotoCount(uid: String): Int
 }

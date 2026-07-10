@@ -1,6 +1,5 @@
 package com.example.coach360.utils.calls
 
-import android.util.Log
 import com.example.coach360.notifications.CallNotificationManager
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
@@ -13,7 +12,7 @@ class CallMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
-        Log.d("CallDebug", "FCM Message Received! Data: ${message.data}")
+        //Log.d("CallDebug", "FCM Message Received! Data: ${message.data}")
 
         if (FirebaseAuth.getInstance().currentUser == null) return
 
@@ -57,7 +56,7 @@ class CallMessagingService : FirebaseMessagingService() {
 
                 if (type == "incoming_call") {
                     if (call != null && call.status == "ringing") {
-                        Log.d("CallDebug", "RTDB Fetched in Background! isVideoCall: ${call.isVideoCall}")
+                        //Log.d("CallDebug", "RTDB Fetched in Background! isVideoCall: ${call.isVideoCall}")
                         CallNotificationManager.showIncomingCallNotification(
                             this@CallMessagingService, call.callerName, call.callerImage, call.roomName, call.callerId, call.isVideoCall // <--- 100% ACCURATE TRUTH
                         )
@@ -75,8 +74,8 @@ class CallMessagingService : FirebaseMessagingService() {
                     CallNotificationManager.showMissedCallNotification(this@CallMessagingService, callerNameFallback, callerId, callerImage)
                     sendBroadcast(android.content.Intent("ACTION_KILL_CALL_ACTIVITY"))
                 }
-            } catch (e: Exception) {
-                Log.e("CallDebug", "Failed to fetch from RTDB in background", e)
+            } catch (_: Exception) {
+                //Log.e("CallDebug", "Failed to fetch from RTDB in background", e)
             }
         }
     }

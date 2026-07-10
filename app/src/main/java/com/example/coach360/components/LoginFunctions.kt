@@ -1,5 +1,6 @@
 @file:Suppress("DEPRECATION")
-package com.example.coach360.ui.components
+
+package com.example.coach360.components
 
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility

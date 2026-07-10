@@ -25,8 +25,8 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 import com.example.coach360.theme.ThemeColors
-import com.example.coach360.ui.components.AppFont
-import com.example.coach360.ui.components.V0Surface
+import com.example.coach360.components.AppFont
+import com.example.coach360.components.V0Surface
 import kotlinx.coroutines.launch
 
 @Composable

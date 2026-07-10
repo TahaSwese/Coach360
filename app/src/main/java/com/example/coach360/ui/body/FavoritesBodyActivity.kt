@@ -14,9 +14,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.coach360.data.body.Exercise
 import com.example.coach360.theme.ThemeColors
-import com.example.coach360.ui.components.AppFont
-import com.example.coach360.ui.components.AppTopBar
-import com.example.coach360.ui.components.ExerciseCard
+import com.example.coach360.components.AppFont
+import com.example.coach360.components.AppTopBar
+import com.example.coach360.components.ExerciseCard
 import com.example.coach360.language.appstrings
 
 class FavoritesActivity : BaseActivity() {

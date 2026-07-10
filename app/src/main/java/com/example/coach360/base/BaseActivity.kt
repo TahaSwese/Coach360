@@ -39,11 +39,10 @@ import com.example.coach360.language.LanguageManager
 import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeManager
 import com.example.coach360.ui.auth.AuthActivity
-import com.example.coach360.ui.components.Tajawal
-import com.example.coach360.ui.components.V0Emerald
-import com.example.coach360.ui.components.V0Surface
-import com.example.coach360.ui.components.V0TextDark
-import com.example.coach360.ui.components.V0TextGray
+import com.example.coach360.components.Tajawal
+import com.example.coach360.components.V0Emerald
+import com.example.coach360.components.V0TextDark
+import com.example.coach360.components.V0TextGray
 import com.example.coach360.utils.app.SessionManager
 import com.example.coach360.utils.app.UserData
 import com.example.coach360.utils.app.UserStore
@@ -115,7 +114,7 @@ open class BaseActivity : ComponentActivity() {
                                 Surface(
                                     modifier = Modifier.fillMaxWidth(0.95f).wrapContentHeight(),
                                     shape = RoundedCornerShape(20.dp),
-                                    color = V0Surface
+                                    color = _root_ide_package_.com.example.coach360.components.V0Surface
                                 ) {
                                     Column(modifier = Modifier.padding(20.dp)) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {

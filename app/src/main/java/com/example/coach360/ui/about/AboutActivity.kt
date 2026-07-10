@@ -6,7 +6,7 @@ import androidx.activity.enableEdgeToEdge
 import com.example.coach360.R
 import com.example.coach360.base.BaseActivity
 import com.example.coach360.language.AppTextLayout
-import com.example.coach360.ui.components.AboutScreenContent
+import com.example.coach360.components.AboutScreenContent
 
 class AboutActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

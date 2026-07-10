@@ -428,6 +428,7 @@ object appstrings {
     val galleryDeleteTitle @Composable get() = if (isAr) "حذف الصورة" else "Delete Photo"
     val galleryDeleteMsg @Composable get() = if (isAr) "هل أنت متأكد أنك تريد حذف هذه الصورة؟ لا يمكن التراجع عن هذا الإجراء" else "Are you sure you want to delete this photo? This action cannot be undone"
     @Composable fun gallerySelectedCount(count: Int) = if (isAr) "تم اختيار $count" else "$count selected"
+    val galleryMaxLimitReached @Composable get() = if (isAr) "لقد وصلت إلى الحد الأقصى (4 صور) يرجى حذف صورة لإضافة صورة جديدة" else "Maximum limit of 4 photos reached. Please delete a photo to add a new one."
 
     /** About Activity & About Functions **/
     val aboutDevelopedBy @Composable get() = if (isAr) "تم التطوير والتصميم بواسطة" else "Developed & Designed by"
@@ -592,20 +593,21 @@ object appstrings {
 
     /** Gyms Screen **/
     val gymsExpired @Composable get() = if (isAr) "منتهي الصلاحية" else "Expired"
-    val gymsActive @Composable get() = if (isAr) "نشط" else "Active"
-    val gymsSubActive @Composable get() = if (isAr) "الاشتراك نشط" else "Subscription is Active"
     val gymsCancelSub @Composable get() = if (isAr) "إلغاء الاشتراك" else "Cancel Subscription"
     val gymsChoosePlan @Composable get() = if (isAr) "اختر خطتك" else "Choose Your Plan"
     val gymsSelectSubDesc @Composable get() = if (isAr) "اختر اشتراكًا لتفعيل دخول الصالة الرياضية عبر NFC." else "Select a membership to activate NFC gym access."
     val gymsAccess24h @Composable get() = if (isAr) "دخول لمدة 24 ساعة" else "Access for 24 Hours"
     val gymsSelectPaymentMethod @Composable get() = if (isAr) "اختر طريقة الدفع" else "Select Payment Method"
-    val gymsStatusLabel @Composable get() = if (isAr) "الحالة: " else "Status: "
-    @Composable
-    fun gymsRemainingDays(days: Long) = if (isAr) "$days أيام" else "$days Days"
-    @Composable
-    fun gymsRemainingHours(hours: Long) = if (isAr) "$hours ساعات" else "$hours Hours"
-    @Composable
-    fun gymsTimeRemaining(time: String) = if (isAr) "الوقت المتبقي: $time" else "Time Remaining: $time"
+    val gymsStatusLabel @Composable get() = if (isAr) "الحالة" else "Status"
+    val gymsDaysLeft @Composable get() = if (isAr) "يوم متبقي" else "days left"
+    val gymsPlanLabel @Composable get() = if (isAr) "الاشتراك" else "Plan"
+    val gymsMemberLabel @Composable get() = if (isAr) "العضو" else "Member"
+    val gymsCancelModalTitle @Composable get() = if (isAr) "إلغاء الاشتراك الخاص بك؟" else "Cancel your subscription?"
+    val gymsCancelModalBody @Composable get() = if (isAr) "ستفقد صلاحية الدخول إلى النادي الرياضي عند انتهاء اشتراكك. لا يمكن التراجع عن هذا الإجراء" else "You'll lose gym access when your subscription expires. This action can't be undone"
+    val gymsKeepPlan @Composable get() = if (isAr) "رجوع" else "Go Back"
+    val gymsYesCancel @Composable get() = if (isAr) "نعم" else "Yes"
+    val gymsCancelSuccess @Composable get() = if (isAr) "تم إلغاء الاشتراك" else "Subscription cancelled"
+
     @Composable
     fun gymsAccessDays(days: Int) = if (isAr) "دخول لمدة $days يوم" else "Access for $days Days"
     @Composable
@@ -613,6 +615,7 @@ object appstrings {
         "1 Day Pass" -> if (isAr) "اشتراك يوم واحد" else "1 Day Pass"
         "1 Month Pass" -> if (isAr) "اشتراك شهر واحد" else "1 Month Pass"
         "3 Months Pass" -> if (isAr) "اشتراك 3 أشهر" else "3 Months Pass"
+        "10 Seconds Test" -> if (isAr) "اختبار 10 ثوانٍ" else "10 Seconds Test"
         else -> name
     }
 
@@ -621,14 +624,15 @@ object appstrings {
         "10 LYD" -> if (isAr) "10 د.ل" else "10 LYD"
         "120 LYD" -> if (isAr) "120 د.ل" else "120 LYD"
         "320 LYD" -> if (isAr) "320 د.ل" else "320 LYD"
+        "1 LYD" -> if (isAr) "1 د.ل" else "1 LYD"
         else -> price
     }
 
     @Composable
     fun getPaymentMethodName(name: String) = when (name) {
-        "Pay with Libyan" -> if (isAr) "الدفع عبر رصيد ليبيانا" else "Pay with Libyan"
-        "Pay with Almadar" -> if (isAr) "الدفع عبر رصيد المدار" else "Pay with Almadar"
-        "Pay with Card" -> if (isAr) "الدفع بالبطاقة المصرفية" else "Pay with Card"
+        "Pay with Libyan" -> if (isAr) "رصيد ليبيانا" else "Pay with Libyan"
+        "Pay with Almadar" -> if (isAr) "رصيد المدار" else "Pay with Almadar"
+        "Pay with Card" -> if (isAr) "البطاقة المصرفية" else "Pay with Card"
         "Pay with Cash" -> if (isAr) "الدفع نقداً" else "Pay with Cash"
         else -> name
     }

@@ -26,9 +26,9 @@ import com.example.coach360.language.AppTextLayout
 import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeColors.TextPrimary
 import com.example.coach360.theme.ThemeColors.TextSecondary
-import com.example.coach360.ui.components.AppFont
-import com.example.coach360.ui.components.FoodSearchScreenLayout
-import com.example.coach360.ui.components.V0Surface
+import com.example.coach360.components.AppFont
+import com.example.coach360.components.FoodSearchScreenLayout
+import com.example.coach360.components.V0Surface
 import com.example.coach360.utils.app.UserStore
 import kotlinx.coroutines.flow.first
 
@@ -51,6 +51,7 @@ class FoodActivity : BaseActivity() {
             val viewModel: FoodViewModel = viewModel(factory = factory)
             val searchResults by viewModel.searchResults.collectAsState()
             val isLoading by viewModel.isLoading.collectAsState()
+            val currentLimit by viewModel.currentLimit.collectAsState()
             val context = LocalContext.current
             var showWelcomePopup by remember { mutableStateOf(false) }
 
@@ -79,7 +80,9 @@ class FoodActivity : BaseActivity() {
                 },
                 onSaveFood = { food -> viewModel.saveOrUpdateFood(food) },
                 onDeleteFood = { food -> viewModel.deleteFood(food) },
-                onRestoreDefaults = { viewModel.restoreDefaultDatabase(context) }
+                onRestoreDefaults = { viewModel.restoreDefaultDatabase(context) },
+                currentLimit = currentLimit,
+                onShowMoreClick = { viewModel.loadMoreFoods() }
             )
 
             // The one-time welcome popup

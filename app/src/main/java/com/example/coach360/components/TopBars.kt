@@ -1,4 +1,4 @@
-package com.example.coach360.ui.components
+package com.example.coach360.components
 
 import android.app.Activity
 import android.graphics.RenderEffect
@@ -320,7 +320,7 @@ fun MainDashboardTopBar(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .height(64.dp),
+            .height(76.dp),
         color = V0Surface,
         shadowElevation = 0.dp
     ) {
@@ -336,7 +336,7 @@ fun MainDashboardTopBar(
                     // Avatar — now clickable
                     Box(
                         modifier = Modifier
-                            .size(42.dp)
+                            .size(51.dp)
                             .clip(CircleShape)
                             .background(Color(0xFFE2E8F0))
                             .clickable { showAvatarPreview.value = true }, // ← tap to preview
@@ -360,7 +360,7 @@ fun MainDashboardTopBar(
                             Image(
                                 painter = painterResource(id = userIconRes),
                                 contentDescription = "Profile",
-                                modifier = Modifier.size(26.dp)
+                                modifier = Modifier.size(30.dp)
                             )
                         }
                     }

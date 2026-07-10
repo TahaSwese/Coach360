@@ -33,7 +33,7 @@ import com.example.coach360.ui.gyms.GymsActivity
 import com.example.coach360.ui.chef.ChefActivity
 import com.example.coach360.ui.body.BodyActivity
 import com.example.coach360.ui.chat.ChatScreen
-import com.example.coach360.ui.components.*
+import com.example.coach360.components.*
 import com.example.coach360.ui.food.FoodActivity
 import com.example.coach360.ui.gallery.GalleryActivity
 import com.example.coach360.ui.navigation.NavigationActivity

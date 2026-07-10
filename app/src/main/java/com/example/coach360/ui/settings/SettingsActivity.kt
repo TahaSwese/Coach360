@@ -10,8 +10,8 @@ import com.example.coach360.R
 import com.example.coach360.language.AppTextLayout
 import com.example.coach360.ui.auth.AuthActivity
 import com.example.coach360.ui.about.AboutActivity
-import com.example.coach360.ui.components.SettingsScreen
-import com.example.coach360.ui.components.isInternetAvailable
+import com.example.coach360.components.SettingsScreen
+import com.example.coach360.components.isInternetAvailable
 import com.example.coach360.utils.app.UserData
 import com.example.coach360.utils.app.UserStore
 import com.google.firebase.auth.FirebaseAuth

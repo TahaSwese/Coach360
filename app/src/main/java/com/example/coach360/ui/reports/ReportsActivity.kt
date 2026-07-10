@@ -33,19 +33,19 @@ import com.example.coach360.database.AppDatabase
 import com.example.coach360.ui.gyms.GymsActivity
 import com.example.coach360.ui.chef.ChefActivity
 import com.example.coach360.ui.chat.ChatScreen
-import com.example.coach360.ui.components.AppTopBar
-import com.example.coach360.ui.components.BottomNavScreen
-import com.example.coach360.ui.components.ChartCard
-import com.example.coach360.ui.components.EmptyState
-import com.example.coach360.ui.components.FoodHistoryList
-import com.example.coach360.ui.components.GoalProgressTracker
-import com.example.coach360.ui.components.MacrosPieChartTab
-import com.example.coach360.ui.components.MainBottomBar
-import com.example.coach360.ui.components.ModernCalorieBarChart
-import com.example.coach360.ui.components.ModernWeightLineChart
-import com.example.coach360.ui.components.SummaryStatsCalories
-import com.example.coach360.ui.components.SummaryStatsWeight
-import com.example.coach360.ui.components.TimeRangeSelector
+import com.example.coach360.components.AppTopBar
+import com.example.coach360.components.BottomNavScreen
+import com.example.coach360.components.ChartCard
+import com.example.coach360.components.EmptyState
+import com.example.coach360.components.FoodHistoryList
+import com.example.coach360.components.GoalProgressTracker
+import com.example.coach360.components.MacrosPieChartTab
+import com.example.coach360.components.MainBottomBar
+import com.example.coach360.components.ModernCalorieBarChart
+import com.example.coach360.components.ModernWeightLineChart
+import com.example.coach360.components.SummaryStatsCalories
+import com.example.coach360.components.SummaryStatsWeight
+import com.example.coach360.components.TimeRangeSelector
 import com.example.coach360.ui.dashboard.MainActivity
 import com.example.coach360.utils.app.UserData
 import com.example.coach360.utils.app.UserStore
@@ -58,10 +58,10 @@ import androidx.core.content.edit
 import com.example.coach360.language.AppTextLayout
 import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeColors
-import com.example.coach360.ui.components.AppFont
-import com.example.coach360.ui.components.V0Background
-import com.example.coach360.ui.components.V0Surface
-import com.example.coach360.ui.components.V0TextDark
+import com.example.coach360.components.AppFont
+import com.example.coach360.components.V0Background
+import com.example.coach360.components.V0Surface
+import com.example.coach360.components.V0TextDark
 import com.example.coach360.utils.app.CalorieEngine
 
 

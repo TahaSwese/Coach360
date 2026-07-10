@@ -1,4 +1,4 @@
-package com.example.coach360.ui.components
+package com.example.coach360.components
 
 import android.widget.Toast
 import androidx.compose.foundation.Image
@@ -93,7 +93,9 @@ fun FoodSearchScreenLayout(
     onSaveFood: (FoodEntity) -> Unit = {},
     onDeleteFood: (FoodEntity) -> Unit = {},
     onRestoreDefaults: () -> Unit = {},
-    isFavorites: Boolean = false
+    isFavorites: Boolean = false,
+    currentLimit: Int = 50,
+    onShowMoreClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var searchQuery by remember { mutableStateOf("") }
@@ -238,6 +240,29 @@ fun FoodSearchScreenLayout(
                             onFavClick = { onFavoriteClick(food) },
                             showAction = !isFavorites
                         )
+                    }
+                    val showMoreButtonVisible = !isFavorites && searchQuery.isBlank() && foodList.size >= currentLimit && currentLimit < 400
+                    if (showMoreButtonVisible) {
+                        item {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Button(
+                                onClick = onShowMoreClick,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2)),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text(
+                                    text = appstrings.clickToShowMore,
+                                    fontFamily = AppFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp,
+                                    color = Color.White
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(16.dp))
+                        }
                     }
                 }
             }

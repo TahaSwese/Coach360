@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import com.example.coach360.language.AppTextLayout
-import com.example.coach360.ui.components.AiWorkoutPlannerScreen
+import com.example.coach360.components.AiWorkoutPlannerScreen
 
 class AiWorkoutPlannerActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

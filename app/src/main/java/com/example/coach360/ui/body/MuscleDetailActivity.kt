@@ -18,11 +18,11 @@ import com.example.coach360.data.body.BodyRepository
 import com.example.coach360.data.body.Exercise
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.language.appstrings
-import com.example.coach360.ui.components.AppFont
-import com.example.coach360.ui.components.ExerciseCard
-import com.example.coach360.ui.components.PaginationBar
-import com.example.coach360.ui.components.V0Surface
-import com.example.coach360.ui.components.V0TextDark
+import com.example.coach360.components.AppFont
+import com.example.coach360.components.ExerciseCard
+import com.example.coach360.components.PaginationBar
+import com.example.coach360.components.V0Surface
+import com.example.coach360.components.V0TextDark
 
 
 class MuscleDetailActivity : BaseActivity() {

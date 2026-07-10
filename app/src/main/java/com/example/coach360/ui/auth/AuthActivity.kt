@@ -7,7 +7,7 @@ import com.example.coach360.base.BaseActivity
 import androidx.activity.compose.setContent
 import com.example.coach360.R
 import com.example.coach360.language.AppTextLayout
-import com.example.coach360.ui.components.AuthScreen
+import com.example.coach360.components.AuthScreen
 import com.example.coach360.ui.dashboard.MainActivity
 @Suppress("DEPRECATION")
 

@@ -1,8 +1,7 @@
-package com.example.coach360.ui.components
+package com.example.coach360.components
 
 import android.content.Context
 import android.content.Intent
-import android.util.Log
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -378,8 +377,8 @@ fun setNodeColor(node: Node, defaultColor: Boolean) {
                 r, g, b, 1.0f
             )
         }
-    } catch (e: Exception) {
-        Log.e("Body3DDebug", "setNodeColor failed: ${e.message}")
+    } catch (_: Exception) {
+        //Log.e("Body3DDebug", "setNodeColor failed: ${e.message}")
     }
 }
 fun openMuscleDetails(context: Context, muscleId: String) {
@@ -399,8 +398,8 @@ fun getMuscleCenter(node: Node): Position {
             // Uses SceneView's native 'getWorldPosition' helper to transform the center
             return node.getWorldPosition(Position(center[0], center[1], center[2]))
         }
-    } catch (e: Exception) {
-        Log.e("Body3DDebug", "Failed to calculate bounding box center: ${e.message}")
+    } catch (_: Exception) {
+        //Log.e("Body3DDebug", "Failed to calculate bounding box center: ${e.message}")
     }
     return node.worldPosition
 }

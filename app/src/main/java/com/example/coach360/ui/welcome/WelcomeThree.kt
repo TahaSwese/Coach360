@@ -28,7 +28,7 @@ import com.example.coach360.R
 import com.example.coach360.language.AppTextLayout
 import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeColors
-import com.example.coach360.ui.components.*
+import com.example.coach360.components.*
 import com.example.coach360.utils.app.UserStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

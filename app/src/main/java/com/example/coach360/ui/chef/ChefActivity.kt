@@ -15,8 +15,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.coach360.ui.components.BottomNavScreen
-import com.example.coach360.ui.components.MainBottomBar
+import com.example.coach360.components.BottomNavScreen
+import com.example.coach360.components.MainBottomBar
 import com.example.coach360.ui.dashboard.MainActivity
 import com.example.coach360.ui.reports.ReportsActivity
 import com.example.coach360.R
@@ -24,11 +24,11 @@ import com.example.coach360.ui.gyms.GymsActivity
 import com.example.coach360.base.BaseActivity
 import com.example.coach360.language.AppTextLayout
 import com.example.coach360.language.appstrings
-import com.example.coach360.ui.components.AppTopBar
-import com.example.coach360.ui.components.MainChefScreen
-import com.example.coach360.ui.components.SavedRecipesScreen
-import com.example.coach360.ui.components.V0Background
-import com.example.coach360.ui.components.V0Emerald
+import com.example.coach360.components.AppTopBar
+import com.example.coach360.components.MainChefScreen
+import com.example.coach360.components.SavedRecipesScreen
+import com.example.coach360.components.V0Background
+import com.example.coach360.components.V0Emerald
 
 class ChefActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

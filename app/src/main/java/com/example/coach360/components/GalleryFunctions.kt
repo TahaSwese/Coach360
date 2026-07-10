@@ -1,4 +1,4 @@
-package com.example.coach360.ui.components
+package com.example.coach360.components
 
 import android.Manifest
 import android.content.Context
@@ -101,6 +101,7 @@ fun GalleryScreen(onBack: () -> Unit) {
     // State for UI Logic
     val showSourceDialog = remember { mutableStateOf(false) }
     val showFullScreenCompare = remember { mutableStateOf(false) }
+    val showLimitDialog = remember { mutableStateOf(false) }
 
     // Camera Variables
     var tempFile by remember { mutableStateOf<File?>(null) }
@@ -144,7 +145,13 @@ fun GalleryScreen(onBack: () -> Unit) {
         },
         floatingActionButton = {
             FloatingActionButton(
-                onClick = { showSourceDialog.value = true },
+                onClick = {
+                    if (photos.size >= 4) {
+                        showLimitDialog.value = true
+                    } else {
+                        showSourceDialog.value = true
+                    }
+                },
                 containerColor = BluePrimary,
                 contentColor = Color.White,
                 shape = CircleShape
@@ -349,6 +356,38 @@ fun GalleryScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+
+    // --- LIMIT WARNING DIALOG ---
+    if (showLimitDialog.value) {
+        AlertDialog(
+            onDismissRequest = { showLimitDialog.value = false },
+            title = {
+                Text(
+                    text = appstrings.galleryTitle,
+                    fontFamily = AppFont,
+                    fontWeight = FontWeight.Bold,
+                    color = V0TextDark
+                )
+            },
+            text = {
+                Text(
+                    text = appstrings.galleryMaxLimitReached,
+                    fontFamily = AppFont,
+                    color = V0TextGray
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = { showLimitDialog.value = false },
+                    colors = ButtonDefaults.buttonColors(containerColor = BluePrimary)
+                ) {
+                    Text(text = appstrings.chatOk, fontFamily = AppFont)
+                }
+            },
+            containerColor = V0Surface,
+            shape = RoundedCornerShape(16.dp)
+        )
     }
 }
 

@@ -21,11 +21,11 @@ import com.example.coach360.base.BaseActivity
 import com.example.coach360.language.AppTextLayout
 import com.example.coach360.language.appstrings
 import com.example.coach360.theme.ThemeColors
-import com.example.coach360.ui.components.AppFont
-import com.example.coach360.ui.components.AppTopBar
-import com.example.coach360.ui.components.CenteredMessage
-import com.example.coach360.ui.components.PlaceItemCard
-import com.example.coach360.ui.components.plusCode
+import com.example.coach360.components.AppFont
+import com.example.coach360.components.AppTopBar
+import com.example.coach360.components.CenteredMessage
+import com.example.coach360.components.PlaceItemCard
+import com.example.coach360.components.plusCode
 import com.example.coach360.utils.navigation.NavigationManager
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority

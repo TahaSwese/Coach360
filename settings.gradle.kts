@@ -25,3 +25,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Coach360"
 include(":app")
+include(":baselineprofile")

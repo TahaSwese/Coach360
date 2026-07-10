@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.Context
 import android.media.AudioManager
 import android.media.ToneGenerator
-import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,9 +32,9 @@ import coil.compose.AsyncImage
 import com.example.coach360.language.appstrings
 import com.example.coach360.notifications.CallNotificationManager
 import com.example.coach360.theme.ThemeColors
-import com.example.coach360.ui.components.AppFont
-import com.example.coach360.ui.components.V0Surface
-import com.example.coach360.ui.components.V0TextDark
+import com.example.coach360.components.AppFont
+import com.example.coach360.components.V0Surface
+import com.example.coach360.components.V0TextDark
 import com.example.coach360.utils.calls.CallManager
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
@@ -149,7 +148,7 @@ fun CallRenderScreen(
                     onEndCall()
                 }
             }
-            Log.d("CallDebug", "Call has ended because BACK HANDLER activated.")
+            //Log.d("CallDebug", "Call has ended because BACK HANDLER activated.")
         }
     }
 
@@ -171,7 +170,7 @@ fun CallRenderScreen(
     }
 
     LaunchedEffect(callState) {
-        Log.d("CallDebug", "UI State Changed to: $callState")
+        //Log.d("CallDebug", "UI State Changed to: $callState")
     }
 
     // --- RINGING / CALLING / ENDED STATE ---
@@ -413,20 +412,20 @@ fun ActiveCallUI(
     val permissionsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permissions ->
         if (permissions.entries.all { it.value }) {
             scope.launch {
-                Log.d("CallDebug", "Fetching LiveKit Token...")
+                //Log.d("CallDebug", "Fetching LiveKit Token...")
                 val token = CallManager.fetchLiveKitToken(roomName)
                 if (token != null) {
-                    Log.d("CallDebug", "Token Fetched! Connecting to LiveKit...")
+                    //Log.d("CallDebug", "Token Fetched! Connecting to LiveKit...")
 
                     room.connect("wss://coach360-l1qqawkq.livekit.cloud", token)
-                    Log.d("CallDebug", "LiveKit Connected!")
+                    //Log.d("CallDebug", "LiveKit Connected!")
 
                     room.localParticipant.setMicrophoneEnabled(true)
                     room.localParticipant.setCameraEnabled(isVideoCall)
                     isConnected = true
 
                 } else {
-                    Log.e("CallDebug", "Token was NULL, ending call.")
+                    //Log.e("CallDebug", "Token was NULL, ending call.")
                     onEndCall()
                 }
             }

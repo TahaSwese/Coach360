@@ -1,4 +1,4 @@
-package com.example.coach360.ui.components
+package com.example.coach360.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateDpAsState

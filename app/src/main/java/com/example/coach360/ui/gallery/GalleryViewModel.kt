@@ -115,6 +115,11 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
      */
     fun registerPhotoWithDate(file: File, dateString: String, timestamp: Long) {
         viewModelScope.launch(Dispatchers.IO) {
+            val count = dao.getUserPhotoCount(currentUid)
+            if (count >= 4) {
+                if (file.exists()) file.delete()
+                return@launch
+            }
             dao.insertPhoto(ProgressPhotoEntity(
                 filePath = file.absolutePath,
                 dateAdded = dateString,
@@ -133,6 +138,11 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
     }
     fun registerPhotoInDb(file: File) {
         viewModelScope.launch(Dispatchers.IO) {
+            val count = dao.getUserPhotoCount(currentUid)
+            if (count >= 4) {
+                if (file.exists()) file.delete()
+                return@launch
+            }
             val sdf = SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
             dao.insertPhoto(ProgressPhotoEntity(
                 filePath = file.absolutePath,

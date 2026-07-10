@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     id("com.google.devtools.ksp") version "2.3.6"
     id("com.google.gms.google-services")
+    alias(libs.plugins.baselineprofile)
 }
 
 android {
@@ -20,6 +21,10 @@ android {
         versionCode = 1
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        ndk {
+            // Filter to mobile architectures only to save space
+            abiFilters.addAll(setOf("armeabi-v7a", "arm64-v8a"))
+        }
     }
 
     buildTypes {
@@ -54,6 +59,8 @@ kotlin {
     }
 }
 dependencies {
+    implementation(libs.androidx.profileinstaller)
+    "baselineProfile"(project(":baselineprofile"))
     ksp(libs.androidx.room.compiler)
 
     implementation(platform(libs.androidx.compose.bom))

@@ -40,15 +40,15 @@ import androidx.compose.material.icons.filled.CheckCircle
 import com.example.coach360.language.AppTextLayout
 import com.example.coach360.theme.ThemeColors
 import com.example.coach360.theme.ThemeColors.TextPrimary
-import com.example.coach360.ui.components.AppFont
-import com.example.coach360.ui.components.AppTopBar
-import com.example.coach360.ui.components.NotificationOptionCard
-import com.example.coach360.ui.components.V0TextDark
-import com.example.coach360.ui.components.V0TextGray
+import com.example.coach360.components.AppFont
+import com.example.coach360.components.AppTopBar
+import com.example.coach360.components.NotificationOptionCard
+import com.example.coach360.components.V0TextDark
+import com.example.coach360.components.V0TextGray
 import kotlinx.coroutines.delay
 import com.example.coach360.language.appstrings
 import com.example.coach360.language.LanguageManager
-import com.example.coach360.ui.components.V0Surface
+import com.example.coach360.components.V0Surface
 
 class NotificationsActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
