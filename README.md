@@ -7,7 +7,8 @@
 [![LiveKit WebRTC](https://img.shields.io/badge/LiveKit-WebRTC-brightgreen?style=flat)](https://livekit.io)
 
 **Coach360** is a state-of-the-art, AI-powered health, fitness, and coaching mobile application. It seamlessly connects trainees with professional, private coaches and features cutting-edge AI integrations, real-time audio/video communication, localized navigation, and secure NFC gym entry. Developed with a modern **Jetpack Compose** frontend and a serverless **Node.js** backend deployed on Vercel, Coach360 represents a comprehensive 360° approach to modern physical wellness.
-
+---
+**My app preview on the department's official YouTube channel** https://www.youtube.com/watch?v=7440iv9ZKfs&t=194s
 ---
 
 ## 🌟 Core Features
