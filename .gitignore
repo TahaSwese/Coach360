@@ -8,7 +8,16 @@ build_error.txt
 .env
 *.iml
 .gradle
+/baselineProfile
 /local.properties
+/gradle
+/app/build
+/app/release
+/app/src/release
+/app/src/androidTest
+/app/src/test
+/app/google-services.json
+/app/proguard-rules.pro
 /.idea/caches
 /.idea/libraries
 /.idea/modules.xml
